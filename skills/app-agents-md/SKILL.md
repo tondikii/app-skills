@@ -1,60 +1,22 @@
 ---
 name: app-agents-md
 description: >-
-  Step 10 (final setup compilation) of the app workflow. Use after
-  docs/tasks/INDEX.md is ready—even from a minimal prompt like "generate
-  AGENTS.md" or "continue"—to compile all Phase A/B artifacts, non-negotiable
-  guardrails, curated skills, specialist subagents, and verified CLI commands
-  into a lean root AGENTS.md (plus optional scoped monorepo AGENTS.md and
-  3-line CLAUDE.md pointer).
+  Step 10: Compile Phase A/B docs, hard guardrails, verification gate, and
+  quiet commands into a lean root AGENTS.md (plus optional CLAUDE.md pointer).
 ---
 
-# App Root `AGENTS.md` Synthesis & Guardrail Compilation
+# Root `AGENTS.md` Compilation
 
-Compile Phases A and B into an ultra-lean, high-signal root **`AGENTS.md`** (**target ~60–100 lines**, hard max **120 lines**) serving as the operating command center for every session, orchestrator, and subagent.
+Compile approved Phase A/B decisions into an ultra-lean root **`AGENTS.md`** (**target ~50–80 lines**, hard max **100**). Auto-loaded on every turn of every session/subagent—**index SSOT docs, never copy them**.
 
-> **Index, Not Copy (Paid Every Turn)**: Because `AGENTS.md` auto-loads into **every session and subagent turn**, treat it strictly as **SSOT Pointers + Hard Guardrails + Verification & Quiet Commands**—never paste specs, DB schemas, token tables, skill bodies, or full subagent rosters into it.
+**Scope**: Owns root `AGENTS.md`, optional ~20-line `apps/<app>/AGENTS.md` (multi-stack/polyglot monorepos only), optional 3-line `CLAUDE.md`/`GEMINI.md` pointer (if requested).
 
-## Scope Boundaries
-
-- **Owns**: Root `AGENTS.md`, optional ultra-lean (~20–30 line) `apps/<app>/AGENTS.md` ONLY for multi-stack/polyglot monorepos, and optional 3-line `CLAUDE.md`/`GEMINI.md` pointer ONLY if requested.
-- **Excludes**: Detailed docs, skill bodies, subagent prompts, and task plans (remain strictly in `docs/` and `.agents/`).
-
-## Interaction & Hard-Stop Rules
-
-- **Zero Unnecessary Friction**: Because all inputs are already user-approved SSOT docs from Steps 1–9, draft directly unless an existing `AGENTS.md` has conflicting custom rules (in which case ask how to preserve/merge and **HARD STOP** first).
-- **Harness-Optimal UX**: At the Review Gate, ask for approval/edits AND whether to add an optional 3-line `CLAUDE.md`/`GEMINI.md` pointer using the harness's native interactive question tool (or numbered `a/b/c` markdown + quick-reply hint).
-- **Strict Hard Stop**: Keep `steps["app-agents-md"].status = "in_progress"` until explicit user approval; mark `"done"` only after approval.
+**Rules**: Inputs are already approved, so draft directly—ask & **STOP** before editing only if an existing `AGENTS.md` has conflicting custom rules. Use native interactive prompts at Gate 2 (**STOP**). Keep `steps["app-agents-md"].status = "in_progress"` until explicit approval.
 
 ## Procedure
 
-Read [agents-md-template.md](./references/agents-md-template.md) before drafting.
+Load [agents-md-template.md](./references/agents-md-template.md).
 
-### Step 1 — Prerequisites & Fact Extraction (Zero Placeholders)
-
-1. **Single parallel check**: Verify required upstream artifacts exist on disk (one listing command) and inspect existing `AGENTS.md` / repo manifests together. Stop and flag any missing prerequisite.
-2. If root `AGENTS.md` already exists with custom team rules, inspect it first—preserve custom notes under `## Project-Specific Notes` (ask and **HARD STOP** if anything conflicts with Phase A/B docs).
-3. Extract exact verified facts:
-   - Project snapshot (`app_archetype`, `has_ui`, `has_backend`, `has_figcraft`, repo shape, stack, package manager).
-   - **Only existing file paths** (omit `docs/design/` if `has_figcraft: false`; omit backend/DB rules if inapplicable).
-   - Compact domain-grouped skills pointer (3–4 lines → `.agents/skills-manifest.json`, noting `on-demand` loading).
-   - Compact subagent summary pointer (2–4 lines → `.agents/subagents/ROSTER.md`, zero duplicated role table).
-   - Exact CLI commands (with quiet/errors-only flags where supported) from `docs/ARCHITECTURE.md` §11 & `docs/tasks/M1-*.md`—cross-checked against existing repo manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, etc.) if present.
-   - Fold the 4-bullet *Verification-Before-Completion* contract directly into `AGENTS.md` so no verbose standalone essay skill is needed.
-
-### Step 2 — Draft Root `AGENTS.md` & Link Audit
-
-1. Set `steps["app-agents-md"].status = "in_progress"`.
-2. Write root `AGENTS.md` (and any scoped monorepo `apps/<app>/AGENTS.md` files) **in parallel in one turn** per [agents-md-template.md](./references/agents-md-template.md) (stay within **~60–100 lines**, max **120**; omit inapplicable guardrails).
-3. Do NOT create `CLAUDE.md` / `GEMINI.md` yet—ask at Step 3.
-4. **Audit**: Confirm every referenced file path exists on disk, zero `<placeholder>`/`TBD`/`TODO` tokens remain, and zero contradictions exist with `ARCHITECTURE.md`, `DESIGN.md`, `ROSTER.md`, or `INDEX.md`.
-
-### Step 3 — Review Gate (HARD STOP) & Handoff
-
-1. Summarize root `AGENTS.md` (line count, verified commands, any scoped monorepo files) and ask via Harness-Optimal UX:
-   - Approve `AGENTS.md` (or request edits)?
-   - Add an optional 3-line `CLAUDE.md` / `GEMINI.md` root pointer file?
-2. **HARD STOP.**
-3. **After explicit approval** (creating any requested 3-line pointer file):
-   - Update `.agents/workflow-state.json` setting `steps["app-agents-md"].status = "done"`.
-   - Announce **Phases A & B are 100% complete** and recommend running **`app-execute-milestone`** to build and verify **Milestone 1 (`M1`)**.
+1. **Extract (1 parallel check)**: Verify upstream artifacts on disk + read any existing `AGENTS.md` / manifests together (preserve custom rules under `## Project-Specific Notes`; stop on missing prerequisites or conflicts). Extract archetype flags, **existing paths only** (drop `docs/design/` if `!has_figcraft`), compact skill/subagent pointers, and exact quiet CLI commands from `ARCHITECTURE.md` §11 / `M1-*.md` (cross-checked with manifests). Fold the 4-bullet verification gate directly into `AGENTS.md`.
+2. **Draft**: Set `status = "in_progress"`. Write root `AGENTS.md` (and any scoped monorepo `apps/<app>/AGENTS.md`) **in parallel** — stay ~50–80 lines (max 100), omit inapplicable rules. Confirm every path exists, zero `<placeholder>`/`TBD`/`TODO` remain, and zero contradictions exist.
+3. **Review Gate (STOP) & Handoff**: Show line count, verified commands, and any scoped files; ask approve/edit and whether to add a 3-line `CLAUDE.md`/`GEMINI.md` pointer (**STOP**). On approval, write pointer if requested, set `status = "done"`, and recommend **`app-execute-milestone`** for **`M1`**.

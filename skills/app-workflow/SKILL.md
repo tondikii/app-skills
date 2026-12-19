@@ -1,79 +1,40 @@
 ---
 name: app-workflow
 description: >-
-  Master router and state manager for the 11-step Agentic Application
-  Engineering workflow (PRD -> SPEC -> ARCHITECTURE -> FLOWS -> DESIGN ->
-  Curate Skills -> Design Subagents -> optional FigCraft -> Plan Milestones ->
-  AGENTS.md -> Execute Milestone). Use when the user wants to start a new app
-  project (even with a minimal idea or blank prompt), check workflow progress,
-  resume/continue to the next step, skip an optional step, or revise an
-  upstream doc cleanly.
+  Route, inspect, resume, skip, or revise the 11-step app-skills pipeline via
+  .agents/workflow-state.json. Use to start a new app or continue the workflow.
 ---
 
-# App Workflow Router & State Manager
+# App Workflow Router
 
-Single entrypoint for the full application engineering pipeline: reconcile `.agents/workflow-state.json` with files on disk, report concise progress, and route straight into the right skill—even from a 1-word prompt like *"start"* or *"continue"*.
+Reconcile `.agents/workflow-state.json` with disk, show compact status, and route to the next skill.
 
-## Interaction & Hard-Stop Rules
+**Rules**: Use native interactive prompts with `(Recommended)` first (numbered `a/b/c` fallback). Never re-ask stated answers. On any routing question, **STOP immediately**—do not write files or invoke the next skill in the same turn.
 
-- **Harness-Optimal UX**: Whenever asking a routing decision (approve an `in_progress` draft, run vs. skip FigCraft, confirm skipping a mandatory step, or clarify intent), prefer the harness's native interactive question tool (e.g., `ask_question`, `AskUserQuestion`) with concise options and `(Recommended)` first; otherwise print numbered `a/b/c` options with a quick-reply hint.
-- **Strict Hard Stop**: Whenever asking the user a question, **stop immediately**—do NOT proceed to the target skill or write artifacts in the same turn.
-- **Zero Redundant Questions**: Never ask something the user already stated in their prompt.
+## Pipeline Order
 
-## Canonical Pipeline
-
-```text
-Phase A — Product, Architecture, Flows & Design
-  [1]  app-prd                -> docs/PRD.md
-  [2]  app-spec               -> docs/SPEC.md
-  [3]  app-architecture       -> docs/ARCHITECTURE.md
-  [4]  app-flows              -> docs/FLOWS.md
-  [5]  app-design             -> docs/DESIGN.md                  (skipped if has_ui: false)
-
-Phase B — Agentic Harness, Optional FigCraft & Milestone Plan
-  [6]  app-curate-skills      -> .agents/skills-manifest.json
-  [7]  app-design-subagents   -> .agents/subagents/ROSTER.md
-  [8]  app-figcraft-design    -> docs/design/design-manifest.json [OPTIONAL — runs if has_figcraft: true]
-  [9]  app-plan-milestones    -> docs/tasks/INDEX.md
-  [10] app-agents-md          -> AGENTS.md
-
-Phase C — Autonomous Milestone Execution
-  [11] app-execute-milestone  -> Executes active milestone M<n> until verified
-```
+- **Phase A**: `[1] app-prd` (`docs/PRD.md`) → `[2] app-spec` (`docs/SPEC.md`) → `[3] app-architecture` (`docs/ARCHITECTURE.md`) → `[4] app-flows` (`docs/FLOWS.md`) → `[5] app-design` (`docs/DESIGN.md`, skip if `!has_ui`)
+- **Phase B**: `[6] app-curate-skills` (`.agents/skills-manifest.json`) → `[7] app-design-subagents` (`.agents/subagents/ROSTER.md`) → `[8] app-figcraft-design` (`docs/design/design-manifest.json`, optional: `has_figcraft: true`) → `[9] app-plan-milestones` (`docs/tasks/INDEX.md`) → `[10] app-agents-md` (`AGENTS.md`)
+- **Phase C**: `[11] app-execute-milestone` (active `M<n>`)
 
 ## Procedure
 
-### Step 1 — Inspect & Reconcile State
+1. **Inspect (1 parallel batch)**: Read `.agents/workflow-state.json` and list canonical `docs/` + `.agents/` artifacts together.
+   - Fresh repo without state file: let `app-prd` create it.
+   - Artifact exists + `in_progress`: keep `in_progress` (never auto-promote to `done`).
+   - Disk/state mismatch (untracked artifact or deleted `done` file): ask trust disk vs. re-run (**STOP**).
+   - `has_ui: false`: auto-skip `app-design` (unless CLI format spec requested) and `app-figcraft-design`.
+2. **Compact Status**: Output a tight table (`Step | Status | Artifact`, plus `active_milestone` in Phase C).
+3. **Route**:
+   - **Start / Resume**: First `in_progress` or `pending` step. If `in_progress` + artifact exists and user hasn't approved → ask approve/revise (**STOP**).
+   - **FigCraft Gate**: After `app-design` is `done` and before `app-curate-skills`, if `has_figcraft` is unset → ask Run Step 8 vs. Skip (**STOP**); on skip set `has_figcraft: false`, `app-figcraft-design: skipped`. Run Step 8 after `ROSTER.md` only when `has_figcraft: true`.
+   - **Phase C**: Once `app-agents-md` is `done`, route to `app-execute-milestone` for `active_milestone` (or `M<n>-FIX-*` if `verified_ready_for_user`).
+   - **Skip Request**: Allow `app-figcraft-design` (or `app-design` if `!has_ui`); warn & **STOP** before skipping mandatory steps.
+   - **Upstream Revision**: Re-run requested skill in update mode, then list impacted downstream docs.
+   - **Brownfield**: Scan repo manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pubspec.yaml`, etc.) and carry constraints through `app-prd` → `app-architecture`.
+   - Load and follow the target skill's `SKILL.md`.
 
-1. **Single-Turn Inspection**: Read `.agents/workflow-state.json` and check canonical `docs/` + `.agents/` artifact existence in **one parallel batch / single listing command** (never probe files one by one).
-2. **Reconcile Carefully**:
-   - Missing state file on a fresh repo: initialize it when `app-prd` begins (using the schema below).
-   - Artifact exists while step is `in_progress`: **keep `in_progress`** (it may still await Gate 2 approval)—never auto-promote to `done` without user confirmation.
-   - Artifact exists on disk with no matching state record (or was manually deleted while marked `done`): note the mismatch and ask the user whether to trust disk state or re-run before continuing (**HARD STOP**).
-   - If `has_ui: false`: auto-mark `app-design` (unless user requests CLI output formatting spec) and `app-figcraft-design` as `skipped`.
-
-### Step 2 — Report Compact Status
-
-Show a tight progress table (step, status, artifact, and `active_milestone` when in Phase C). Skip lengthy prose if immediately routing into the next skill.
-
-### Step 3 — Route by Intent
-
-1. **Start New Project / Resume Next Step (Default)**:
-   - Pick the first step in canonical order with status `in_progress` or `pending`.
-   - **Pending Gate 2 Review (`in_progress` + artifact exists)**: Unless the user already stated approval, ask whether to approve & advance or revise (**HARD STOP**).
-   - **Optional FigCraft Opt-In Gate (Before Skills & Subagents)**: When `app-design` is `done` and `app-curate-skills` is `pending`, check whether `has_figcraft` was already locked in `app-design` (or stated in the user's message). If undecided, ask **Use FigCraft visual design (Step 8)** vs. **Skip FigCraft** (**HARD STOP**) so `app-curate-skills` and `app-design-subagents` know whether to include FigCraft support. On skip, set `has_figcraft: false` and `app-figcraft-design: skipped`; on opt-in, set `has_figcraft: true` and keep `app-figcraft-design: pending`, then route to `app-curate-skills`.
-   - **Running Step 8 (`app-figcraft-design`)**: After `app-design-subagents` is `done`, route to `app-figcraft-design` if `has_figcraft: true` (and `pending`/`in_progress`), or skip straight to `app-plan-milestones` if `has_figcraft: false` / `skipped`.
-   - **Phase C Execution**: Once `app-agents-md` is `done`, read `active_milestone` from `.agents/workflow-state.json` / `docs/tasks/INDEX.md` and route to `app-execute-milestone` (or handle `M<n>-FIX-*` feedback if current milestone is `verified_ready_for_user`).
-   - Load and follow the target skill's `SKILL.md` directly, honoring all of its questioning and hard-stop rules.
-2. **Explicit Skip Request**:
-   - Allow skipping `app-figcraft-design` (or `app-design` when `has_ui: false`) cleanly (`status: "skipped"`).
-   - Warn before skipping mandatory steps (`app-spec`, `app-architecture`, `app-flows`, etc.) and **HARD STOP** until confirmed.
-3. **Upstream Revision (Anti-Drift Cascade)**:
-   - Re-run the requested upstream skill in refine/update mode, then list the exact downstream artifacts impacted so nothing drifts out of sync.
-4. **Brownfield / Existing Codebase**:
-   - Inspect existing manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pubspec.yaml`, etc.) and carry existing stack constraints cleanly through `app-prd` → `app-architecture`.
-
-## `.agents/workflow-state.json` Schema
+## State Schema (`.agents/workflow-state.json`)
 
 ```json
 {

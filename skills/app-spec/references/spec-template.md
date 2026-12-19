@@ -1,67 +1,61 @@
-# Functional & Non-Functional Specification — <Project Name>
+# Specification — <Project Name>
 
-> **Status**: Draft | Approved | **Source**: `docs/PRD.md` | **Last Updated**: <YYYY-MM-DD>
+> **Status**: Draft | Approved | **Source**: `docs/PRD.md` | **Updated**: <YYYY-MM-DD>
 
 ## 1. Archetype Alignment
-2–3 line alignment summary with `docs/PRD.md` and any sections marked `N/A`.
+<1–2 lines noting alignment and any `N/A` sections.>
 
 ## 2. Logical Domain Model
-> Conceptual entities only (physical DDL/indexes belong in `docs/ARCHITECTURE.md`).
 
-| Entity | Key Attributes & Constraints | Lifecycle States |
+| Entity | Key Attributes & Constraints | Lifecycle |
 | :--- | :--- | :--- |
-| **<Entity>** | `id`, `name` (req, 1–120 chars), ... | `draft → active → archived` |
+| **<Entity>** | `id`, `name` (req, 1–120), ... | `draft → active → archived` |
 
-- **Relationships**: `<Entity A>` 1:N `<Entity B>` — delete cascade/restrict rule.
+- **Relationships**: `<A>` 1:N `<B>` — cascade/restrict rule.
 
-## 3. Business & Domain Rules (`BR-*`)
+## 3. Business Rules (`BR-*`)
 
 | ID | Rule / Invariant | Enforcement |
 | :--- | :--- | :--- |
-| `BR-001` | e.g., Invoice total equals sum of line items minus discount; negative totals forbidden. | Validation + domain logic |
+| `BR-001` | ... | Validation + domain |
 
 ## 4. Functional Requirements (`FR-*`)
-Group by PRD V1 Capability. Every `FR-*` requires testable acceptance criteria.
 
-### Capability 1: <PRD Capability>
+### <PRD Capability 1>
 
 #### `FR-001`: <Title> (`Must` | `Should`)
-- **Behavior**: Clear, unambiguous statement. *(Rules: `BR-001`)*
-- **Acceptance Criteria**:
-  - **AC-1**: Given `<precondition>`, when `<action>`, then `<verifiable outcome>`.
-  - **AC-2**: Given `<invalid/edge input>`, when `<action>`, then `<expected rejection/recovery>`.
+- **Behavior**: ... *(Rules: `BR-001`)*
+- **AC-1**: Given ..., when ..., then ...
+- **AC-2**: Given `<invalid/edge>`, when ..., then `<rejection/recovery>`
 
-## 5. Access Control & Permissions
-> If single-user local: *"Single local user; no auth or roles required per `docs/PRD.md`."*
+## 5. Access Control
+*(If single-user local: "None — single local user.")*
 
-| Role | Allowed Capabilities | Explicit Restrictions |
+| Role | Allowed | Restricted |
 | :--- | :--- | :--- |
 | **<Role>** | ... | ... |
 
 ## 6. Domain Edge Cases & Failure Rules
-> System/data invariants and failure semantics (UI empty/loading/screen recovery UX belongs in `docs/FLOWS.md`).
 
-| Scenario | Trigger | Required System Rule | Related IDs |
-| :--- | :--- | :--- | :--- |
-| **Duplicate / Conflict** | Concurrent edit or duplicate key | Reject or merge deterministically without silent overwrite | `BR-001` |
-| **Invalid Input** | Out-of-range or malformed payload | Reject atomically with field-specific error codes | `FR-001` |
-| **Storage / Network Failure** | Local write or remote call fails | Preserve user payload; fail safely with retryable error | `NFR-002` |
-| **Scale Bound** | 1,000+ records | Enforce pagination/bounded queries without degradation | `NFR-001` |
+| Scenario | Rule | IDs |
+| :--- | :--- | :--- |
+| Duplicate / Conflict | Reject or merge deterministically; no silent overwrite | `BR-001` |
+| Invalid Input | Atomic reject with field-level error codes | `FR-001` |
+| Storage / Network Fail | Preserve input; retryable error | `NFR-002` |
+| Scale (1,000+ rows) | Bounded pagination/queries | `NFR-001` |
 
 ## 7. Non-Functional Requirements (`NFR-*`)
 
-| ID | Category | Measurable Target | Verification |
+| ID | Category | Target | Verify |
 | :--- | :--- | :--- | :--- |
-| `NFR-001` | Performance | e.g., <100ms local / <500ms p95 API | Test / profiling |
-| `NFR-002` | Reliability | Zero data loss across reload/restart | E2E persistence test |
-| `NFR-003` | Security & Privacy | Boundary validation; zero client secrets | Security audit |
-| `NFR-004` | Accessibility *(if UI)* | Keyboard nav, visible focus, WCAG AA | A11y & browser QA |
-| `NFR-005` | Compatibility & Locale | Target platforms, timezone/currency rules | Cross-device check |
+| `NFR-001` | Performance | e.g., <100ms local / <500ms p95 | Profile/test |
+| `NFR-002` | Reliability | Zero data loss across reload/restart | E2E test |
+| `NFR-003` | Security | Boundary validation; no client secrets | Audit |
+| `NFR-004` | A11y *(if UI)* | Keyboard nav, focus ring, WCAG AA | E2E QA |
+| `NFR-005` | Locale/Compat | Platforms, tz/currency rules | Cross-device |
 
-## 8. External Integrations & Data Portability
-> State *"None for V1"* if self-contained.
-- **Integrations**: e.g., Stripe, OAuth, local filesystem, hardware.
-- **Import / Export**: Required formats (CSV/JSON/PDF) or backup guarantees.
+## 8. Integrations & Data Portability
+*(Or "None for V1".)* Integrations / Import-Export formats.
 
 ## 9. Reinforced Exclusions
-- Subtle edge capabilities explicitly kept out of V1.
+- ...

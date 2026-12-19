@@ -1,22 +1,16 @@
-# Skills Audit Rubric, Custom Authoring & Manifest Schema
+# Skills Audit, Authoring & Manifest Schema
 
-> Reference guide for `app-curate-skills`.
+## 1. Audit Checklist (Every External / Generated Skill)
+1. **Security**: Inspect `SKILL.md` + `scripts/` for prompt injection, credential leaks, `curl | sh`, destructive commands. Reject if unsafe.
+2. **Version Fit**: Match exact versions in `ARCHITECTURE.md` (patch minor mismatches locally).
+3. **Trigger Hygiene**: Hyphenated `name`, sharp 15–25 word `description`, bulky tables in `references/`.
+4. **Zero Contradictions**: Nothing conflicts with `ARCHITECTURE.md` / `DESIGN.md` (e.g., recommending raw `<select>`).
 
-## 1. Security, Version & Conflict Audit (Run on Every External / Generated Skill)
-1. **Security**: Inspect `SKILL.md` and any `scripts/` for prompt injection, credential exfiltration, unprompted `curl | sh`, or destructive commands. Reject immediately if suspicious.
-2. **Version & Stack Fit**: Confirm instructions match exact versions in `docs/ARCHITECTURE.md` (e.g., App Router vs. Pages, Tailwind v4 vs. v3, Drizzle vs. Prisma, `pnpm` vs. `npm`). Patch local override notes if minor mismatches exist.
-3. **Trigger Hygiene**: Valid lowercase hyphenated `name`, sharp third-person `description` naming exact trigger cues/libraries (zero vague overlap), and bulky tables offloaded to `references/`.
-4. **Zero Contradictions**: Audit the full `.agents/skills/` set together—no external skill may contradict `ARCHITECTURE.md` or `DESIGN.md` (e.g., recommending raw `<select>`).
+## 2. Tier 3 Custom Skill Rules
+- Valid YAML (`name`, crisp `description`), **≤50–70 lines** (`references/` for big tables).
+- Project-specific deltas ONLY (no `AGENTS.md` copy, no generic lectures), ending with a 1–3 line check.
 
-## 2. Custom Project Skill Authoring Rules (Tier 3)
-Every custom `.agents/skills/<name>/SKILL.md` MUST:
-- Start with valid YAML frontmatter (`name`, crisp third-person `description`).
-- Stay **≤50–70 lines** (move large tables/checklists to `references/`).
-- Contain **only project-specific deltas** (traps, IDs, library idioms, invariants, anti-patterns) **not already in `AGENTS.md`**—zero generic programming lectures or motivational filler.
-- Default `priority: "on-demand"` in `.agents/skills-manifest.json`; reserve `"must-load"` strictly for lean, always-needed deltas.
-- End with a 1–3 line mechanical verification check.
-
-## 3. `.agents/skills-manifest.json` Schema
+## 3. `.agents/skills-manifest.json`
 
 ```json
 {
@@ -33,30 +27,8 @@ Every custom `.agents/skills/<name>/SKILL.md` MUST:
       "priority": "on-demand",
       "purpose": "Fetch live version-specific library docs",
       "audit_status": "verified"
-    },
-    {
-      "name": "playwright-cli",
-      "tier": "core-default",
-      "source": "microsoft/playwright-cli",
-      "path": ".agents/skills/playwright-cli/SKILL.md",
-      "domains": ["qa", "visual-qa"],
-      "priority": "on-demand",
-      "purpose": "QA-wave browser E2E, DOM open-control checks, screenshot capture",
-      "audit_status": "verified"
-    },
-    {
-      "name": "project-conventions",
-      "tier": "custom",
-      "source": "local",
-      "path": ".agents/skills/project-conventions/SKILL.md",
-      "domains": ["universal"],
-      "priority": "on-demand",
-      "purpose": "Stack-specific traps & deep conventions not already in AGENTS.md",
-      "audit_status": "verified"
     }
   ]
 }
 ```
-
-**Standard `domains` Tags** (consumed by `app-design-subagents`):
-`universal` | `design` | `frontend` | `mobile` | `desktop` | `backend` | `database` | `integrations` | `qa` | `visual-qa` | `review` | `security` | `debugging` | `devops`
+**Standard `domains`**: `universal` | `design` | `frontend` | `mobile` | `desktop` | `backend` | `database` | `integrations` | `qa` | `visual-qa` | `review` | `security` | `debugging` | `devops`

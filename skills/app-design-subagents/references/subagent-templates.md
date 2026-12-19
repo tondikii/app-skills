@@ -1,45 +1,32 @@
 # Subagent Roster & Blueprint Templates
 
-> Used by `app-design-subagents` to author `.agents/subagents/ROSTER.md` and `.agents/subagents/<role-name>.md`.
+## 1. `.agents/subagents/ROSTER.md`
 
-## 1. Template: `.agents/subagents/ROSTER.md`
+```markdown
+# Subagent Roster — <Project Name>
 
-````markdown
-# Subagent Roster & Ownership Matrix — <Project Name>
+> **Upstream**: `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `.agents/skills-manifest.json`
 
-> **SSOT**: `.agents/subagents/` | **Upstream**: `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `.agents/skills-manifest.json`
+| Role | Mode | Tier | Owned Paths | On-Demand Skills | Parallel |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `foundation-tooling-engineer` | `writer` | `balanced` | Root configs, `src/{config,schemas,lib}/**` | `project-conventions`, `context7` | Wave 0 |
+| `figcraft-designer` *(if figcraft)* | `writer` | `deep` | `docs/design/**` | `project-figcraft`, `project-design-system` | Sequential |
+| `design-system-engineer` *(if UI)* | `writer` | `deep` | `src/components/{ui,shared}/**`, `src/styles/**` | `project-design-system` | Wave 1 |
+| `visual-qa-auditor` *(if UI)* | `read-only` | `balanced` | None | `project-design-system` *(+ `project-figcraft`)* | Step 8 / QA |
+| `frontend-feature-engineer` | `writer` | `deep` | `src/{app,features}/**` | `project-conventions`, `project-design-system` | Disjoint slices |
+| `database-persistence-engineer` | `writer` | `deep` | `src/{db,repositories}/**` | `project-data-and-mocks` | Parallel w/ UI |
+| `e2e-qa-engineer` | `writer` | `balanced` | `tests/e2e/**` | `playwright-cli` | QA Gate |
+| `code-reviewer` | `read-only` | `deep` | None | `project-conventions`, `project-design-system` | Diff-scoped |
+| `security-reviewer` | `read-only` | `deep` | None | `project-conventions` *(combine w/ code on mock `M1`)* | Diff-scoped |
+| `build-error-resolver` | `writer` | `balanced` | Failing files only | `project-conventions`, `context7` | On-demand |
 
-## 1. Specialist Registry & Ownership Matrix
+## Delegation Notes
+- Default: inline or 1 reused subagent/role. Finish Wave 0 before any parallel dispatch. Never overlap concurrent `owned_paths`.
+- Audits: diff-scoped (`BASE..HEAD`). Combine `code+security` on mock `M1`; split on `M2+`. Run `visual-qa-auditor` only when UI changed.
+- Cross-harness: Antigravity (`define_subagent`/`invoke_subagent`), Claude Code (`.claude/agents/<role>.md`), Cursor/Codex/OpenCode (inject `<role>.md`, verify `owned_paths`).
+```
 
-| Role | Pillar | Mode | Tier | Owned Paths (Write Scope) | Bound Skills | Parallel Safe |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `foundation-tooling-engineer` | Dev | `writer` | `balanced` | Root configs, `src/config/**`, `src/schemas/**`, `src/lib/**` | `project-conventions`, `context7` | Wave 0 |
-| `figcraft-designer` *(if `has_figcraft`)* | Design | `writer` | `deep` | `docs/design/**` | `project-figcraft`, `project-design-system` | Sequential only |
-| `design-system-engineer` | Design | `writer` | `deep` | `src/components/ui/**`, `src/components/shared/**`, `src/styles/**` | `project-design-system` | Wave 1 |
-| `visual-qa-auditor` *(if `has_ui`)* | Design | `read-only` | `balanced` | None | `project-design-system`, `project-figcraft` *(if used)* | Step 8 & QA Gate |
-| `frontend-feature-engineer` | Dev | `writer` | `deep` | `src/app/**`, `src/features/**` | `project-conventions`, `project-design-system` | Disjoint slices |
-| `database-persistence-engineer` | Dev | `writer` | `deep` | `src/db/**`, `src/repositories/**` | `project-data-and-mocks` | Parallel w/ UI |
-| `e2e-qa-engineer` | QA | `writer` | `balanced` | `tests/e2e/**` | `playwright-cli` *(on-demand QA wave)* | QA Gate |
-| `code-reviewer` | Review | `read-only` | `deep` | None | `project-conventions`, `project-design-system` *(combine w/ security on mock `M1`)* | Diff-Scoped Gate |
-| `security-reviewer` | Security | `read-only` | `deep` | None | `project-conventions` *(separate on `M2+` DB/auth/API)* | Diff-Scoped Gate |
-| `build-error-resolver` | Recovery | `writer` | `balanced` | Failing files only | `project-conventions`, `context7` | On-demand |
-
-## 2. Delegation & Cost Rules
-1. **Token-Saver Default**: Execute cohesive sequential work inline or **reuse 1 warm subagent per role** across its milestone tasks—avoid cold-starting a new subagent per task.
-2. **Disjoint Writes & Wave 0**: Finish Wave 0 completely before any parallel dispatch. Never dispatch two `writer` roles concurrently on overlapping `owned_paths`.
-3. **Risk-Tiered Read-Only Gates**: On mock/UI-only `M1`, run `code + security` as **1 combined pass**; on `M2+` (DB/auth/payments/API), run `code-reviewer` & `security-reviewer` in parallel. Run `visual-qa-auditor` only when UI files changed.
-4. **Model-Tier Routing**: `fast` = scaffold/configs/E2E script running/checkboxes; `balanced` = standard UI/CRUD & build fixes; `deep` = complex domain math, stubborn debugging, Final Gate audits.
-5. **Self-Healing**: Fix trivial 1-file type/lint errors inline first; escalate multi-file build errors → `build-error-resolver`, unclear runtime/test failures → `systematic-debugger`.
-
-## 3. Cross-Platform Invocation
-- **Antigravity**: Orchestrator loads `.agents/subagents/<role>.md` into `define_subagent` / `invoke_subagent` (or `run_workflow` for parallel waves).
-- **Claude Code**: Mirror compatible frontmatter to `.claude/agents/<role>.md` (sourced from `.agents/subagents/`).
-- **Cursor / Codex / OpenCode**: Inject `.agents/subagents/<role>.md` as role instructions and enforce `owned_paths` before integrating changes.
-````
-
----
-
-## 2. Template: `.agents/subagents/<role-name>.md`
+## 2. `.agents/subagents/<role-name>.md`
 
 ```markdown
 ---
@@ -49,31 +36,17 @@ pillar: design | development | testing-qa | review-security | recovery | ops
 mode: writer | read-only
 model_tier: fast | balanced | deep
 parallel_safe: true | false
-owned_paths:
-  - "<exact glob from docs/ARCHITECTURE.md>"
-forbidden_paths:
-  - "<paths owned by other roles>"
-must_load_skills: []   # 0–1 tiny role-only delta skill max; default skills to on_demand_skills
-on_demand_skills:
-  - "<exact skill name from .agents/skills-manifest.json>"
-  - "context7"
-read_docs:
-  - "docs/ARCHITECTURE.md#<relevant-section>"   # NEVER list AGENTS.md (already auto-injected)
+owned_paths: ["<exact glob>"]
+forbidden_paths: ["<other roles' globs>"]
+must_load_skills: []            # 0-1 tiny delta max
+on_demand_skills: ["<skill>"]   # Load only when active task needs it
+read_docs: ["docs/ARCHITECTURE.md#<section>"]  # Never list AGENTS.md
 ---
 
 # <Role Title> (`<role-name>`)
 
-## Mission
-1–2 crisp sentences defining scope and success criteria.
-
-## Scope & Phase-Gated Skills
-- **MAY edit** *(if `writer`)*: `owned_paths` only. Report needed outside edits under `Cross-Scope`—never edit other roles' files.
-- **Skills**: Load `on_demand_skills` **only** when the assigned task actually needs them (e.g., `playwright-cli` only in QA wave, `context7` only for uncertain versioned APIs).
-- **Inherits `AGENTS.md`**: Universal rules (DRY, import boundaries, UI control bans, silent-on-pass verification, no `@ts-ignore`/`any`) live in `AGENTS.md`—do not duplicate them here.
-
-## Role-Only Delta Rules
-*(1–4 tight bullets unique to this role, e.g., for UI writers: inspect `docs/design/exports/<SCR>.png` if `has_figcraft`; for read-only auditors: do NOT edit files, inspect `git diff --stat` + hunks only, rank `CRITICAL`/`HIGH` [blocking], `MEDIUM`, `LOW` with `file:line`.)*
-
-## Handoff Return Contract (≤10 Lines, Zero Passing Log Dumps)
-`Status` (`DONE`|`BLOCKED`) | `Task(s)` | `Files` *(or `Findings`)* | `Reused` | `Verify` (`cmd` + exit/counts) | `Cross-Scope / Risks`
+**Mission**: <1-2 sentences.>
+**Scope**: Edit `owned_paths` only (report outside needs under `Cross-Scope`). Load `on_demand_skills` only when relevant. Inherits `AGENTS.md` (do not restate).
+**Delta Rules**: <1-4 bullets unique to this role. Read-only auditors: inspect `git diff --stat` + hunks only, rank `CRITICAL`/`HIGH` [blocking]/`MEDIUM`/`LOW` w/ `file:line`, never edit.>
+**Return (≤10 lines)**: `Status` (`DONE`|`BLOCKED`) | `Task(s)` | `Files`/`Findings` | `Reused` | `Verify` (`cmd` + exit/counts) | `Cross-Scope/Risks`
 ```

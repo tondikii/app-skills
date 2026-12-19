@@ -1,125 +1,54 @@
-# Stack-Adapted Canonical Folder Architecture Guide
+# Stack-Adapted Folder Patterns
 
-> Reference catalog for `app-architecture`. Pick the simplest repo shape via the Decision Matrix, then emit **ONLY** the pattern(s) matching the chosen stack into `docs/ARCHITECTURE.md`.
+> Pick the simplest repo shape below, then emit **ONLY** the matching pattern(s) into `docs/ARCHITECTURE.md`.
 
----
+## 1. Decision Matrix
 
-## 1. Repo Shape & Ceremony Decision Matrix
-
-| Project Profile | Repo Shape | Pattern |
+| Profile | Shape | Pattern |
 | :--- | :--- | :--- |
-| Client-only Web SPA / PWA | Single Repo | **2A** |
-| Fullstack Web Meta-Framework (Next.js / SvelteKit / Nuxt / Laravel / Django) | Single Repo | **2B / 2C / 2D / 3E** |
-| Mobile App (Local-DB or consuming external API) | Single Repo | **4A / 4B** |
-| Desktop App (Tauri / Electron) | Single Repo | **5A / 5B** |
-| Dedicated Backend API or CLI / Worker | Single Repo | **3A–3D / 6** |
-| Multi-app JS/TS (`web` + `api`/`mobile`/`worker`) | JS/TS Monorepo (`pnpm` + Turborepo) | **7A** |
-| Multi-app Polyglot (e.g., TS/Flutter FE + Python/Go/Rust BE) | Polyglot Monorepo + `contracts/` | **7B** |
+| Client-only Web SPA / PWA | Single | **2A** |
+| Fullstack Meta-Framework (Next/SvelteKit/Nuxt/Laravel/Django) | Single | **2B/2C/2D/3E** |
+| Mobile (Local-DB or API client) | Single | **4A/4B** |
+| Desktop (Tauri / Electron) | Single | **5A/5B** |
+| Dedicated Backend API / CLI / Worker | Single | **3A–3D / 6** |
+| Multi-app JS/TS (`pnpm` + Turborepo) | Monorepo | **7A** |
+| Multi-app Polyglot (`contracts/` codegen) | Monorepo | **7B** |
 
-- **Ceremony Scaling**: For small apps (1–3 features), flatten single-file subfolders inside `features/<domain>/` while keeping strict separation of `components/ui/`, `schemas/`, `repositories/`, and `lib/`. For 4+ features or parallel multi-agent builds, keep disjoint vertical slices (`features/<domain>/` or `modules/<domain>/`).
+*Small apps (1–3 features): flatten single-file subfolders inside `features/<domain>/`, keeping `components/ui/`, `schemas/`, `repositories/`, `lib/` separate. 4+ features / parallel agents: keep disjoint vertical slices.*
 
----
+## 2. Web & Fullstack
+- **2A. SPA (React+Vite / Vue / Svelte)**: `src/{app/ (router, providers), features/<domain>/{components,hooks,services,__tests__,index.ts}, components/{ui,shared}, hooks/, schemas/, lib/, config/, styles/, repositories/{mock,local-db}}` + `tests/e2e/`.
+- **2B. Next.js App Router**: `src/{app/ (thin page/layout/route/loading/error ONLY), features/<domain>/{components,hooks,actions,index.ts}, server/ (import "server-only": db, services, repositories, integrations, auth, lib), components/{ui,shared}, hooks/, schemas/, lib/, config/{client-env,server-env}}` + `tests/{integration,e2e}/`. *Trap: never put reusable UI/services in `src/app/`.*
+- **2C. SvelteKit**: `src/routes/` (thin `+page`/`+server`) + `src/lib/server/{db,services,repositories,auth,integrations}/` + `src/lib/{features,components/{ui,shared},schemas,utils,config}/`.
+- **2D. Nuxt 3/4**: `app/{pages,layouts,features/<domain>,components/{ui,shared},composables,assets/styles}/` + `server/{api,services,repositories,db,utils}/` + `shared/{schemas,types,utils}/`.
 
-## 2. Frontend & Fullstack Web Patterns
-
-### 2A. Web SPA / Client-Only (React+Vite / Vue / Svelte)
-```text
-src/
-├── app/                     # Router, root layout, providers, error boundary
-├── features/<domain>/       # components/, hooks/, services/, __tests__/, index.ts (public barrel)
-├── components/
-│   ├── ui/                  # Domain-agnostic accessible primitives (Select, DatePicker, Dialog...)
-│   └── shared/              # Reusable cross-feature composites (EmptyState, PageHeader, DataTable...)
-├── hooks/ | schemas/ | lib/ | config/ | styles/
-└── repositories/            # Interfaces + mock/ and local-db/ (IndexedDB/Dexie) adapters
-tests/e2e/ | docs/ | .agents/ | AGENTS.md
-```
-
-### 2B. Next.js App Router (Fullstack Single Repo)
-```text
-src/
-├── app/                     # Thin page.tsx, layout.tsx, route.ts, loading.tsx, error.tsx ONLY
-├── features/<domain>/       # components/, hooks/, actions/, index.ts
-├── server/                  # Strictly `import "server-only"`: db/, services/, repositories/, integrations/, auth/, lib/
-├── components/              # ui/ (primitives) + shared/ (composites)
-└── hooks/ | schemas/ | lib/ | config/ (client-env.ts vs server-env.ts)
-tests/ (integration/, e2e/) | docs/ | .agents/ | AGENTS.md
-```
-> **Trap**: Never put reusable components, hooks, or business services inside `src/app/`.
-
-### 2C. SvelteKit (Fullstack)
-`src/routes/` (thin `+page`/`+server`) + `src/lib/server/` (framework-enforced server-only: `db/`, `services/`, `repositories/`, `auth/`, `integrations/`) + `src/lib/{features,components/ui,components/shared,schemas,utils,config}/`.
-
-### 2D. Nuxt 3/4 (Fullstack)
-`app/` (`pages/`, `layouts/`, `features/<domain>/`, `components/ui/`, `components/shared/`, `composables/`, `assets/styles/`) + `server/` (`api/`, `services/`, `repositories/`, `db/`, `utils/`) + `shared/` (`schemas/`, `types/`, `utils/`).
-
----
-
-## 3. Dedicated Backend & Batteries-Included Patterns
-
-- **3A. Node/TS Lightweight (Fastify / Hono / Express)**:
-  `src/{server.ts, app.ts (testable factory), modules/<domain>/{routes,service,repository,schema,__tests__}, db/{schema,migrations,seeds,client}, integrations/, shared/{errors,middleware,logging,utils}, config/}` + `tests/integration/`.
-- **3B. NestJS**:
-  `src/{main.ts, app.module.ts, modules/<domain>/{module,controller,service,repository,dto,entities}, database/, integrations/, common/{filters,guards,interceptors,pipes,logger}, config/}`.
-- **3C. Python (FastAPI / Litestar)**:
-  `app/{main.py, core/{config,logging,auth,errors}, db/{session,migrations,seeds}, modules/<domain>/{router,service,repository,models,schemas}.py, integrations/, shared/}` + `tests/{unit,integration,conftest.py}`.
+## 3. Backend
+- **3A. Fastify / Hono / Express**: `src/{server.ts, app.ts (factory), modules/<domain>/{routes,service,repository,schema,__tests__}, db/{schema,migrations,seeds,client}, integrations/, shared/{errors,middleware,logging,utils}, config/}` + `tests/integration/`.
+- **3B. NestJS**: `src/{main.ts, app.module.ts, modules/<domain>/{module,controller,service,repository,dto,entities}, database/, integrations/, common/{filters,guards,interceptors,pipes,logger}, config/}`.
+- **3C. Python (FastAPI / Litestar)**: `app/{main.py, core/{config,logging,auth,errors}, db/{session,migrations,seeds}, modules/<domain>/{router,service,repository,models,schemas}.py, integrations/, shared/}` + `tests/{unit,integration,conftest.py}`.
 - **3D. Go / Rust (Axum)**:
-  - *Go*: `cmd/api/main.go` + `internal/{config, platform, <domain>/{handler,service,repository,model,*_test}.go, integrations, shared}/` + `migrations/`.
-  - *Rust*: `src/{main.rs, app.rs, config.rs, error.rs, db/, modules/<domain>/{routes,service,repository,dto}.rs, integrations/, shared/}` + `migrations/` + `tests/`.
+  - Go: `cmd/api/main.go` + `internal/{config, platform, <domain>/{handler,service,repository,model,*_test}.go, integrations, shared}/` + `migrations/`.
+  - Rust: `src/{main.rs, app.rs, config.rs, error.rs, db/, modules/<domain>/{routes,service,repository,dto}.rs, integrations/, shared/}` + `migrations/` + `tests/`.
 - **3E. Laravel / Django**:
-  - *Laravel*: `app/Domains/<Domain>/{Actions,Services,Repositories,Data,Models}` + thin `app/Http/Controllers/` & `Requests/` + `database/{migrations,seeders}/` + optional Inertia `resources/js/` (Pattern 2A).
-  - *Django*: `config/` + `apps/<domain>/{models,services,repositories,schemas,views,tests}` + `apps/common/`.
+  - Laravel: `app/Domains/<Domain>/{Actions,Services,Repositories,Data,Models}` + thin `app/Http/{Controllers,Requests}/` + `database/{migrations,seeders}/` (+ `resources/js/` via 2A).
+  - Django: `config/` + `apps/<domain>/{models,services,repositories,schemas,views,tests}` + `apps/common/`.
 
----
+## 4. Mobile
+- **4A. RN / Expo Router**: `src/{app/ (routes ONLY), features/<domain>/{components,hooks,services,__tests__,index.ts}, components/{ui,shared}, db/ (SQLite/migrations/seeds), repositories/{mock,local-db}, schemas/, hooks/, lib/, config/}` + `tests/e2e/` + `app.config.ts`.
+- **4B. Flutter**: `lib/{main.dart, app/ (GoRouter, ThemeData), features/<domain>/{presentation,domain,data}, core/{widgets,database,errors,utils,config}}` + `test/` + `integration_test/`.
 
-## 4. Mobile Patterns
+## 5. Desktop
+- **5A. Tauri**: `src/` (2A + `repositories/ipc/`) + `src-tauri/src/{main.rs, lib.rs, commands/, services/, repositories/, error.rs}`.
+- **5B. Electron**: `src/{main/{ipc,services,repositories,db,window.ts}, preload/ (allowlisted contextBridge ONLY), renderer/ (2A), shared/ (IPC contracts)}`.
 
-### 4A. React Native / Expo (Expo Router)
-```text
-src/
-├── app/                     # Expo Router screens & layouts ONLY (every file here is a route!)
-├── features/<domain>/       # components/, hooks/, services/, __tests__/, index.ts
-├── components/              # ui/ (BottomSheetSelect, DatePickerSheet...) + shared/
-├── db/                      # Local SQLite+Drizzle/WatermelonDB schema, migrations, seeds
-├── repositories/            # Interfaces + mock/ and local-db/ (or api/) adapters
-└── schemas/ | hooks/ | lib/ | config/
-tests/e2e/ (Maestro/Detox) | app.config.ts | docs/ | .agents/ | AGENTS.md
-```
+## 6. CLI / Worker
+- `src/{cli/ (thin parser + output), core/ (pure logic/schemas), adapters/ (FS/DB/HTTP + mocks), config/}` + `tests/`.
 
-### 4B. Flutter (Dart)
-```text
-lib/
-├── main.dart | app/ (GoRouter, ThemeData & tokens)
-├── features/<domain>/{presentation/, domain/, data/}
-└── core/{widgets/, database/ (Drift+onUpgrade+seeds), errors/, utils/, config/}
-test/ | integration_test/ | pubspec.yaml | docs/ | .agents/ | AGENTS.md
-```
+## 7. Monorepo
+- **7A. JS/TS (`pnpm` + Turborepo)**: `apps/{web,mobile,api}/` (stack pattern inside each) + `packages/{schemas,ui,db,utils,config}/` + `tests/e2e/` + `docker-compose.yml` + `pnpm-workspace.yaml` + `turbo.json`.
+- **7B. Polyglot**: `apps/{web,mobile,api}/` + `contracts/{openapi|proto}/` (codegen only—never hand-duplicate DTOs) + `infra/` + `tests/e2e/`.
 
----
-
-## 5. Desktop Patterns
-
-- **5A. Tauri**: `src/` (Pattern 2A calling typed IPC wrapper in `repositories/ipc/`) + `src-tauri/src/{main.rs, lib.rs, commands/, services/, repositories/, error.rs}`.
-- **5B. Electron**: `src/{main/{ipc,services,repositories,db,window.ts}, preload/ (allowlisted contextBridge ONLY—never raw ipcRenderer), renderer/ (Pattern 2A), shared/ (IPC contracts & Zod schemas)}`.
-
----
-
-## 6. CLI / Headless Worker Pattern
-`src/{cli/ (thin parser + JSON/human output), core/ (pure domain logic & schemas), adapters/ (FS/DB/HTTP + mocks), config/}` + `tests/`.
-
----
-
-## 7. Monorepo Patterns
-
-- **7A. JS/TS Monorepo (`pnpm` + Turborepo)**:
-  `apps/{web, mobile, api}/` (each follows its stack pattern internally) + `packages/{schemas, ui, db, utils, config}/` + `tests/e2e/` + `docker-compose.yml` + `pnpm-workspace.yaml` + `turbo.json`.
-- **7B. Polyglot Monorepo**:
-  `apps/{web, mobile, api}/` + `contracts/openapi/` (or `proto/` + codegen scripts so DTOs are **never** hand-duplicated across languages) + `infra/` + `tests/e2e/`.
-
----
-
-## 8. Parallel Ownership Seam Checklist
-Before finalizing `docs/ARCHITECTURE.md`:
-1. UI primitives (`components/ui/`), schemas (`schemas/`), persistence (`db/`/`repositories/`), and each domain slice (`features/<domain>/` or `modules/<domain>/`) occupy **disjoint directories**.
-2. E2E & integration suites (`tests/e2e/`, `tests/integration/`) sit outside source folders so QA subagents edit with zero conflicts.
-3. Zero empty speculative directories for unused layers.
+## 8. Ownership Seam Check
+1. `components/ui/`, `schemas/`, `db/`/`repositories/`, and each `features/<domain>/` (or `modules/<domain>/`) live in **disjoint directories**.
+2. `tests/e2e/` & `tests/integration/` sit outside `src/`.
+3. Zero empty speculative folders.
