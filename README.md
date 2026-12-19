@@ -1,4 +1,4 @@
-# Agentic Application Engineering Skills (`fullstack-app-skills`)
+# Agentic Application Engineering Skills (`app-skills`)
 
 A cross-platform **Agent Skills** suite that turns any application idea into a production-grade, well-architected, continuously verified codebase—adapting cleanly to **fullstack web apps, client-only web apps, mobile apps with local-only databases, desktop apps (Tauri/Electron), monorepos, and headless CLI/API services**.
 
@@ -58,7 +58,7 @@ flowchart LR
 
 ### Option 1 — Via `npx skills` (Antigravity, Claude Code, Cursor, Codex, OpenCode)
 ```bash
-npx skills add tondikii/fullstack-app-skills
+npx skills add tondikii/app-skills
 ```
 
 ### Option 2 — Local Project or Global Installation
