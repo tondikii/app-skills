@@ -17,7 +17,7 @@
 | **Web / PWA / Hybrid UI** | **`playwright-cli`** | Token-efficient browser E2E, opening Select/DatePicker/Dialog controls, console/network audit & screenshots (`npm i -g @playwright/cli@latest && playwright-cli install --skills=agents` — `microsoft/playwright-cli`) |
 | **Mobile (RN/Expo / Flutter)** | **`mobile-e2e-qa`** | Simulator E2E (Maestro / Detox / Flutter `integration_test`) + native gestures/safe-area (`vercel-react-native-skills` for RN/Expo) |
 | **React / Next.js Web UI** | Vetted framework & a11y skills | e.g., `vercel-react-best-practices`, `vercel-composition-patterns`, `web-design-guidelines` (`vercel-labs/agent-skills`) |
-| **FigCraft Used (`has_figcraft`)** | **`project-figcraft-parity`** | Custom Tier 3 skill bridging `design-manifest.json`, `exports/*.png`, `figcraft-cli`, and visual parity QA |
+| **FigCraft Used (`has_figcraft`)** | **`project-figcraft`** | Unified custom Tier 3 skill with `references/` split for **design-time authoring** (`figcraft-cli`/MCP, Gate 0 reference craft, anti-"box-soup", 10-Point Craft Check) and **Phase C parity** (`design-manifest.json`, `exports/*.png`, live screenshot diff loop) |
 | **Remote or Local DB** | **`project-data-and-mocks`** | Custom Tier 3 skill covering Mock→Real swap, migrations, WAL/transactions, N+1 prevention & seeds |
 
 *(Note: DRY code review, build-error recovery without `@ts-ignore`, and security hygiene belong cleanly inside `project-conventions` or focused reviewer skills—avoid fragmenting trivial rules into 8 separate generic skills!)*

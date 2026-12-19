@@ -24,11 +24,11 @@
 | 2 | `app-spec` | `PRD.md` | `docs/SPEC.md` — logical entities, `BR-*`, testable `FR-*` (Given/When/Then), access rules, domain edge cases, `NFR-*`, external integrations | Required |
 | 3 | `app-architecture` | `PRD.md`, `SPEC.md` | `docs/ARCHITECTURE.md` — Mermaid topology/lifecycle/ERD, stack, UI primitive lock, DB migrations/seeds, Mock→Real repo boundary, API/integrations/storage, stack-adapted folders & import rules, DRY & cross-cutting conventions, env/deploy, Wave 0 tooling, `ADR-*` | Required |
 | 4 | `app-flows` | `SPEC.md`, `ARCHITECTURE.md` | `docs/FLOWS.md` — nav map, `SCR-*` screen inventory & per-screen functional IA (regions, fields, actions, states, complex controls), user-observable `FLW-*` journeys & recovery UX, critical E2E matrix | Required (CLI/API maps commands/endpoints) |
-| 5 | `app-design` | `ARCHITECTURE.md`, `FLOWS.md` | `docs/DESIGN.md` — aesthetic direction, semantic tokens (light/dark, typography, icons, z-index, states), `SCR-*` layout archetypes, `CMP-*` Reuse Matrix, Complex Controls Contract, overflow/microcopy/a11y | Skipped if `has_ui: false` |
-| 6 | `app-figcraft-design` | `DESIGN.md`, `FLOWS.md` | `docs/design/` — Gate 0 visual references (`direction.md`), `app.figcraft` (Design System + open control states, Screens, States), `@2x` PNGs & `design-manifest.json` | **Optional / Skippable** |
-| 7 | `app-curate-skills` | Phase A docs | `.agents/skills/`, `.agents/skills-manifest.json` — right-sized, security-audited skill suite (core defaults, registry/`ctx7` libs, custom project rules) | Required |
-| 8 | `app-design-subagents` | `ARCHITECTURE.md`, `FLOWS.md`, `DESIGN.md`, `skills-manifest.json` | `.agents/subagents/ROSTER.md`, `<role>.md` — right-sized specialists, disjoint `owned_paths`, read-only auditors, skill bindings | Required |
-| 9 | `app-plan-milestones` | Phase A + skills + `ROSTER.md` | `docs/tasks/INDEX.md`, `M<n>-<slug>.md` — user-testable milestones, Pre-Flight, Wave 0 tooling, compact `Files`/`Interfaces`/`Steps` tasks, User Test Scripts, Exit Gates | Required |
+| 5 | `app-design` | `ARCHITECTURE.md`, `FLOWS.md` | `docs/DESIGN.md` — aesthetic direction, semantic tokens (light/dark, typography, icons, z-index, states), `SCR-*` layout archetypes, `CMP-*` Reuse Matrix, Complex Controls Contract, overflow/microcopy/a11y; **locks `has_figcraft` opt-in before Phase B** | Skipped if `has_ui: false` |
+| 6 | `app-curate-skills` | Phase A docs + `has_figcraft` flag | `.agents/skills/`, `.agents/skills-manifest.json` — right-sized, security-audited skill suite (incl. `project-figcraft` & UI craft skills if `has_figcraft: true`) | Required |
+| 7 | `app-design-subagents` | `ARCHITECTURE.md`, `FLOWS.md`, `DESIGN.md`, `skills-manifest.json`, `has_figcraft` | `.agents/subagents/ROSTER.md`, `<role>.md` — right-sized specialists, disjoint `owned_paths`, read-only auditors, skill bindings (incl. `figcraft-designer` & early `visual-qa-auditor` if `has_figcraft: true`) | Required |
+| 8 | `app-figcraft-design` | `DESIGN.md`, `FLOWS.md`, curated skills & `ROSTER.md` | `docs/design/` — Gate 0 visual references (`direction.md`), `app.figcraft` (Design System + open control states, Screens, States), `@2x` PNGs & `design-manifest.json` | **Optional / Skippable** |
+| 9 | `app-plan-milestones` | Phase A + skills + `ROSTER.md` + optional `design-manifest.json` | `docs/tasks/INDEX.md`, `M<n>-<slug>.md` — user-testable milestones, Pre-Flight, Wave 0 tooling, compact `Files`/`Interfaces`/`Steps` tasks, User Test Scripts, Exit Gates | Required |
 | 10 | `app-agents-md` | All Phase A + B | `AGENTS.md` (~80–150 lines) + optional scoped monorepo `apps/*/AGENTS.md` & 3-line `CLAUDE.md` pointer | Required |
 | 11 | `app-execute-milestone` | `AGENTS.md`, `M<n>-*.md`, `.agents/` | Continuous wave-by-wave execution, self-healing, E2E/visual/DRY/security gates, User Test Report & `M<n>-FIX-*` loop | Per milestone |
 
@@ -63,9 +63,9 @@
     "app-architecture": { "status": "pending", "artifact": "docs/ARCHITECTURE.md" },
     "app-flows": { "status": "pending", "artifact": "docs/FLOWS.md" },
     "app-design": { "status": "pending", "artifact": "docs/DESIGN.md" },
-    "app-figcraft-design": { "status": "pending", "artifact": "docs/design/design-manifest.json", "optional": true },
     "app-curate-skills": { "status": "pending", "artifact": ".agents/skills-manifest.json" },
     "app-design-subagents": { "status": "pending", "artifact": ".agents/subagents/ROSTER.md" },
+    "app-figcraft-design": { "status": "pending", "artifact": "docs/design/design-manifest.json", "optional": true },
     "app-plan-milestones": { "status": "pending", "artifact": "docs/tasks/INDEX.md" },
     "app-agents-md": { "status": "pending", "artifact": "AGENTS.md" }
   },

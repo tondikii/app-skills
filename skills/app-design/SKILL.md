@@ -43,7 +43,7 @@ Translate `docs/ARCHITECTURE.md` (locked UI primitive library & platforms) and `
    - **Theme Support**: Light only, Dark only, or Light + Dark (system default)?
    - **Brand Accent & Typography Direction**: Preferred primary accent mood & font character (or approve recommended accessible pairing)?
    - **Density & Navigation Chrome**: Compact vs. comfortable density; sidebar vs. top-nav vs. mobile bottom tabs?
-   - **Optional Visual Prototyping (Step 6 Preview)**: Plan to run **`app-figcraft-design`** next or skip straight to Phase B? *(If yes, tokens & `CMP-*` map 1:1 to FigCraft Variables/Components, and Gate 0 visual reference discovery can refine typography/surface craft with back-sync.)*
+   - **Optional Visual Prototyping (Step 8 Opt-In)**: Plan to run **`app-figcraft-design`** later (after skills & subagents are set up) or skip it? *(Locking this now ensures `app-curate-skills` and `app-design-subagents` install/configure FigCraft support only when needed.)*
 2. Set `steps["app-design"].status = "in_progress"`, ask Round 1, and **HARD STOP**. Run a brief follow-up round only if replies open ergonomic edge cases (e.g., tablet split-view, high-contrast outdoor mode).
 
 ### Step 3 — Draft `docs/DESIGN.md`
@@ -62,7 +62,7 @@ Translate `docs/ARCHITECTURE.md` (locked UI primitive library & platforms) and `
 1. Summarize aesthetic direction, theme/tokens, `CMP-*` reuse count (`ui` vs. `shared`), and covered complex controls; ask for approval or edits via Harness-Optimal UX. **HARD STOP.**
 2. **After explicit approval**:
    - Verify: all `SCR-*` mapped to Layout Archetypes, every complex control in `FLOWS.md` contracted, `CMP-*` matrix complete, zero `FLOWS.md`/`ARCHITECTURE.md` redundancy, `.agents/workflow-state.json` updated to `steps["app-design"].status = "done"`.
-   - Hand off based on their Step 6 choice:
-     - If they opted into FigCraft → proceed to **`app-figcraft-design`**.
-     - If they opted to skip FigCraft → set `steps["app-figcraft-design"].status = "skipped"`, `has_figcraft: false`, and recommend **`app-curate-skills`**.
-     - If undecided → offer Option A (**`app-figcraft-design`**) vs. Option B (Skip to **`app-curate-skills`**).
+   - Record the FigCraft decision in `.agents/workflow-state.json` before routing to **`app-curate-skills`**:
+     - If they opted **in** → set `has_figcraft: true`, leave `steps["app-figcraft-design"].status = "pending"`, and proceed to **`app-curate-skills`** (which will include FigCraft support, followed by `app-design-subagents`, then `app-figcraft-design`).
+     - If they opted to **skip** → set `has_figcraft: false`, `steps["app-figcraft-design"].status = "skipped"`, and proceed to **`app-curate-skills`**.
+     - If still undecided → ask **Use FigCraft visual design (Step 8)** vs. **Skip FigCraft** before advancing (**HARD STOP**).

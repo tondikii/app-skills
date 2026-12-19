@@ -14,7 +14,9 @@
 | Role | Pillar | Mode | Tier | Owned Paths (Write Scope) | Bound Skills | Parallel Safe |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `foundation-tooling-engineer` | Dev | `writer` | `balanced` | Root configs, `src/config/**`, `src/schemas/**`, `src/lib/**` | `project-conventions`, `context7` | Wave 0 |
+| `figcraft-designer` *(if `has_figcraft`)* | Design | `writer` | `deep` | `docs/design/**` | `project-figcraft`, `project-design-system` | Sequential only |
 | `design-system-engineer` | Design | `writer` | `deep` | `src/components/ui/**`, `src/components/shared/**`, `src/styles/**` | `project-design-system` | Wave 1 |
+| `visual-qa-auditor` *(if `has_ui`)* | Design | `read-only` | `balanced` | None | `project-design-system`, `project-figcraft` *(if used)* | Step 8 & QA Gate |
 | `frontend-feature-engineer` | Dev | `writer` | `deep` | `src/app/**`, `src/features/**` | `project-conventions`, `project-design-system` | Disjoint slices |
 | `database-persistence-engineer` | Dev | `writer` | `deep` | `src/db/**`, `src/repositories/**` | `project-data-and-mocks` | Parallel w/ UI |
 | `e2e-qa-engineer` | QA | `writer` | `balanced` | `tests/e2e/**` | `playwright-cli`, `verification-before-completion` | QA Gate |

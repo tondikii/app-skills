@@ -6,8 +6,9 @@
 
 | Role | Mode | Tier | Typical Owned Paths & Mandate |
 | :--- | :--- | :--- | :--- |
+| `figcraft-designer` | `writer` | `balanced`/`deep` | `docs/design/**` — Gate 0 reference curation, `app.figcraft` Design System/open states/screens, `@2x` exports & `design-manifest.json`. **Single-writer sequential batches only** (never parallel on `app.figcraft`). *(Only when `has_figcraft: true`.)* |
 | `design-system-engineer` | `writer` | `balanced`/`deep` | `styles/`, `components/ui/`, `components/shared/` — tokens, accessible primitives (Select, DatePicker, Dialog, Drawer, Table), shared composites |
-| `visual-qa-auditor` | `read-only` | `balanced` (vision) | Live screenshots vs. `docs/DESIGN.md` & `docs/design/exports/*.png` (open controls, dark mode, overflow). *(Mandatory if `has_figcraft: true`; optional on simple UIs.)* |
+| `visual-qa-auditor` | `read-only` | `balanced` (vision) | **Two stages**: (1) Step 8 `app-figcraft-design` 10-Point Craft Check on `@2x` artboard PNGs; (2) Phase C live screenshots vs. `docs/DESIGN.md` & `docs/design/exports/*.png` (open controls, dark mode, overflow). *(Mandatory if `has_figcraft: true`; optional on simple UIs.)* |
 
 ## Pillar 2 — Development *(Adapted to `ARCHITECTURE.md` Seams)*
 

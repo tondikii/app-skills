@@ -1,11 +1,11 @@
 ---
 name: app-plan-milestones
 description: >-
-  Step 9 of the app workflow. Use after .agents/subagents/ROSTER.md is ready
-  (and BEFORE AGENTS.md, even from a minimal prompt like "plan milestones" or
-  "continue") to decompose all V1 scope into user-testable milestones, parallel
-  waves, and compact zero-context atomic tasks under docs/tasks/ (INDEX.md +
-  M1..Mn.md).
+  Step 9 of the app workflow. Use after .agents/subagents/ROSTER.md (and
+  optional Step 8 FigCraft handoff) are ready—and BEFORE AGENTS.md, even from
+  a minimal prompt like "plan milestones" or "continue"—to decompose all V1
+  scope into user-testable milestones, parallel waves, and compact zero-context
+  atomic tasks under docs/tasks/ (INDEX.md + M1..Mn.md).
 ---
 
 # App User-Testable Milestones & Parallel Wave Task Planning
@@ -32,7 +32,7 @@ Read [milestone-templates.md](./references/milestone-templates.md) before drafti
 
 ### Step 1 — Prerequisites & Milestone Partitioning
 
-1. Read `.agents/workflow-state.json`, Phase A docs (`PRD.md`..`DESIGN.md`, optional `design-manifest.json`), `.agents/skills-manifest.json`, and `.agents/subagents/ROSTER.md`. Stop if `ROSTER.md` is missing.
+1. Read `.agents/workflow-state.json`, Phase A docs (`PRD.md`..`DESIGN.md`), `.agents/skills-manifest.json`, `.agents/subagents/ROSTER.md`, and `docs/design/design-manifest.json` (if `has_figcraft: true`). Stop if `ROSTER.md` is missing (or if `has_figcraft: true` and `docs/design/design-manifest.json` is missing).
 2. Partition V1 into **3–6 strategic, user-testable milestones** (**~6–16 atomic tasks per milestone**), adapted to the archetype:
    - **UI + Persistence (Fullstack Web or Local-DB Mobile)**:
      - `M1` Interactive Core UI + Seeded Mock Data (real runnable app, proper custom Select/Combobox/DatePicker/Dialog controls, core `SCR-*` screens & states, visual parity) → `M2` Real Persistence & Core CRUD (clean Mock→Real swap via repository interface, migrations, seeds, reload persistence) → `M3` Auth, Secondary Flows & Integrations *(split or merge based on scope)* → `M<last>` Hardening, Edge Cases, Polish & Release.

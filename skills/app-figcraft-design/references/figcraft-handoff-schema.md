@@ -2,19 +2,38 @@
 
 > Reference guide for `app-figcraft-design` and downstream UI / Visual QA subagents.
 
-## 1. Key `figcraft-cli` & MCP Commands (`storytold/figcraft`)
-> Ensure `<repo-root>/docs/design/` is within FigCraft's authorized **Automation Roots**.
+## 1. Zero-Friction Setup, Detection & `figcraft-cli` / MCP Commands (`storytold/figcraft`)
 
+### 1A. Auto-Detection & Minimal OS Bootstrap
+- **Linux (AppImage)**: CLI is already bundled — invoke `./FigCraft.AppImage cli <subcommand>` (`.deb`/`.rpm` place `figcraft-cli` on `PATH`).
+- **macOS**: Desktop `.dmg` is separate from CLI. Check `PATH` / `/opt/homebrew/bin/figcraft-cli` / `/usr/local/bin/figcraft-cli`. If missing, ask once to run `brew install figcraft-cli` (or download official companion zip from `https://github.com/storytold/figcraft/releases`).
+- **Windows**: Desktop `.msi`/portable is separate from CLI. Check `PATH` and common install/user dirs (`Program Files`, `%LOCALAPPDATA%`). If missing, ask once to fetch/extract the official Windows `figcraft-cli` release archive (or show the 1-step manual download) and invoke it by absolute path.
+
+### 1B. Minimal Manual Checklist *(Explain Before Proceeding)*
+- **Direct Headless CLI (`figcraft-cli run`) — Recommended Zero-Config Default**: **0 manual app steps** once `figcraft-cli` exists. No MCP config, no harness restart, no *Preferences* toggle. Agent auto-resolves `<ABS_DESIGN_DIR>` = `<repo-root>/docs/design`.
+- **Live Canvas Mode *(Optional — only if user wants to watch live edits)***: Explain these exact manual steps clearly and **HARD STOP** until confirmed (never bypass/edit FigCraft's preferences or owner-only control token files):
+  1. Open FigCraft desktop → **Preferences › AI agents…** → check **"Let AI agents use this window"**.
+  2. Authorize the project design folder (`<repo-root>/docs/design`) as the agent/automation folder (default is `Documents/ArtCraft/Agents/FigCraft`).
+  3. Only if MCP is not yet registered in the harness: register the MCP command below and reload/restart the harness.
+
+### 1C. Core Commands
 | Task | Command |
 | :--- | :--- |
-| **Live Window (GUI)** | FigCraft desktop: *Preferences › AI agents… › Let AI agents use this window* |
-| **Attach MCP to live window** | `figcraft --control 7979` then `figcraft-cli mcp --attach 7979 --timeout 120` |
-| **Headless MCP** | `figcraft-cli mcp --headless --timeout 120` |
 | **Discover commands** | `figcraft-cli commands --filter layout` |
+| **Atomic headless batch (Zero-MCP default)** | `figcraft-cli run batch.json --in docs/design/app.figcraft --out docs/design/app.figcraft` *(omit `--in` when creating)* |
 | **Audit structure & fonts** | `figcraft-cli info docs/design/app.figcraft --json` |
 | **Deterministic page render** | `figcraft-cli render docs/design/app.figcraft --page "01-Design-System" -o docs/design/exports/design-system.png --scale 2 --no-system-fonts` |
 | **Export frame `@2x`** | `figcraft-cli export docs/design/app.figcraft --node "<SCR-ID>--desktop" --format png --scale 2 -o docs/design/exports/<SCR-ID>--desktop.png` |
-| **Batch export / script** | `figcraft-cli export docs/design/app.figcraft -o docs/design/exports/ --format png` / `figcraft-cli run batch.script` |
+| **Batch export** | `figcraft-cli export docs/design/app.figcraft -o docs/design/exports/ --format png` |
+| **Headless MCP *(optional; roots required)*** | `figcraft-cli mcp --headless --automation-read-root "<ABS_DESIGN_DIR>" --automation-write-root "<ABS_DESIGN_DIR>"` |
+| **Attach MCP to live window *(optional)*** | `figcraft-cli mcp --automation-read-root "<ABS_DESIGN_DIR>" --automation-write-root "<ABS_DESIGN_DIR>"` *(or `--attach <port>` if launched with `figcraft --control <port>`)* |
+
+**Atomic `batch.json` format for `figcraft-cli run`** (JSON array, executed as one atomic undo transaction):
+```json
+[
+  { "command": "frame.create", "params": { "width": 1440, "height": 900, "name": "SCR-01-Dashboard--desktop" } }
+]
+```
 
 ## 2. Canonical Frame & Export Naming
 - **Screen**: `<SCR-ID>--<viewport>` (dark: `<SCR-ID>--dark--<viewport>`)

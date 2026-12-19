@@ -15,13 +15,13 @@ flowchart LR
     A2 --> A3["3. app-architecture"]
     A3 --> A4["4. app-flows"]
     A4 --> A5["5. app-design"]
-    A5 -. "Optional" .-> A6["6. app-figcraft-design"]
-    A5 -- "Skip" --> B1["7. app-curate-skills"]
-    A6 --> B1
-    B1 --> B2["8. app-design-subagents"]
-    B2 --> B3["9. app-plan-milestones"]
-    B3 --> B4["10. app-agents-md"]
-    B4 --> C1["11. app-execute-milestone (M1 -> Mn)"]
+    A5 --> B1["6. app-curate-skills"]
+    B1 --> B2["7. app-design-subagents"]
+    B2 -. "If has_figcraft" .-> B3["8. app-figcraft-design"]
+    B2 -- "Skip" --> B4["9. app-plan-milestones"]
+    B3 --> B4
+    B4 --> B5["10. app-agents-md"]
+    B5 --> C1["11. app-execute-milestone (M1 -> Mn)"]
 ```
 
 ---
@@ -35,10 +35,10 @@ flowchart LR
 | 2 | **[`app-spec`](./skills/app-spec/SKILL.md)** | Phase A | `docs/SPEC.md` | Translates PRD into testable `FR-*`, `BR-*`, `NFR-*`, domain entities & edge cases |
 | 3 | **[`app-architecture`](./skills/app-architecture/SKILL.md)** | Phase A | `docs/ARCHITECTURE.md` | Mermaid topology/lifecycle/ERD, stack, UI primitive lock, Mock→Real repo boundary, stack-adapted folders, standards, Wave 0 tooling & `ADR-*` |
 | 4 | **[`app-flows`](./skills/app-flows/SKILL.md)** | Phase A | `docs/FLOWS.md` | Canonical screens (`SCR-*`), per-screen functional IA, navigation map, user journeys (`FLW-*`), required states & E2E matrix |
-| 5 | **[`app-design`](./skills/app-design/SKILL.md)** | Phase A | `docs/DESIGN.md` | Semantic light/dark tokens, layout archetypes, `CMP-*` Reuse Matrix, Complex Interactive Controls Contract & a11y rules |
-| 6 | **[`app-figcraft-design`](./skills/app-figcraft-design/SKILL.md)** | Phase A *(Opt.)* | `docs/design/` | Real-app reference discovery (Gate 0), FigCraft Design System + open control states, screens, `@2x` PNGs & `design-manifest.json` |
-| 7 | **[`app-curate-skills`](./skills/app-curate-skills/SKILL.md)** | Phase B | `.agents/skills/` | Right-sized, security-audited project skill suite (core defaults, registry/`ctx7` library skills & lean custom rules) |
-| 8 | **[`app-design-subagents`](./skills/app-design-subagents/SKILL.md)** | Phase B | `.agents/subagents/` | Disjoint-ownership specialist roster (`ROSTER.md` + `<role>.md`) for parallel waves & read-only quality gates |
+| 5 | **[`app-design`](./skills/app-design/SKILL.md)** | Phase A | `docs/DESIGN.md` | Semantic light/dark tokens, layout archetypes, `CMP-*` Reuse Matrix, Complex Interactive Controls Contract, a11y rules & `has_figcraft` opt-in |
+| 6 | **[`app-curate-skills`](./skills/app-curate-skills/SKILL.md)** | Phase B | `.agents/skills/` | Right-sized, security-audited project skill suite (core defaults, registry/`ctx7` library skills, custom rules & optional `project-figcraft`) |
+| 7 | **[`app-design-subagents`](./skills/app-design-subagents/SKILL.md)** | Phase B | `.agents/subagents/` | Disjoint-ownership specialist roster (`ROSTER.md` + `<role>.md`) for parallel waves, optional `figcraft-designer` & read-only quality gates |
+| 8 | **[`app-figcraft-design`](./skills/app-figcraft-design/SKILL.md)** | Phase B *(Opt.)* | `docs/design/` | Real-app reference discovery (Gate 0), FigCraft Design System + open control states, screens, `@2x` PNGs & `design-manifest.json` using curated skills/subagents |
 | 9 | **[`app-plan-milestones`](./skills/app-plan-milestones/SKILL.md)** | Phase B | `docs/tasks/` | User-testable milestones (`M1`..`Mn`), Pre-Flight checks, Wave 0 tooling, compact `Files`/`Interfaces`/`Steps` tasks, User Test Scripts & Exit Gates |
 | 10 | **[`app-agents-md`](./skills/app-agents-md/SKILL.md)** | Phase B | `AGENTS.md` | Lean root command center (~80–150 lines) indexing SSOT docs, hard guardrails, skills, subagents & verified commands |
 | 11 | **[`app-execute-milestone`](./skills/app-execute-milestone/SKILL.md)** | Phase C | Verified `M<n>` | Continuous wave-by-wave execution with parallel subagents, bounded self-healing, live E2E/open-control QA, visual parity & parallel reviews |
@@ -74,8 +74,8 @@ Copy `skills/` into your harness's skill discovery folder:
 Works with minimal prompts inside your target repository:
 
 1. **Start or Resume**: Say *"Start app-workflow for a personal expense tracker"* (or simply *"Start app-workflow"* / *"Continue workflow"*).
-2. **Phase A (Discovery → Design)**: Answer short interactive questions to lock PRD, Spec, Architecture, Flows, Design System, and optional FigCraft artboards.
-3. **Phase B (Harness & Plan)**: Say *"Continue"* to curate skills, design subagents, plan milestones, and compile `AGENTS.md`.
+2. **Phase A (Discovery → Design)**: Answer short interactive questions to lock PRD, Spec, Architecture, Flows, Design System, and whether to opt into FigCraft visual design.
+3. **Phase B (Harness, Optional FigCraft & Plan)**: Say *"Continue"* to curate skills, design subagents (including FigCraft support when opted in), run optional FigCraft artboards, plan milestones, and compile `AGENTS.md`.
 4. **Phase C (Ship Milestones)**: Say *"Execute M1"* — the agent runs continuously until all gates pass, then gives you a **Manual User Test Script** to test, give feedback, or approve for `M2`.
 
 ---

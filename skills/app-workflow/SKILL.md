@@ -3,7 +3,7 @@ name: app-workflow
 description: >-
   Master router and state manager for the 11-step Agentic Application
   Engineering workflow (PRD -> SPEC -> ARCHITECTURE -> FLOWS -> DESIGN ->
-  optional FigCraft -> Curate Skills -> Design Subagents -> Plan Milestones ->
+  Curate Skills -> Design Subagents -> optional FigCraft -> Plan Milestones ->
   AGENTS.md -> Execute Milestone). Use when the user wants to start a new app
   project (even with a minimal idea or blank prompt), check workflow progress,
   resume/continue to the next step, skip an optional step, or revise an
@@ -29,11 +29,11 @@ Phase A — Product, Architecture, Flows & Design
   [3]  app-architecture       -> docs/ARCHITECTURE.md
   [4]  app-flows              -> docs/FLOWS.md
   [5]  app-design             -> docs/DESIGN.md                  (skipped if has_ui: false)
-  [6]  app-figcraft-design    -> docs/design/design-manifest.json [OPTIONAL]
 
-Phase B — Agentic Harness & Milestone Plan
-  [7]  app-curate-skills      -> .agents/skills-manifest.json
-  [8]  app-design-subagents   -> .agents/subagents/ROSTER.md
+Phase B — Agentic Harness, Optional FigCraft & Milestone Plan
+  [6]  app-curate-skills      -> .agents/skills-manifest.json
+  [7]  app-design-subagents   -> .agents/subagents/ROSTER.md
+  [8]  app-figcraft-design    -> docs/design/design-manifest.json [OPTIONAL — runs if has_figcraft: true]
   [9]  app-plan-milestones    -> docs/tasks/INDEX.md
   [10] app-agents-md          -> AGENTS.md
 
@@ -61,7 +61,8 @@ Show a tight progress table (step, status, artifact, and `active_milestone` when
 1. **Start New Project / Resume Next Step (Default)**:
    - Pick the first step in canonical order with status `in_progress` or `pending`.
    - **Pending Gate 2 Review (`in_progress` + artifact exists)**: Unless the user already stated approval, ask whether to approve & advance or revise (**HARD STOP**).
-   - **Optional FigCraft Gate**: When `app-design` is `done` and `app-figcraft-design` is `pending`, check whether the user already decided in `app-design` or their current message. If undecided, ask **Run FigCraft visual design** vs. **Skip to `app-curate-skills`** (**HARD STOP**). On skip, set `app-figcraft-design: skipped`, `has_figcraft: false`, and route to `app-curate-skills`.
+   - **Optional FigCraft Opt-In Gate (Before Skills & Subagents)**: When `app-design` is `done` and `app-curate-skills` is `pending`, check whether `has_figcraft` was already locked in `app-design` (or stated in the user's message). If undecided, ask **Use FigCraft visual design (Step 8)** vs. **Skip FigCraft** (**HARD STOP**) so `app-curate-skills` and `app-design-subagents` know whether to include FigCraft support. On skip, set `has_figcraft: false` and `app-figcraft-design: skipped`; on opt-in, set `has_figcraft: true` and keep `app-figcraft-design: pending`, then route to `app-curate-skills`.
+   - **Running Step 8 (`app-figcraft-design`)**: After `app-design-subagents` is `done`, route to `app-figcraft-design` if `has_figcraft: true` (and `pending`/`in_progress`), or skip straight to `app-plan-milestones` if `has_figcraft: false` / `skipped`.
    - **Phase C Execution**: Once `app-agents-md` is `done`, read `active_milestone` from `.agents/workflow-state.json` / `docs/tasks/INDEX.md` and route to `app-execute-milestone` (or handle `M<n>-FIX-*` feedback if current milestone is `verified_ready_for_user`).
    - Load and follow the target skill's `SKILL.md` directly, honoring all of its questioning and hard-stop rules.
 2. **Explicit Skip Request**:
@@ -88,9 +89,9 @@ Show a tight progress table (step, status, artifact, and `active_milestone` when
     "app-architecture": { "status": "pending", "artifact": "docs/ARCHITECTURE.md" },
     "app-flows": { "status": "pending", "artifact": "docs/FLOWS.md" },
     "app-design": { "status": "pending", "artifact": "docs/DESIGN.md" },
-    "app-figcraft-design": { "status": "pending", "artifact": "docs/design/design-manifest.json", "optional": true },
     "app-curate-skills": { "status": "pending", "artifact": ".agents/skills-manifest.json" },
     "app-design-subagents": { "status": "pending", "artifact": ".agents/subagents/ROSTER.md" },
+    "app-figcraft-design": { "status": "pending", "artifact": "docs/design/design-manifest.json", "optional": true },
     "app-plan-milestones": { "status": "pending", "artifact": "docs/tasks/INDEX.md" },
     "app-agents-md": { "status": "pending", "artifact": "AGENTS.md" }
   },

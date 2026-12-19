@@ -1,11 +1,12 @@
 ---
 name: app-curate-skills
 description: >-
-  Step 7 of the app workflow. Use after Phase A docs (PRD through DESIGN and
-  optional FigCraft) are complete—even from a minimal prompt like "curate
+  Step 6 of the app workflow. Use after Phase A docs (PRD through DESIGN) are
+  complete and has_figcraft is decided—even from a minimal prompt like "curate
   skills" or "continue"—to assemble a right-sized, security-audited,
   conflict-free project skill suite under .agents/skills/ and
-  .agents/skills-manifest.json.
+  .agents/skills-manifest.json (including FigCraft authoring & parity skills
+  when has_figcraft is true).
 ---
 
 # App Agentic Skills Curation & Authoring
@@ -32,14 +33,14 @@ Read [core-skills-catalog.md](./references/core-skills-catalog.md) and [skills-m
 
 ### Step 1 — Prerequisites & Archetype-Driven Coverage Audit
 
-1. Read `.agents/workflow-state.json` (`app_archetype`, `has_ui`, `has_backend`, `has_figcraft`), Phase A docs (`PRD.md`..`DESIGN.md`, optional `docs/design/design-manifest.json`), and check already-installed project/global skills to avoid duplicates. Stop if `docs/ARCHITECTURE.md` is missing.
+1. Read `.agents/workflow-state.json` (`app_archetype`, `has_ui`, `has_backend`, `has_figcraft`), Phase A docs (`PRD.md`..`DESIGN.md`), and check already-installed project/global skills to avoid duplicates. Stop if `docs/ARCHITECTURE.md` is missing (or if `has_ui: true` and `has_figcraft` was never decided in `app-design`).
 2. Map ONLY the **active, non-trivial layers** from Phase A docs against the 3 tiers in [core-skills-catalog.md](./references/core-skills-catalog.md):
-   - **Tier 1 — Proven Core Defaults**: `context7`, `systematic-debugging`, `verification-before-completion`, plus conditional platform defaults (`playwright-cli` for Web/PWA, Mobile E2E for Mobile, vetted framework best-practice skills when matching stack).
+   - **Tier 1 — Proven Core Defaults**: `context7`, `systematic-debugging`, `verification-before-completion`, plus conditional platform defaults (`playwright-cli` for Web/PWA, Mobile E2E for Mobile, vetted framework/a11y best-practice skills when matching stack—prioritize UI/visual craft skills like `web-design-guidelines` when `has_figcraft: true`).
    - **Tier 2 — Ecosystem & Context7 Library Skills**: Search `npx skills find <query>` / `npx ctx7 skills search <query>` (or distill version-sensitive idioms via `ctx7` when missing) **only** for complex/fast-moving libraries, ORMs, UI primitives, or third-party integrations in `ARCHITECTURE.md`.
    - **Tier 3 — Lean Custom Project Skills**:
      - `project-conventions` *(always)*: canonical folder tree, import boundaries, DRY Reuse-Before-Write + Rule of Two, cross-cutting conventions, review/build-recovery rules, exact verification commands.
-     - `project-design-system` *(if `has_ui: true`)*: semantic tokens, `CMP-*` Reuse Matrix, locked `components/ui/*` primitives, Complex Controls ban (zero raw `<select>`/`<input type="date">`/`alert()`), dark-mode/overflow/a11y rules.
-     - `project-figcraft-parity` *(if `has_figcraft: true`)*: `design-manifest.json`, `exports/*.png`, `figcraft-cli`, live screenshot diff loop.
+     - `project-design-system` *(if `has_ui: true`)*: **references `docs/DESIGN.md` as SSOT** (do NOT duplicate raw token tables, so Gate 0 FigCraft back-sync never makes it stale), `CMP-*` Reuse Matrix rules, locked `components/ui/*` primitives, Complex Controls ban (zero raw `<select>`/`<input type="date">`/`alert()`), dark-mode/overflow/a11y rules.
+     - `project-figcraft` *(if `has_figcraft: true`)*: unified FigCraft skill using progressive disclosure (`references/authoring.md` for `figcraft-cli`/MCP, reference discovery, anti-"box-soup", 10-Point Craft Check & `@2x` export; `references/parity.md` for `design-manifest.json`, `exports/*.png` & live screenshot diff loop).
      - `project-data-and-mocks` *(if persistent)*: M1 Mock → M2+ Real repository swap, migrations, seeds, WAL/transaction/N+1 rules.
      - `project-domain-rules` *(ONLY if complex `BR-*` formulas, state machines, or proprietary SDKs exist)*.
 

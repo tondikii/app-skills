@@ -35,7 +35,7 @@
 ## 3. Curated Skills (`.agents/skills/`)
 Load progressively by domain (metadata in `.agents/skills-manifest.json`):
 - **Core**: `context7`, `project-conventions`, `systematic-debugging`, `verification-before-completion`
-- **UI / Design** *(if UI)*: `project-design-system`, `<stack UI skills>`, `project-figcraft-parity` *(if FigCraft)*
+- **UI / Design** *(if UI)*: `project-design-system`, `<stack UI skills>`, `project-figcraft` *(if FigCraft)*
 - **Data / Backend / QA**: `project-data-and-mocks` *(if DB)*, `playwright-cli` *(if Web)* / `<mobile E2E>`, `<stack skills>`
 
 ## 4. Specialist Subagents (`.agents/subagents/ROSTER.md`)

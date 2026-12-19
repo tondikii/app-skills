@@ -1,11 +1,12 @@
 ---
 name: app-design-subagents
 description: >-
-  Step 8 of the app workflow. Use after .agents/skills-manifest.json is ready
+  Step 7 of the app workflow. Use after .agents/skills-manifest.json is ready
   (even from a minimal prompt like "design subagents" or "continue") to design
   a right-sized, conflict-free specialist subagent roster under
   .agents/subagents/ (ROSTER.md + individual <role>.md blueprints) with
-  disjoint file ownership and explicit skill bindings.
+  disjoint file ownership and explicit skill bindings (including FigCraft
+  authoring & early visual QA roles when has_figcraft is true).
 ---
 
 # App Specialist Subagent Roster & Blueprints
@@ -32,7 +33,7 @@ Read [subagent-catalog.md](./references/subagent-catalog.md) and [subagent-templ
 
 ### Step 1 — Prerequisites & Seam-Based Roster Design
 
-1. Read `.agents/workflow-state.json`, `docs/ARCHITECTURE.md` (folder tree & boundaries), `docs/FLOWS.md`, `docs/DESIGN.md` (if `has_ui`), `docs/design/design-manifest.json` (if `has_figcraft`), and `.agents/skills-manifest.json`. Stop if `.agents/skills-manifest.json` is missing.
+1. Read `.agents/workflow-state.json`, `docs/ARCHITECTURE.md` (folder tree & boundaries), `docs/FLOWS.md`, `docs/DESIGN.md` (if `has_ui`), and `.agents/skills-manifest.json`. Stop if `.agents/skills-manifest.json` is missing. *(Do NOT wait for `docs/design/design-manifest.json`—when `has_figcraft: true`, this roster supports Step 8 `app-figcraft-design` directly.)*
 2. Select ONLY the specialist roles from [subagent-catalog.md](./references/subagent-catalog.md) justified by real architectural seams in `docs/ARCHITECTURE.md`.
 3. Verify the **4 Anti-Collision & Quality Rules**:
    - **Disjoint Write Ownership**: Zero overlapping `owned_paths` between any two parallel-safe `writer` roles; root configs (`package.json`, lockfiles, `tsconfig.json`) belong solely to `foundation-tooling-engineer` (or Orchestrator).
@@ -59,4 +60,4 @@ After Gate 1 confirmation:
 1. Summarize created roles, disjoint write-ownership guarantees, and skill bindings; ask for approval via Harness-Optimal UX. **HARD STOP.**
 2. **After explicit approval**:
    - Verify: zero overlapping parallel `owned_paths`, read-only auditors configured, 100% skill coverage, writer guardrails embedded, `.agents/workflow-state.json` updated to `steps["app-design-subagents"].status = "done"`.
-   - Recommend proceeding to **`app-plan-milestones`** (`docs/tasks/`).
+   - Recommend proceeding to **`app-figcraft-design`** (Step 8) if `has_figcraft: true`, otherwise straight to **`app-plan-milestones`** (`docs/tasks/`).
