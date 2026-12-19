@@ -1,52 +1,39 @@
-# FigCraft Design Handoff Schema, Visual QA Rubric & Parity Protocol
+# FigCraft Commands, 10-Point Visual Craft Rubric & Handoff Schema
 
 > Reference guide for `app-figcraft-design` and downstream UI / Visual QA subagents.
 
----
-
 ## 1. Key `figcraft-cli` & MCP Commands (`storytold/figcraft`)
-
-> Official source: `https://github.com/storytold/figcraft` (`cargo build --release -p figcraft-cli` or packaged binary). Ensure `<project-root>/docs/design/` is permitted in FigCraft's **Automation Roots** configuration.
+> Ensure `<repo-root>/docs/design/` is within FigCraft's authorized **Automation Roots**.
 
 | Task | Command |
 | :--- | :--- |
-| **Live Window Mode (GUI preference)** | In FigCraft desktop: *Preferences › AI agents… › Let AI agents use this window* (publishes port + token to `agent-connection.json`) |
-| **Attach MCP to live FigCraft desktop window** | Start desktop app: `figcraft --control 7979`, then MCP: `figcraft-cli mcp --attach 7979 --timeout 120` |
-| **Run MCP headless (no GUI window)** | `figcraft-cli mcp --headless --timeout 120` (or `figcraft-cli mcp`) |
-| **Discover available engine commands** | `figcraft-cli commands --filter layout` (e.g., `create_node`, `layout.add`, variables, styles) |
-| **Inspect pages, frames, variables, styles & missing fonts** | `figcraft-cli info docs/design/app.figcraft --json` |
-| **Render full page preview PNG (deterministic)** | `figcraft-cli render docs/design/app.figcraft --page "01-Design-System" -o docs/design/exports/design-system.png --scale 2 --no-system-fonts` (or set `FIGCRAFT_NO_SYSTEM_FONTS=1`) |
-| **Export specific frame/node by name or ID** | `figcraft-cli export docs/design/app.figcraft --node "SCR-01-Dashboard--desktop" --format png --scale 2 -o docs/design/exports/SCR-01-Dashboard--desktop.png` |
-| **Batch export directory (PNG/SVG/WebP/PDF)** | `figcraft-cli export docs/design/app.figcraft -o docs/design/exports/ --format png` |
-| **Run deterministic command script** | `figcraft-cli run batch.script` (or JSON command batch) |
+| **Live Window (GUI)** | FigCraft desktop: *Preferences › AI agents… › Let AI agents use this window* |
+| **Attach MCP to live window** | `figcraft --control 7979` then `figcraft-cli mcp --attach 7979 --timeout 120` |
+| **Headless MCP** | `figcraft-cli mcp --headless --timeout 120` |
+| **Discover commands** | `figcraft-cli commands --filter layout` |
+| **Audit structure & fonts** | `figcraft-cli info docs/design/app.figcraft --json` |
+| **Deterministic page render** | `figcraft-cli render docs/design/app.figcraft --page "01-Design-System" -o docs/design/exports/design-system.png --scale 2 --no-system-fonts` |
+| **Export frame `@2x`** | `figcraft-cli export docs/design/app.figcraft --node "<SCR-ID>--desktop" --format png --scale 2 -o docs/design/exports/<SCR-ID>--desktop.png` |
+| **Batch export / script** | `figcraft-cli export docs/design/app.figcraft -o docs/design/exports/ --format png` / `figcraft-cli run batch.script` |
 
----
+## 2. Canonical Frame & Export Naming
+- **Screen**: `<SCR-ID>--<viewport>` (dark: `<SCR-ID>--dark--<viewport>`)
+- **State**: `<SCR-ID>--<state>--<viewport>` (e.g., `SCR-01-Dashboard--empty--desktop`)
+- **Open Control**: `<CMP-ID>-<Name>--<state>` (e.g., `CMP-02-Select--open`, `CMP-03-DatePicker--open-calendar`)
 
-## 2. Canonical Frame & Export Naming Convention
+## 3. Mandatory 10-Point Visual Craft & Defect Check
+Inspect every rendered `@2x` PNG before Gate 1, Gate 2, and Final Sign-Off:
 
-Every top-level frame MUST match its canonical ID from `docs/FLOWS.md` or `docs/DESIGN.md`:
-
-- **Screens**: `<SCR-ID>--<viewport>` (e.g., `SCR-01-Dashboard--desktop`, `SCR-01-Dashboard--mobile`)
-- **Theme Variant (when verifying dark mode)**: `<SCR-ID>--dark--<viewport>`
-- **Screen States**: `<SCR-ID>--<state>--<viewport>` (e.g., `SCR-01-Dashboard--empty--desktop`, `SCR-02-CreateItem--error--desktop`)
-- **Open Control Showcase**: `<CMP-ID>-<Name>--<state>` (e.g., `CMP-02-Select--open`, `CMP-03-DatePicker--open-calendar`)
-
----
-
-## 3. Mandatory 8-Point Visual Defect Check (Self-Inspection Rubric)
-
-Before presenting ANY rendered PNG at Gate 1, Gate 2, or Stage 3, open/inspect the `@2x` PNG and verify:
-
-1. **Zero Text Overlap or Clipping**: No truncated labels without intent, no text colliding with icons, badges, or container edges.
-2. **Consistent Spacing & Alignment**: Uniform padding, gaps, baseline alignment, and visual rhythm matching `docs/DESIGN.md` spacing scale.
-3. **Clear Visual Hierarchy**: Primary CTA, page heading, key data, and secondary metadata are immediately distinguishable at a glance.
-4. **WCAG AA Contrast & Dark-Mode Elevation**: Text, placeholders, borders, and floating open menus/dialogs are crisp and legible (including stepped surface + `1px` border in dark mode).
-5. **Realistic Domain Content**: Real domain labels, realistic long titles, formatted dates/currencies, and status badges—zero `"Lorem ipsum"` or `"Item 1 / Item 2"` slop.
-6. **Completeness vs. `docs/FLOWS.md`**: Every section, data field, filter, button, and state listed in `FLOWS.md` Per-Screen Functional Breakdown is present.
-7. **Proper Open-State Polish**: Open Select menus, DatePicker calendars, and Dialogs look elevated, uncluttered, and clearly distinguish hovered vs. selected items.
-8. **Viewport & Touch Ergonomics**: Mobile frames fit cleanly with zero horizontal overflow, safe-area margins, and `≥44×44px` tap targets.
-
----
+1. **Zero Overlap or Clipping**: No colliding text/icons/badges, no fixed-height cards slicing bottom content, no elevation drop-shadows clipped by tight parent frames.
+2. **Spacing & Numeric Alignment**: Uniform padding, baseline alignment, right-aligned tabular currency/metrics matching `DESIGN.md`.
+3. **Visual Hierarchy**: Primary CTA, page heading, hero figures, and secondary metadata separate instantly at a glance.
+4. **WCAG AA & Dark Elevation**: Crisp text/border legibility; dark floating overlays use stepped surface luminance + `1px` border.
+5. **Realistic Copy & Spec Fidelity**: Real domain data (zero `"Lorem ipsum"`), zero contradictions with `PRD.md`/`SPEC.md`/`FLOWS.md`/`DESIGN.md` (plan limits, role permissions, control rules like masked PINs or `×` on removable tags).
+6. **Completeness vs. `FLOWS.md`**: Every section, field, filter, button, and state from Per-Screen Functional Breakdown is present.
+7. **Open-State Control Polish**: Open Selects, DatePickers (logical today/range/disabled days), and Dialogs/Sheets look elevated, rotate open chevrons, and distinguish hover vs. selected.
+8. **Viewport & Touch Ergonomics**: Zero horizontal overflow, safe-area margins, minimum touch targets from `DESIGN.md`.
+9. **Distinctive Typographic Voice (Anti-Slop)**: Uses approved font pairing from `direction.md`/`DESIGN.md` (never uncalibrated generic `Inter` slop), clear scale jumps, Bold (`700`) anchors, calibrated tight display tracking, and tabular/mono where appropriate.
+10. **Reference Alignment & Anti-"Box-Soup"**: Honors `direction.md`—intentional tonal separation, borderless tiles, and `1px` hairline dividers instead of heavy bordered cards nested inside bordered cards.
 
 ## 4. `docs/design/design-manifest.json` Schema
 
@@ -55,25 +42,22 @@ Before presenting ANY rendered PNG at Gate 1, Gate 2, or Stage 3, open/inspect t
   "version": 1,
   "source_file": "docs/design/app.figcraft",
   "generated_at": "YYYY-MM-DD",
+  "reference_direction": {
+    "direction_doc": "docs/design/references/direction.md",
+    "selected_references": ["docs/design/references/selected/ref-primary.png"]
+  },
   "themes": ["light", "dark"],
   "viewports": {
     "desktop": { "width": 1440, "height": 900 },
     "mobile": { "width": 390, "height": 844 }
   },
   "tokens": {
-    "light": {
-      "--bg-canvas": "#FFFFFF",
-      "--bg-surface": "#F8FAFC",
-      "--accent-primary": "#..."
-    },
-    "dark": {
-      "--bg-canvas": "#0B0D12",
-      "--bg-surface": "#121620",
-      "--accent-primary": "#..."
-    },
+    "light": { "--bg-canvas": "#FFFFFF", "--bg-surface": "#F8FAFC", "--accent-primary": "#..." },
+    "dark": { "--bg-canvas": "#0B0D12", "--bg-surface": "#121620", "--accent-primary": "#..." },
     "typography": {
-      "font_sans": "Inter",
-      "page_title": { "size": 24, "line_height": 32, "weight": 600 },
+      "font_sans": "<Approved UI Font>",
+      "font_mono": "<Approved Mono Font>",
+      "page_title": { "size": 24, "line_height": 32, "weight": 700 },
       "body": { "size": 14, "line_height": 20, "weight": 400 }
     },
     "spacing_base_px": 4,
@@ -83,32 +67,23 @@ Before presenting ANY rendered PNG at Gate 1, Gate 2, or Stage 3, open/inspect t
     {
       "id": "CMP-02",
       "name": "Select",
-      "figcraft_node_id": "node-id-here",
-      "states_exported": [
-        "docs/design/exports/CMP-02-Select--open.png"
-      ]
+      "figcraft_node_id": "node-id",
+      "states_exported": ["docs/design/exports/CMP-02-Select--open.png"]
     }
   ],
   "screens": [
     {
       "screen_id": "SCR-01-Dashboard",
       "route": "/",
-      "components_used": ["CMP-01", "CMP-02", "CMP-03", "CMP-06", "CMP-07"],
-      "layout_notes": "240px left sidebar, 24px content padding, 16px section gap",
+      "components_used": ["CMP-01", "CMP-02", "CMP-03"],
+      "layout_notes": "240px sidebar, 24px content padding, 16px section gap",
       "variants": [
         {
           "state": "populated",
           "theme": "light",
           "viewport": "desktop",
-          "figcraft_node_id": "node-id-here",
+          "figcraft_node_id": "node-id",
           "png_path": "docs/design/exports/SCR-01-Dashboard--desktop.png"
-        },
-        {
-          "state": "empty",
-          "theme": "light",
-          "viewport": "desktop",
-          "figcraft_node_id": "node-id-here",
-          "png_path": "docs/design/exports/SCR-01-Dashboard--empty--desktop.png"
         }
       ]
     }
@@ -116,10 +91,6 @@ Before presenting ANY rendered PNG at Gate 1, Gate 2, or Stage 3, open/inspect t
 }
 ```
 
----
-
-## 5. Design-to-Code Visual Parity Protocol (Used During Execution)
-
-When `docs/design/design-manifest.json` exists:
-1. **Before Implementing a UI Task**: The UI subagent reads the screen entry in `design-manifest.json`, inspects its exported PNG (`docs/design/exports/<screen>.png`), reviews `components_used` and `layout_notes`, and queries exact node specs via `figcraft-cli info --json` / `export` if any spacing or alignment detail is ambiguous.
-2. **After Implementing a UI Task**: The Visual QA / E2E subagent launches the running app at the matching viewport (`1440×900` / `390×844`), captures live screenshots via `playwright-cli screenshot` (including clicking open complex controls like Select and DatePicker), and compares them side-by-side against `docs/design/exports/<screen>.png` and `CMP-*-open.png` to catch visual drift, missing borders, clipping, or spacing errors before marking the milestone complete.
+## 5. Design-to-Code Visual Parity Loop (Phase C)
+- **Before UI Coding**: UI writer inspects the target screen entry in `design-manifest.json` + its PNG in `docs/design/exports/` (and `figcraft-cli info --json` if spacing/metrics need verification).
+- **After UI Coding**: `visual-qa-auditor` compares live screenshots (`playwright-cli` / simulator, including open complex controls) side-by-side against `docs/design/exports/*.png` before passing the Milestone Exit Gate.

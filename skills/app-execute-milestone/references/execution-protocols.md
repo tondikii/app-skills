@@ -2,112 +2,84 @@
 
 > Operational playbooks for `app-execute-milestone`.
 
----
-
-## 1. Zero-Context Subagent Task Brief Template
-
-Every subagent starts in a clean context window. Always dispatch it with this exact self-contained payload so it never guesses paths, signatures, or standards:
+## 1. Zero-Context Subagent Brief Template
+Every subagent starts fresh. Dispatch with this self-contained payload:
 
 ````markdown
-## Role Blueprint
-Read and strictly obey `.agents/subagents/<role-name>.md` (including `owned_paths`, `forbidden_paths`, and `Handoff Return Contract`).
-
-## Required Skills to Load
-- Read `.agents/skills/<skill-1>/SKILL.md`
-- Read `.agents/skills/<skill-2>/SKILL.md`
+## Role & Skills
+- Obey `.agents/subagents/<role-name>.md` (`owned_paths`, `forbidden_paths`, `Handoff Return Contract`).
+- Load required skills: `.agents/skills/<skill-1>/SKILL.md`, ...
 
 ## Assigned Task (`M<n>-T<nn>`)
-<Paste exact task block verbatim from docs/tasks/M<n>-<slug>.md: Files, Interfaces (Consumes/Produces), States, Steps>
+<Verbatim task block from docs/tasks/M<n>-<slug>.md: Files, Interfaces, States, Steps>
 
-## Verified Upstream Exports (If Any Signature Evolved in Earlier Waves)
-- `<exact verified symbol / path from Wave N-1>`
+## Verified Upstream Exports *(if signatures evolved in earlier waves)*
+- `<symbol / path>`
 
-## Visual Design Reference (Include Only for UI Tasks when `has_figcraft: true`)
-- Inspect `docs/design/design-manifest.json` entry for `<SCR-ID>` / `<CMP-ID>`
-- Visually inspect `docs/design/exports/<file>.png` before implementing
+## Visual Reference *(UI tasks when `has_figcraft: true`)*
+- Inspect `docs/design/design-manifest.json` (`<SCR-ID>` / `<CMP-ID>`) & `docs/design/exports/<file>.png` before coding.
 
 ## Hard Reminders
-1. Inspect shared layers (`components/ui/`, `components/shared/`, `hooks/`, `schemas/`, `lib/`) BEFORE writing anything new—reuse strictly per `Interfaces.Consumes`.
+1. Inspect shared layers (`components/ui/`, `shared/`, `hooks/`, `schemas/`, `lib/`) before writing; reuse strictly per `Interfaces.Consumes`.
 2. Zero raw `<select>`, `<input type="date">`, or `alert()` (UI tasks).
-3. Do NOT edit files outside `owned_paths` and do NOT run package installs concurrently—report any cross-scope or dependency need under `Cross-Scope Requests`.
-4. Run the task's verification command(s) and return exact observed output.
+3. Never edit outside `owned_paths` or run package installs concurrently—use `Cross-Scope Requests`.
+4. Run verification command(s) and return exact observed output.
 ````
 
 ---
 
-## 2. Bounded Autonomous Self-Healing Protocol
+## 2. Bounded Self-Healing & Valid Mid-Milestone Stop Triggers
 
-| Failure Type | First Responder | Hard Constraints | Escalation Rule |
+| Failure / Event | Owner | Constraint | Escalate When |
 | :--- | :--- | :--- | :--- |
-| `typecheck` / `lint` / import-boundary / `build` error | `build-error-resolver` | Never add `// @ts-ignore`, `@ts-expect-error`, unchecked `any`, or `eslint-disable`; fix root type/import cause cleanly | Escalate after 3 distinct failed attempts |
-| Unit / integration / runtime / E2E failure | `systematic-debugger` | Gather exact logs/stack trace/network errors first; prove root cause; apply minimal fix + regression test | Escalate after 3 distinct failed attempts |
-| `code-reviewer` / `security-reviewer` / `visual-qa-auditor` `CRITICAL` or `HIGH` finding | Owning `writer` subagent from `ROSTER.md` | Fix root defect (extract duplicated helper, replace raw control with `components/ui/*`, fix spacing/contrast vs FigCraft PNG) and re-run auditor | Escalate only if requirement contradiction requires user decision |
-| Legitimate `Cross-Scope Request` from a writer | Owning `writer` subagent of the target path | Resolve cleanly between waves (e.g., adding a shared prop or package dependency), verify green, then continue | Escalate only if it alters V1 product scope |
+| Typecheck / lint / import / build error | `build-error-resolver` | Zero `@ts-ignore`, `@ts-expect-error`, unchecked `any`, or lint disables | 3 distinct failed attempts |
+| Unit / integration / runtime / E2E bug | `systematic-debugger` | Gather evidence first; minimal fix + regression test | 3 distinct failed attempts |
+| `CRITICAL` / `HIGH` audit finding | Owning `writer` (`ROSTER.md`) | Fix root defect & re-run auditor | Only on unresolvable spec conflict |
+| Legitimate `Cross-Scope Request` | Owning `writer` of target path | Resolve cleanly between waves | Only if it alters V1 scope |
 
-### Valid Mid-Milestone Stop Triggers (The ONLY Reasons to Pause Before Exit Gate)
-1. Missing external secret, API key, OAuth credential, or paid third-party account needed to proceed.
-2. External service/hardware unavailable that the agent cannot start locally.
-3. Irreversible production/external mutation requiring explicit human consent.
+**Only valid reasons to pause before Milestone Exit Gate**:
+1. Missing external secret, API key, OAuth credential, or paid account.
+2. External service/hardware unavailable locally.
+3. Irreversible production/external action requiring explicit human consent.
 4. Genuine product ambiguity not answerable from `docs/PRD.md`–`docs/DESIGN.md`.
-5. Exhausted bounded self-healing budget (3 distinct failed recovery attempts on the same blocker).
+5. Same blocker unresolved after 3 distinct recovery attempts.
 
 ---
 
-## 3. Archetype-Adapted E2E & Open-Control QA Protocol (`e2e-qa-engineer`)
+## 3. Archetype-Adapted Live E2E & Open-Control QA (`e2e-qa-engineer`)
 
-Adapt the live E2E pass strictly to the application's archetype:
-
-### 3A. Web / PWA / Fullstack Web (`playwright-cli`)
-1. Start the dev server from the milestone's `Pre-Flight` header and confirm `Ready URL` responds `200 OK`.
-2. Open the app via `playwright-cli open <URL>` and check console + network logs for **0 errors**.
-3. Walk every target `FLW-*` journey in the milestone end-to-end (plus prior-milestone regressions on `M2+`):
-   - Verify initial/empty/populated/filtered/validation-error states.
-   - **Open Complex Controls Explicitly**: Click open `Select`, `Combobox`, `DatePicker`, `Dialog`, and `Drawer` triggers; verify custom portaled menu/calendar renders cleanly inside viewport with zero clipping, keyboard selection works, and NO raw browser `<select>`/`<input type="date">` elements exist.
-   - On `M2+`, reload the page (`playwright-cli reload`) after creating/editing/deleting data and confirm real persistence survives reload!
-4. Capture verification screenshots at target viewports (e.g., Desktop `1440×900`, Mobile `390×844`, plus open-control states and Dark Mode if scoped) for `visual-qa-auditor` to compare directly against `docs/DESIGN.md` and `docs/design/exports/*.png`.
-5. Close the browser session (`playwright-cli close`) and stop any temporary QA dev server cleanly.
-
-### 3B. Mobile App (React Native/Expo / Flutter)
-1. Run platform E2E suite (`maestro test`, Detox, or `flutter test integration_test`) on emulator/simulator covering target `FLW-*` flows.
-2. Verify bottom-sheet selects, date pickers, keyboard avoidance, safe areas, and (on `M2+`) real local-DB/API persistence across full app relaunch.
-3. Capture device screenshots for `visual-qa-auditor` parity checks.
-
-### 3C. Desktop App (Tauri / Electron)
-1. Launch app / E2E harness, verify typed IPC commands end-to-end (zero unauthorized renderer FS/Node access), open complex controls, and confirm local persistence across restart.
-
-### 3D. Headless CLI / Backend API (`has_ui: false`)
-1. Execute live CLI commands or HTTP/RPC requests against the running local server + isolated DB covering all target `FLW-*` journeys, invalid input envelopes, auth guards, and persistence.
-2. Skip `visual-qa-auditor` cleanly (`N/A — no UI`).
+- **Web / PWA / Fullstack (`playwright-cli`)**:
+  1. Start dev server from `Pre-Flight` and verify `Ready URL` returns `200 OK`.
+  2. Open via `playwright-cli open <URL>`; assert **0 console/network errors**.
+  3. Run target `FLW-*` journeys (plus prior-milestone regressions on `M2+`): check empty/populated/filtered/validation states, **click open complex controls (`Select`, `Combobox`, `DatePicker`, `Dialog`, `Drawer`)** verifying portaled rendering, zero clipping, keyboard selection, and zero raw `<select>`/`<input type="date">`; on `M2+`, reload (`playwright-cli reload`) and confirm real persistence.
+  4. Capture viewport screenshots (Desktop `1440×900`, Mobile `390×844`, open controls, Dark Mode if scoped) for `visual-qa-auditor`, then close browser (`playwright-cli close`) and stop the QA server.
+- **Mobile (RN/Expo / Flutter)**: Run `maestro test` / Detox / `flutter test integration_test` on simulator covering `FLW-*`, bottom-sheet pickers, keyboard avoidance, safe areas, `M2+` relaunch persistence, and device screenshots.
+- **Desktop (Tauri / Electron)**: Verify typed IPC end-to-end (zero renderer FS/Node leak), open complex controls, and restart persistence.
+- **Headless CLI / API (`has_ui: false`)**: Run live CLI/HTTP flows against isolated DB covering `FLW-*`, error envelopes, auth guards, and persistence; mark `visual-qa-auditor` `N/A`.
 
 ---
 
 ## 4. Milestone Completion & User Test Report Template
 
-Present this concise report when `M<n>` passes 100% of its Automated Milestone Exit Gate:
-
 ````markdown
-## Milestone `M<n>` Complete & Verified — Ready for Your Testing
+## Milestone `M<n>` Complete & Verified — Ready for Testing
 
-### What Was Built
-- <3–6 crisp bullets summarizing user-visible features delivered and key shared modules established/reused>
+### Delivered
+- <3–5 crisp bullets of user-visible functionality & reused foundations>
 
-### Automated Verification Evidence
-| Gate | Result | Command / Notes |
+### Automated Exit Gate Evidence
+| Gate | Result | Evidence |
 | :--- | :--- | :--- |
-| Typecheck / Lint / Format | PASS | `<commands>` (0 errors) |
+| Typecheck / Lint / Format / Build | PASS | `<commands>` (0 errors) |
 | Unit & Integration Tests | PASS | `<X passed, 0 failed>` |
-| Production Build | PASS | `<build command>` |
-| E2E & Open-Control QA | PASS | Verified `<FLW-*>` + open Select/DatePicker/Dialog; 0 console/network errors |
-| Visual QA Parity *(if UI)* | PASS | Checked vs `docs/DESIGN.md` *(+ FigCraft exports if present)* |
-| Code & Security Review | PASS | `0 CRITICAL`, `0 HIGH` unresolved on `<MILESTONE_BASE_SHA>..HEAD` |
+| Live E2E & Open-Control QA | PASS | `<FLW-*>` + open Select/DatePicker/Dialog; 0 console/network errors |
+| Visual Parity *(if UI)* | PASS | Checked vs `docs/DESIGN.md` *(+ FigCraft PNGs if present)* |
+| Code & Security Review | PASS | `0 CRITICAL, 0 HIGH` on `<MILESTONE_BASE_SHA>..HEAD` |
 
-### Manual User Test Script (Try It Now)
-1. Run `<dev start command>` and open `<URL / simulator>`.
-2. <Step-by-step user test actions from `docs/tasks/M<n>-<slug>.md`>
-3. ...
+### Manual User Test Script
+1. Run `<dev command>` and open `<URL / simulator>`.
+2. <Concrete steps from `docs/tasks/M<n>-<slug>.md`>
 
 ### Next Step
-Test `M<n>` using the steps above:
-- Reply **"approve"** (or **"continue to M<n+1>"**) to lock `M<n>` as `user_approved` and execute **`M<n+1>`**.
-- Or share any UI/UX/behavior adjustments you want, and I will log, back-sync docs if needed, and execute them as `M<n>-FIX-*` before moving on.
+Test `M<n>` and choose how to proceed: **Approve & start `M<n+1>`**, **Request fixes (`M<n>-FIX-*`)**, or **Pause here**.
 ````

@@ -1,115 +1,53 @@
 # Agentic Application Engineering Workflow Contract
 
-> **Master architectural specification** governing all 12 skills in this repository.
-> Every skill MUST conform to the boundaries, canonical IDs, state schema, and quality contracts defined here so the end-to-end pipeline remains cohesive, cross-platform, and drift-free.
+> Master specification governing all 12 skills in this repository. Every skill conforms to these boundaries, canonical IDs, questioning UX rules, and state schemas so the pipeline works like a symphony with zero overlap or token bloat.
 
 ---
 
-## 1. Design Philosophy
+## 1. Design Principles
 
-1. **Adaptive to Any Application Archetype**: Supports fullstack web apps, frontend/client-only web apps, mobile apps with local-only databases, mobile + backend apps, desktop apps, and headless/CLI apps. No skill assumes a backend or UI exists unless declared in `docs/PRD.md`.
-2. **Single Source of Truth (Anti-Duplication & Anti-Drift)**: Each document owns a strict slice of decisions. Downstream documents **reference** upstream canonical IDs instead of restating upstream prose.
-3. **Interactive Discovery & Two-Gate Discipline**: Every Phase A planning skill conducts balanced multi-round discovery (3–5 trade-off questions per round, challenging assumptions and blind spots) and **hard-stops to wait for user answers** *before* writing its artifact. Phase B setup skills hard-stop at their confirmation gates *before* installing/generating artifacts. Every planning/setup skill keeps `.agents/workflow-state.json` at `in_progress` until the user explicitly approves the drafted artifact (Strict 2-Gate), while Fast-Track Mode is allowed *only* on explicit user opt-in. Only Phase C (`app-execute-milestone`) runs continuously wave-by-wave without stopping until its milestone exit gate.
-4. **Progressive Disclosure**: Every `SKILL.md` stays focused and scannable; reusable templates, checklists, and catalogs live in `references/` and are loaded on demand.
-5. **Structural Quality Over Wishful Thinking**: Proper UI controls, DRY reusability, strict folder/coding standards, and user-testable milestones are enforced mechanically across architecture, design, task waves, subagent prompts, and automated verification gates.
-6. **Cross-Platform Portability**: Follows the open Agent Skills specification (`skills/<name>/SKILL.md`), works across Antigravity, Claude Code, Cursor, Codex, OpenCode, and `npx skills`, and stores target-project artifacts in standard git-tracked paths (`docs/`, `.agents/`, `AGENTS.md`).
+1. **Archetype-Adaptive**: Adapts cleanly to fullstack web, client-only web, local-DB mobile, mobile+backend, desktop, and headless CLI/API apps. Never assumes UI or backend unless declared in `docs/PRD.md`.
+2. **Strict SSOT (Zero Overlap)**: Each artifact owns one exclusive slice of decisions. Downstream docs reference upstream canonical IDs instead of restating prose.
+3. **Minimal-Prompt Friendly & Gap-Sensitive**: Every skill works smoothly from a short prompt (e.g., *"start app-workflow"*, *"make a POS app"*, *"continue"*). Whenever required context or decisions are missing, the skill proactively surfaces them—never silently guessing or hallucinating.
+4. **Harness-Optimal Questioning & Absolute Hard-Stop**: Ask questions using the harness's most UX-friendly interactive prompt tool (or crisp quick-reply markdown fallback) and **stop immediately** until the user answers.
+5. **Progressive Disclosure & High Signal**: Keep `SKILL.md` concise (~3–6 KB) and self-contained; store templates, schemas, and reference catalogs in `references/` loaded only when needed. No boilerplate, no generic LLM lectures, no overkill.
+6. **Structural Quality**: Proper interactive UI controls, DRY reusability, stack-adapted standards, and user-testable milestones are enforced mechanically across planning, subagents, and automated exit gates.
 
 ---
 
-## 2. Pipeline Order & I/O Matrix
+## 2. Pipeline Order & Exclusive SSOT Boundaries
 
-```text
-[0]  app-workflow            (Router / State Manager)
-
-── PHASE A: Product, Architecture, Flows & Visual Design ────────────────────
-[1]  app-prd                 ──▶ docs/PRD.md
-[2]  app-spec                ──▶ docs/SPEC.md
-[3]  app-architecture        ──▶ docs/ARCHITECTURE.md
-[4]  app-flows               ──▶ docs/FLOWS.md
-[5]  app-design              ──▶ docs/DESIGN.md
-[6]  app-figcraft-design     ──▶ docs/design/              [OPTIONAL / SKIPPABLE]
-
-── PHASE B: Agentic Harness & Milestone Plan ────────────────────────────────
-[7]  app-curate-skills       ──▶ .agents/skills/
-[8]  app-design-subagents    ──▶ .agents/subagents/
-[9]  app-plan-milestones     ──▶ docs/tasks/
-[10] app-agents-md           ──▶ AGENTS.md (+ optional CLAUDE.md pointer)
-
-── PHASE C: Autonomous Milestone Execution ──────────────────────────────────
-[11] app-execute-milestone   ──▶ Working, verified, user-testable Milestone N
-```
-
-| Step | Skill Name | Primary Inputs | Primary Outputs | Exclusive Ownership (SSOT) | Optional / Conditional |
-| :- | :--- | :--- | :--- | :--- | :--- |
-| 0 | `app-workflow` | Target repo state | `.agents/workflow-state.json` | Pipeline status, next-step routing, skip/resume rules | Always available |
-| 1 | `app-prd` | User idea / brief | `docs/PRD.md` | Problem, target users, app archetype, goals, non-goals, scope boundaries, success metrics | Required |
-| 2 | `app-spec` | `docs/PRD.md` | `docs/SPEC.md` | Functional requirements (`FR-*`), non-functional requirements (`NFR-*`), domain rules, edge cases, acceptance criteria | Required |
-| 3 | `app-architecture` | `docs/PRD.md`, `docs/SPEC.md` | `docs/ARCHITECTURE.md` | Mermaid topology/lifecycle/ERD diagrams, stack, UI primitive lock, DB migrations/seeds, Mock→Real repository contract, API/integrations/media adapters, stack-adapted folder structure (FE/BE/Mobile/Desktop/CLI/Monorepo), import boundaries, DRY & cross-cutting conventions, env/deployment constraints, Wave 0 tooling, ADRs (`ADR-*`) | Required |
-| 4 | `app-flows` | `docs/SPEC.md`, `docs/ARCHITECTURE.md` | `docs/FLOWS.md` | Screen/route inventory (`SCR-*`), per-screen functional breakdown (sections, fields, actions, states), navigation map, user-visible journeys (`FLW-*`), edge/recovery UX & Critical-Path E2E matrix (zero technical arch duplication) | Required (CLI/API apps map command/endpoint flows) |
-| 5 | `app-design` | `docs/ARCHITECTURE.md`, `docs/FLOWS.md` | `docs/DESIGN.md` | Semantic light/dark tokens (incl. dark-mode elevation & iconography), interactive micro-states, screen layout archetypes, Component Reuse Matrix (`CMP-*`), Complex Interactive Controls Contract (Select, DatePicker, Dialog, Table, etc.), overflow/microcopy & accessibility rules | Simplified or skipped for headless/no-UI apps |
-| 6 | `app-figcraft-design` | `docs/DESIGN.md`, `docs/FLOWS.md` | `docs/design/app.figcraft`, `docs/design/design-manifest.json`, `docs/design/exports/*.png` | Visual UI/UX artboards in FigCraft (`storytold/figcraft`), variables/auto-layout components (incl. open control states), 8-point visual self-QA, `@2x` per-screen PNG renders & structured handoff manifest | **Optional (skippable)** |
-| 7 | `app-curate-skills` | `docs/PRD.md`..`docs/DESIGN.md`, optional `docs/design/` | `.agents/skills/<name>/SKILL.md`, `.agents/skills-manifest.json` | 12-category exhaustive skill curation: Tier 1 proven defaults (`context7`, `playwright-cli`, debugging, TDD, DRY review, build-recovery, security) + Tier 2 registry/`ctx7` discovery & security audit + Tier 3 custom project skills | Required |
-| 8 | `app-design-subagents` | `docs/ARCHITECTURE.md`, `docs/FLOWS.md`, `docs/DESIGN.md`, `.agents/skills/` | `.agents/subagents/ROSTER.md`, `.agents/subagents/<role>.md` | 5-pillar specialist subagent catalog, disjoint write-ownership matrix, parallel/sequential delegation topology, Reuse-Before-Write & read-only audit protocols | Required |
-| 9 | `app-plan-milestones` | All Phase A docs + `.agents/skills/` + `.agents/subagents/ROSTER.md` | `docs/tasks/INDEX.md`, `docs/tasks/M<n>-<slug>.md` | Right-sized user-testable milestones, Pre-Flight checks, Wave 0 tooling & split UI primitives, Superpowers-style compact tasks (`Files`, `Interfaces: Consumes/Produces`, checkable steps), User Test Scripts, Exit Gates & `M<n>-FIX-*` feedback loop | Required |
-| 10 | `app-agents-md` | All Phase A + B artifacts | `AGENTS.md` (root), optional scoped `apps/*/AGENTS.md` & `CLAUDE.md` pointer | Lean root command center (~100–200 lines): SSOT doc map, 8 non-negotiable guardrails, domain-grouped skills index, subagent roster summary, verified CLI commands & escalation policy | Required |
-| 11 | `app-execute-milestone` | `AGENTS.md`, `docs/tasks/M<n>-*.md`, `.agents/subagents/`, `.agents/skills/` | Implemented & verified codebase + updated task statuses + User Test Report | Continuous uninterrupted wave-by-wave execution with git checkpointing, context/ownership hygiene, inter-wave interface sync, cross-scope routing, bounded self-healing & full archetype-adapted QA/DRY/security/visual gates | Repeatable per milestone |
+| Step | Skill | Inputs | Output (Exclusive SSOT) | Conditional |
+| :- | :--- | :--- | :--- | :--- |
+| 0 | `app-workflow` | Repo state | `.agents/workflow-state.json` — pipeline status, routing, skip/resume/revision cascade | Always |
+| 1 | `app-prd` | User idea/brief | `docs/PRD.md` — problem, personas, app archetype (`has_ui`, `has_backend`, persistence), V1 capabilities, non-goals, constraints, success criteria | Required |
+| 2 | `app-spec` | `PRD.md` | `docs/SPEC.md` — logical entities, `BR-*`, testable `FR-*` (Given/When/Then), access rules, domain edge cases, `NFR-*`, external integrations | Required |
+| 3 | `app-architecture` | `PRD.md`, `SPEC.md` | `docs/ARCHITECTURE.md` — Mermaid topology/lifecycle/ERD, stack, UI primitive lock, DB migrations/seeds, Mock→Real repo boundary, API/integrations/storage, stack-adapted folders & import rules, DRY & cross-cutting conventions, env/deploy, Wave 0 tooling, `ADR-*` | Required |
+| 4 | `app-flows` | `SPEC.md`, `ARCHITECTURE.md` | `docs/FLOWS.md` — nav map, `SCR-*` screen inventory & per-screen functional IA (regions, fields, actions, states, complex controls), user-observable `FLW-*` journeys & recovery UX, critical E2E matrix | Required (CLI/API maps commands/endpoints) |
+| 5 | `app-design` | `ARCHITECTURE.md`, `FLOWS.md` | `docs/DESIGN.md` — aesthetic direction, semantic tokens (light/dark, typography, icons, z-index, states), `SCR-*` layout archetypes, `CMP-*` Reuse Matrix, Complex Controls Contract, overflow/microcopy/a11y | Skipped if `has_ui: false` |
+| 6 | `app-figcraft-design` | `DESIGN.md`, `FLOWS.md` | `docs/design/` — Gate 0 visual references (`direction.md`), `app.figcraft` (Design System + open control states, Screens, States), `@2x` PNGs & `design-manifest.json` | **Optional / Skippable** |
+| 7 | `app-curate-skills` | Phase A docs | `.agents/skills/`, `.agents/skills-manifest.json` — right-sized, security-audited skill suite (core defaults, registry/`ctx7` libs, custom project rules) | Required |
+| 8 | `app-design-subagents` | `ARCHITECTURE.md`, `FLOWS.md`, `DESIGN.md`, `skills-manifest.json` | `.agents/subagents/ROSTER.md`, `<role>.md` — right-sized specialists, disjoint `owned_paths`, read-only auditors, skill bindings | Required |
+| 9 | `app-plan-milestones` | Phase A + skills + `ROSTER.md` | `docs/tasks/INDEX.md`, `M<n>-<slug>.md` — user-testable milestones, Pre-Flight, Wave 0 tooling, compact `Files`/`Interfaces`/`Steps` tasks, User Test Scripts, Exit Gates | Required |
+| 10 | `app-agents-md` | All Phase A + B | `AGENTS.md` (~80–150 lines) + optional scoped monorepo `apps/*/AGENTS.md` & 3-line `CLAUDE.md` pointer | Required |
+| 11 | `app-execute-milestone` | `AGENTS.md`, `M<n>-*.md`, `.agents/` | Continuous wave-by-wave execution, self-healing, E2E/visual/DRY/security gates, User Test Report & `M<n>-FIX-*` loop | Per milestone |
 
 ---
 
 ## 3. Canonical Cross-Reference IDs
 
-All skills MUST use consistent, grep-friendly IDs so tasks, tests, FigCraft frames, and reviews trace back cleanly:
-
-| Artifact | ID Pattern | Example |
+| Artifact | Pattern | Example |
 | :--- | :--- | :--- |
-| Functional Requirement (`SPEC.md`) | `FR-001` | `FR-012` |
-| Non-Functional Requirement (`SPEC.md`) | `NFR-001` | `NFR-004` |
-| Domain / Business Rule (`SPEC.md`) | `BR-001` | `BR-003` |
-| Architecture Decision Record (`ARCHITECTURE.md`) | `ADR-001` | `ADR-002` |
-| Screen / Route / Entry Surface (`FLOWS.md`) | `SCR-01` | `SCR-03-Settings` |
-| User Journey / Flow (`FLOWS.md`) | `FLW-01` | `FLW-02-CreateInvoice` |
+| Functional / Business / Non-Functional (`SPEC.md`) | `FR-001`, `BR-001`, `NFR-001` | `FR-012`, `BR-003` |
+| Architecture Decision (`ARCHITECTURE.md`) | `ADR-001` | `ADR-002` |
+| Screen / Surface (`FLOWS.md`) | `SCR-01-<Slug>` | `SCR-03-Settings` |
+| User Journey (`FLOWS.md`) | `FLW-01` | `FLW-02-CreateInvoice` |
 | Reusable UI Component (`DESIGN.md`) | `CMP-01` | `CMP-04-DateRangePicker` |
-| Milestone (`docs/tasks/`) | `M1` | `M1-core-ui-mock` |
-| Atomic Task (`docs/tasks/M<n>-*.md`) | `M1-T01` | `M2-T07` |
+| Milestone & Task (`docs/tasks/`) | `M1`, `M1-T01`, `M1-FIX-01` | `M2-T07` |
 
 ---
 
-## 4. Target Project Output Layout
-
-```text
-<target-project>/
-├── AGENTS.md                           # Slim, authoritative root operating manual
-├── CLAUDE.md                           # Optional 3-line pointer to AGENTS.md (if Claude Code is used)
-├── docs/
-│   ├── PRD.md
-│   ├── SPEC.md
-│   ├── ARCHITECTURE.md
-│   ├── FLOWS.md
-│   ├── DESIGN.md
-│   ├── design/                         # Created ONLY if app-figcraft-design is run
-│   │   ├── app.figcraft
-│   │   ├── design-manifest.json
-│   │   └── exports/
-│   │       └── <SCR-ID>[--state].png
-│   └── tasks/
-│       ├── INDEX.md
-│       ├── M1-<slug>.md
-│       └── M2-<slug>.md
-└── .agents/
-    ├── workflow-state.json
-    ├── skills-manifest.json
-    ├── skills/
-    │   └── <skill-name>/SKILL.md
-    └── subagents/
-        ├── ROSTER.md
-        └── <role-name>.md
-```
-
----
-
-## 5. `.agents/workflow-state.json` Schema
-
-Maintained by `app-workflow` and updated at the exit gate of every skill:
+## 4. `.agents/workflow-state.json` Schema
 
 ```json
 {
@@ -137,61 +75,38 @@ Maintained by `app-workflow` and updated at the exit gate of every skill:
 
 ---
 
+## 5. Cross-Harness Questioning UX & Two-Gate Hard-Stop Protocol
+
+Every Phase A & B skill (plus router gates and Phase C blockers) follows this protocol so questioning feels effortless in every harness and **never races ahead**:
+
+1. **Gap-First Sensitivity & Minimal-Prompt Entry**:
+   - Audit user input + existing workspace/upstream docs against the skill's required decision checklist.
+   - Surface **every** missing, ambiguous, or unconfirmed high-impact decision (never silently guess or fabricate user preferences).
+   - Never re-ask anything already answered unambiguously. Never complain when a prompt is minimal—guide the user smoothly starting with the highest-leverage missing context.
+   - Even for detailed briefs, stress-test hidden trade-offs (scope bloat, role redundancy, edge cases, stack/deploy implications) rather than rubber-stamping.
+2. **Harness-Optimal UX**:
+   - **Prefer the harness's native interactive question tool FIRST** (e.g., `ask_question`, `AskUserQuestion`, `request_user_input`) for all bounded single-select or multi-select choices: concise question + brief "why it matters", 2–4 scannable options with trade-offs, `(Recommended)` placed first.
+   - **Use plain text ONLY** when (a) genuinely open-ended input is needed (e.g., blank initial app idea or custom file/URL), or (b) the harness lacks an interactive question tool—in which case format clean numbered items (`a/b/c`, `(Recommended)` first) with a quick-reply hint (e.g., *"Reply like `1a, 2b, 3a` or type your own answers"*).
+   - Batch **3–5 high-leverage questions per round** across **1–3 adaptive rounds** until all critical ambiguities are locked. Never bundle unrelated decisions into a single *"Use all defaults?"* prompt.
+3. **Absolute Hard Stop (Zero Continuation After Asking)**:
+   - **Gate 1 (Before Drafting/Installing)**: Never ask discovery/confirmation questions and write/install target artifacts in the same turn. Set `steps["<skill>"].status = "in_progress"` (if state file exists), ask your questions, and **STOP IMMEDIATELY**—do not call artifact-writing tools alongside a question tool, and end your turn immediately for text questions.
+   - **Gate 2 (Draft Review)**: After drafting/generating the artifact, keep `status = "in_progress"`, present a concise summary, ask for approval or edits, and **STOP IMMEDIATELY**. Mark `status = "done"` **only after** explicit user approval.
+   - **Explicit-Only Fast-Track**: Skip discovery ONLY if the user explicitly asks to skip questions and use defaults. Neither a minimal prompt nor a detailed brief counts as Fast-Track.
+4. **Phase C Exemption**: `app-execute-milestone` executes continuously wave-by-wave once Pre-Flight passes, stopping ONLY at the verified Milestone Exit Gate or genuine Pre-Flight/external blockers (where it also uses Harness-Optimal UX and Hard-Stops).
+
+---
+
 ## 6. Four Non-Negotiable Quality Contracts
 
-Every relevant skill MUST enforce these four structural pillars:
-
-1. **Proper Interactive UI Controls Contract**
-   - `app-architecture` locks a battle-tested headless/accessible UI primitive layer (e.g., Radix UI / Base UI / React Aria / shadcn/ui for web; RN Reusables / Bottom Sheet / proper date libraries for mobile; Material 3 / Cupertino overlays for Flutter).
-   - `app-design` specifies explicit behavior, portal layering, keyboard navigation, and responsive adaptation for fragile controls (**Select/Combobox, Date/Range Picker, Dialog/Drawer/Sheet, Popover/Menu, Table, Form Validation/Toast**) and forbids unstyled raw browser `<select>` / `<input type="date">` on web unless explicitly justified.
-   - `app-figcraft-design` designs open/expanded control states on the Design System page.
-   - `app-plan-milestones` schedules shared UI primitives in Milestone 1's Foundation Wave before feature screens.
-   - `app-execute-milestone` verifies interactive open states in a real browser/simulator (e.g., `playwright-cli` clicking open dropdowns/date pickers and inspecting screenshots).
-
-2. **DRY / Reusable Code Contract**
-   - `app-architecture` enforces strict layer separation (`ui/` primitives, `components/` shared composites, `features/` domain modules, `hooks/`, `lib/` pure utilities, `schemas/` single-source types & validation, `repositories/` swappable data boundaries) plus a clear **Rule of Two** abstraction policy.
-   - `app-design` publishes a **Component Reuse Matrix** mapping shared `CMP-*` components to `SCR-*` screens.
-   - `app-plan-milestones` orders shared foundations ahead of parallel feature waves and binds every task's `Interfaces.Consumes` / `Produces` to shared modules.
-   - `app-design-subagents` & `app-execute-milestone` embed a **Reuse-Before-Write** protocol in every engineering subagent and a blocking DRY audit in `code-reviewer`.
-
-3. **Codebase Standards & Mechanical Enforcement Contract**
-   - `app-architecture` defines the canonical modular folder tree, unidirectional import rules, naming/typing/error-handling conventions, and concrete automated tooling (strict typechecker, linter, formatter, dead-code check, test runner).
-   - `app-plan-milestones` configures all automated tooling in Milestone 1 Wave 0 so standards are enforced mechanically on every wave.
-   - `app-agents-md` distills non-negotiable guardrails and exact verification commands into root `AGENTS.md`.
-
-4. **User-Testable Milestones & Continuous Autonomous Execution Contract**
-   - `app-plan-milestones` decomposes work into tangible, demoable milestones where every milestone produces real user-observable progress (e.g., M1 Interactive UI + realistic mock data → M2 Real persistence/DB → M3 Auth/integrations → M4 Hardening), each with a concrete **Manual User Test Script** and **Automated Exit Gate**.
-   - `app-execute-milestone` runs continuously wave-by-wave until the entire active milestone passes all build, test, E2E, visual-parity, DRY, and security gates—stopping only at the milestone boundary (or on genuine external blockers) to hand the user a ready-to-test deliverable.
+1. **Proper Interactive UI Controls**: `app-architecture` locks an accessible headless/UI primitive library; `app-design` defines portal layering, keyboard nav, open-state UX, and bans raw `<select>`/`<input type="date">`/`alert()`; `app-figcraft-design` draws open control states; `app-plan-milestones` schedules `components/ui/*` in M1 Wave 1; `app-execute-milestone` clicks them open in live E2E QA.
+2. **Structural DRY & Reusability**: `app-architecture` defines shared layers & Rule of Two; `app-design` maps `CMP-*` across `SCR-*`; `app-plan-milestones` locks `Interfaces.Consumes/Produces`; writer subagents run *Inspect & Reuse Before Write*; `code-reviewer` blocks milestone completion on DRY violations.
+3. **Stack-Adapted Codebase Standards**: `app-architecture` emits the exact idiomatic folder tree, unidirectional import boundaries, cross-cutting conventions, and Wave 0 strict `typecheck`/`lint`/`format`/`test` gates; `app-agents-md` distills them into lean root `AGENTS.md`.
+4. **User-Testable Milestones & Continuous Execution**: Every milestone delivers runnable, demoable user progress with a **Manual User Test Script** and **Automated Exit Gate**, executed autonomously wave-by-wave until 100% green.
 
 ---
 
-## 7. Cross-Harness Interactive Two-Gate Protocol (Phase A & Phase B)
+## 7. Skill Authoring Rules (For This Repo)
 
-Because coding harnesses differ in whether interactive prompt tools pause execution (e.g., Codex default agent mode vs. Plan mode vs. Claude Code vs. Antigravity), every Phase A and Phase B skill MUST enforce this protocol mechanically:
-
-1. **Gate 1 — Hard Stop Before Drafting / Generating**:
-   - **Never** ask discovery or confirmation questions and write/install the target artifact in the same turn.
-   - Set `steps["<skill>"].status = "in_progress"` (when state file exists), present your questions or proposal, and **END YOUR TURN IMMEDIATELY** without calling artifact-writing tools.
-   - Use a native blocking question tool if the harness supports one; if unavailable or non-blocking, print crisp numbered markdown questions and end the turn.
-   - **Explicit-Only Fast-Track**: Fast-Track Mode is strictly forbidden unless the user explicitly asks to skip questions (e.g., *"skip questions and write it with your defaults"*). A long or detailed initial brief is **not** Fast-Track—detailed briefs still require stress-testing for scope bloat, hidden assumptions, and trade-offs.
-2. **Balanced Multi-Round Deep Grilling (Phase A)**:
-   - Ask **3–5 focused, high-leverage questions per round** across **1–3 rounds** until all high-impact ambiguities are locked.
-   - Actively **challenge and stress-test** assumptions (MVP bloat, persona/role redundancy, domain edge cases, stack/sync/deployment trade-offs) instead of rubber-stamping the brief.
-   - Never collapse multiple distinct decisions into a single *"Use these defaults?"* confirmation. Each question MUST state **why it matters** and offer **2–3 concrete options with trade-offs** (marking one `(Recommended)`).
-   - After each user reply, check whether their answers raise new architectural/domain implications; if high-impact ambiguity remains, run a targeted follow-up round and hard-stop again before drafting.
-3. **Gate 2 — Draft Review Before Marking `done`**:
-   - Draft the artifact only after Gate 1 is resolved, keeping `steps["<skill>"].status = "in_progress"`.
-   - Present a concise summary of locked decisions and **END YOUR TURN** for user review.
-   - Mark `steps["<skill>"].status = "done"` **only after** the user explicitly approves the draft (or approves after requested edits). Never mark a step `done` while defaults or questions are still pending user approval.
-
-*(Phase C — `app-execute-milestone` — is intentionally exempt from mid-wave stops once Pre-Flight passes; it executes continuously until the verified Milestone Exit Gate.)*
-
----
-
-## 8. Skill Authoring Standard (For This Repository)
-
-Every skill in `skills/<skill-name>/` MUST satisfy:
-- **Valid YAML Frontmatter**: lowercase hyphenated `name` and third-person trigger-focused `description` starting with clear activation cues (without dumping the entire procedure into the description).
-- **Clear Structure**: Purpose → Prerequisites & Inputs → Step-by-Step Procedure (including Interactive Discovery / Grilling with explicit Hard Stop Turn-Boundary Gates for Phase A/B) → Output Contract → Verification / Exit Gate → Next Step Handoff.
-- **Progressive Disclosure**: Keep `SKILL.md` crisp and actionable; place document templates, rubrics, and reference catalogs inside `references/`.
-- **Back-Sync Discipline**: Whenever a downstream skill uncovers a genuine upstream gap or decision change, it explicitly updates the upstream SSOT document before finalizing its own artifact.
+- **Valid Frontmatter**: lowercase hyphenated `name` + sharp, mutually exclusive third-person `description` optimized for minimal user prompts.
+- **Self-Contained & Lean**: Target projects install only `skills/<name>/` (not this doc). Keep each `SKILL.md` concise (~3–6 KB) with self-contained rules; place templates, schemas, and catalogs in `references/` without duplicating them in `SKILL.md`.
+- **Back-Sync Discipline**: When a downstream step uncovers a genuine upstream change, update the owning upstream SSOT doc before finalizing.

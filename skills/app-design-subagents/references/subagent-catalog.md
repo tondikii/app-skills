@@ -1,65 +1,47 @@
-# 5-Pillar Specialist Subagent Archetype Catalog
+# Specialist Subagent Archetype Catalog
 
-> Reference library for `app-design-subagents` (inspired by `affaan-m/ecc` multi-specialist architecture). Select and customize **every specialist that genuinely sharpens scope and unlocks parallelism** for the project's real `ARCHITECTURE.md`—skip roles whose layer does not exist.
+> Reference catalog for `app-design-subagents`. Pick ONLY roles matching active layers in `docs/ARCHITECTURE.md`—combine closely related roles on small apps, split vertical feature slices on larger apps.
 
----
+## Pillar 1 — Design & Visual Craft *(Only when `has_ui: true`)*
 
-## Pillar 1 — Design & Visual Craft *(When `has_ui: true`)*
+| Role | Mode | Tier | Typical Owned Paths & Mandate |
+| :--- | :--- | :--- | :--- |
+| `design-system-engineer` | `writer` | `balanced`/`deep` | `styles/`, `components/ui/`, `components/shared/` — tokens, accessible primitives (Select, DatePicker, Dialog, Drawer, Table), shared composites |
+| `visual-qa-auditor` | `read-only` | `balanced` (vision) | Live screenshots vs. `docs/DESIGN.md` & `docs/design/exports/*.png` (open controls, dark mode, overflow). *(Mandatory if `has_figcraft: true`; optional on simple UIs.)* |
 
-| Role Name | Mode | Model Tier | Mandate & Typical Owned Paths | Parallel Safe |
-| :--- | :--- | :--- | :--- | :--- |
-| **`design-system-engineer`** | `writer` | `balanced` / `deep` | Builds semantic CSS/theme tokens (`styles/`), accessible primitives (`components/ui/*`: Button, Select, Combobox, DatePicker, Dialog, Drawer, Table, Toast), and shared composites (`components/shared/*`) matching `DESIGN.md` & FigCraft tokens. | Yes (Foundation Wave; before feature UI) |
-| **`visual-qa-auditor`** | `read-only` | `balanced` (vision) | Inspects live app screenshots (`playwright-cli` / simulator) vs. `docs/design/exports/*.png` (if FigCraft used) and `DESIGN.md`—catches clipping, broken open Select/DatePicker states, dark-mode contrast, and responsive overflow. | Yes (runs parallel in QA Gate) |
+## Pillar 2 — Development *(Adapted to `ARCHITECTURE.md` Seams)*
 
----
+| Role | Mode | Tier | Owned Paths & When to Include |
+| :--- | :--- | :--- | :--- |
+| `foundation-tooling-engineer` | `writer` | `balanced` | Root configs, `config/`, `schemas/`, `lib/` (or monorepo `packages/config`, `schemas`, `utils`). **Always included.** |
+| `frontend-feature-engineer` *(or split per disjoint slice: `feature-<domain>-engineer`)* | `writer` | `deep` | `app/` routes & `features/<domain>/` composing `components/ui/` + `shared/`. Split into 2–3 roles ONLY when 3+ independent vertical slices benefit from parallel work. |
+| `mobile-ui-engineer` *(+ `native-device-engineer` if hardware APIs)* | `writer` | `deep` | Mobile screens, feature slices, keyboard avoidance, safe areas, native device adapters. *(Mobile apps only.)* |
+| `desktop-ipc-core-engineer` | `writer` | `deep` | `src-tauri/src/` or Electron `src/main/` + `src/preload/` IPC bridge. *(Desktop apps only.)* |
+| `database-persistence-engineer` | `writer` | `deep` | `db/` schema/migrations/seeds & `repositories/` (M1 Mock + M2+ Real adapters). *(Any persistent app.)* |
+| `backend-api-engineer` | `writer` | `deep` | `server/` or `apps/api/src/modules/*`: thin routes, services, auth guards, error envelopes. *(Only when `has_backend: true`.)* |
+| `integrations-storage-engineer` | `writer` | `balanced` | `integrations/` (external SDK adapters + mocks, media storage, webhooks). *(Only if external integrations/uploads exist.)* |
+| `contracts-codegen-engineer` | `writer` | `balanced` | `contracts/openapi/` (or `proto/`) codegen sync. *(Polyglot monorepos only.)* |
 
-## Pillar 2 — Development Specialists *(Adapted Strictly to `ARCHITECTURE.md` Seams)*
+## Pillar 3 — Testing & QA
 
-| Role Name | Mode | Model Tier | Mandate & Typical Owned Paths | When to Include |
-| :--- | :--- | :--- | :--- | :--- |
-| **`foundation-tooling-engineer`** | `writer` | `balanced` | Sets up Wave 0 scaffold, strict linter/formatter/typecheck configs, `config/`, `schemas/`, `lib/` pure utilities (or `packages/config`, `packages/schemas`, `packages/utils` in monorepos). | Always (Wave 0 + shared utility updates) |
-| **`frontend-feature-engineer`** *(or split per disjoint vertical feature: `feature-<domain>-engineer`)* | `writer` | `balanced` / `deep` | Implements pages/routes and `features/<domain>/*` composing `components/ui/*` and `components/shared/*`. Split into 2–4 feature engineers when `features/` has independent vertical slices for parallel execution! | Any Web / SPA / Fullstack UI app |
-| **`mobile-ui-engineer`** *(or split per feature)* | `writer` | `balanced` / `deep` | Implements Expo Router / Flutter screens, mobile feature slices, keyboard avoidance, safe areas, bottom-sheet pickers. | Mobile apps |
-| **`native-device-engineer`** | `writer` | `deep` | Implements native device capabilities (camera, local filesystem, haptics, biometrics, push notifications, permissions). | Mobile apps using native device APIs |
-| **`desktop-ipc-core-engineer`** | `writer` | `deep` | Implements Tauri Rust core (`src-tauri/src/`) or Electron `src/main/` + `src/preload/` strict IPC bridge. | Desktop apps (Tauri / Electron) |
-| **`database-persistence-engineer`** | `writer` | `deep` | Owns `db/` schema, migrations, deterministic seeds, and `repositories/` (both M1 Mock adapters and M2+ Real Remote/Local DB adapters, WAL/transactions, N+1 prevention). | Any app with Remote or Local DB |
-| **`backend-api-engineer`** *(or split per domain module in large APIs)* | `writer` | `deep` | Owns `server/` or `apps/api/src/modules/*`: thin routes/controllers, domain services (`BR-*`), auth middleware, standardized error envelopes, pagination. | When `has_backend: true` |
-| **`integrations-storage-engineer`** | `writer` | `balanced` / `deep` | Owns `integrations/` (payments, email, OAuth, AI SDKs, S3/R2 media storage) behind typed interfaces + M1 mock adapters + webhook signature verification. | When `SPEC.md`/`ARCHITECTURE.md` has external integrations or uploads |
-| **`contracts-codegen-engineer`** | `writer` | `balanced` | Owns `contracts/openapi/` (or `proto/`) and typed client/server codegen sync across polyglot apps. | Polyglot monorepos |
+| Role | Mode | Tier | Owned Paths & Mandate |
+| :--- | :--- | :--- | :--- |
+| `unit-integration-tester` | `writer` | `balanced` | Colocated unit tests & `tests/integration/` (domain rules, DB/repo/API contracts). *(Can merge with `e2e-qa-engineer` as `qa-test-engineer` on small apps.)* |
+| `e2e-qa-engineer` | `writer` | `balanced` | `tests/e2e/` — `playwright-cli` / mobile E2E covering `FLW-*` & **clicking open complex controls** with 0 console/network errors. |
 
----
+## Pillar 4 — Review, Security & Self-Healing Recovery
 
-## Pillar 3 — Testing & QA Verification Specialists
+| Role | Mode | Tier | Mandate |
+| :--- | :--- | :--- | :--- |
+| `code-reviewer` | `read-only` | `deep` | Blocking Milestone Gate: DRY/Rule-of-Two, Reuse-Before-Write, zero raw `<select>`/`<input type="date">`, import boundaries, strict typing, spec parity. |
+| `security-reviewer` | `read-only` | `deep` | Blocking Milestone Gate: validation, parameterized SQL, authz, XSS/CSRF/IPC, secrets hygiene. *(Can combine with `code-reviewer` on small single-user local apps.)* |
+| `build-error-resolver` | `writer` (surgical) | `balanced` | On-demand typecheck/lint/build recovery—strictly forbids `@ts-ignore`, `any`, or lint disables. |
+| `systematic-debugger` | `writer` (scoped) | `deep` | On-demand root-cause debugging for tricky runtime/test/E2E bugs + regression tests. *(Can combine with `build-error-resolver` on small apps.)* |
 
-| Role Name | Mode | Model Tier | Mandate & Typical Owned Paths | Parallel Safe |
-| :--- | :--- | :--- | :--- | :--- |
-| **`unit-integration-tester`** | `writer` | `balanced` | Owns colocated unit tests & `tests/integration/` (domain rules `BR-*`, validation schemas, DB migrations/repositories, API contracts, isolated test fixtures). | Yes (disjoint test files) |
-| **`e2e-qa-engineer`** | `writer` | `balanced` | Owns `tests/e2e/` — executes critical `FLW-*` journeys via `playwright-cli` (web) or Maestro/Detox/Flutter integration (mobile), **explicitly clicking open Select/Combobox/DatePicker/Dialog controls** and verifying zero console/network errors. | Yes (runs after build/start in QA Gate) |
-| **`a11y-performance-auditor`** | `read-only` | `balanced` | Audits WCAG AA contrast, keyboard navigation, focus traps, ARIA semantics, bundle size, and render/query performance against `NFR-*`. | Yes (runs parallel in QA Gate) |
+## Pillar 5 — Conditional Ops *(Include ONLY if in `ARCHITECTURE.md`)*
+- `devops-release-engineer` (`writer`, `balanced`): `docker-compose.yml`, CI workflows, packaging/EAS/Tauri configs.
 
----
-
-## Pillar 4 — Review, Security & Self-Healing Recovery Specialists
-
-| Role Name | Mode | Model Tier | Mandate & Typical Owned Paths | Invocation Pattern |
-| :--- | :--- | :--- | :--- | :--- |
-| **`code-reviewer`** | `read-only` | `deep` | Blocking Milestone Gate auditor: enforces DRY / Rule of Two, Inspect-Before-Write compliance, zero raw `<select>`/`<input type="date">`, import boundary rules, strict typing, error handling, and `SPEC.md`/`FLOWS.md` parity. | Parallel in Milestone Gate |
-| **`security-reviewer`** | `read-only` | `deep` | Blocking Milestone Gate auditor: checks input validation, parameterized SQL, resource-level authz, XSS/CSRF/IPC safety, and secrets hygiene. | Parallel in Milestone Gate |
-| **`build-error-resolver`** | `writer` (surgical) | `balanced` | On-demand self-healing specialist invoked automatically when `typecheck`, `lint`, or `build` fails—resolves root cause strictly without `// @ts-ignore`, `any`, or disabling lint rules. | Sequential on-demand recovery |
-| **`systematic-debugger`** | `read-only` or `writer` (scoped) | `deep` | On-demand root-cause investigator for tricky test/runtime/E2E bugs—collects logs/repro evidence, proves hypothesis, applies minimal verified fix. | Sequential on-demand recovery |
-
----
-
-## Pillar 5 — Conditional Ops, Packaging & Docs Specialists *(Include ONLY If Needed)*
-
-| Role Name | Mode | Model Tier | Mandate & Typical Owned Paths | When to Include |
-| :--- | :--- | :--- | :--- | :--- |
-| **`devops-release-engineer`** | `writer` | `balanced` | Owns `docker-compose.yml`, CI workflows (`.github/workflows/`), Dockerfile, EAS/Tauri/Vercel build configs. | When deployment, Docker, or CI/CD is in `ARCHITECTURE.md` |
-| **`docs-sync-engineer`** | `writer` | `fast` | Keeps `README.md`, API docs, and `CHANGELOG.md` synchronized with completed milestones. | Optional for public/team repos |
-
----
-
-## Sizing Guidelines
-- **Small focused app (e.g., 3-screen client-only utility)**: ~7–9 specialists (`foundation-tooling`, `design-system`, `frontend-feature`, `database-persistence` [if local DB], `unit-integration-tester`, `e2e-qa`, `code-reviewer`, `security-reviewer`, `build-error-resolver`).
-- **Fullstack / Mobile / Multi-Feature app**: ~12–18+ specialists (adding vertical feature engineers, `backend-api`, `integrations-storage`, `visual-qa-auditor`, `a11y-performance-auditor`, `systematic-debugger`, `devops-release`).
-- **Golden Rule**: Never split two writers onto overlapping directories—if two agents must edit the same directory, keep one owner or sequence them in separate waves.
+## Sizing Guide
+- **Small / local-only / CLI app**: **5–7 roles** (e.g., `foundation-tooling`, `design-system` [if UI], `frontend-feature`, `database-persistence` [if DB], `qa-test-engineer`, `code-security-reviewer`, `error-recovery-debugger`).
+- **Fullstack / mobile / multi-feature app**: **7–12 roles** (splitting independent feature slices, `backend-api`, `e2e-qa`, separate `code-reviewer`, `security-reviewer`, `visual-qa-auditor`, `build-error-resolver`, `systematic-debugger`).
+- **Golden Rule**: Never assign overlapping write directories to two parallel writers.

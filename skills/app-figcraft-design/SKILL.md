@@ -1,94 +1,70 @@
 ---
 name: app-figcraft-design
 description: >-
-  Optional (skippable) step 6 of the application workflow. Use after
-  docs/DESIGN.md and docs/FLOWS.md are ready when the user wants to generate
-  high-craft visual UI/UX artboards, reusable design-system components
-  (including open control states), rendered per-screen PNGs, and a structured
-  design handoff manifest using FigCraft (figcraft-cli / MCP) under
-  docs/design/. Can be cleanly skipped without breaking downstream skills.
+  Optional (skippable) step 6 of the app workflow. Use after docs/DESIGN.md and
+  docs/FLOWS.md are ready when the user wants real-world UI reference discovery
+  and high-craft FigCraft artboards (Design System + open control states,
+  screens, @2x PNG exports, and design-manifest.json under docs/design/). Can
+  be cleanly skipped without affecting downstream skills.
 ---
 
 # Optional Visual UI/UX Design & Handoff with FigCraft
 
-Use **FigCraft** (`https://github.com/storytold/figcraft` / `https://getartcraft.com/apps/figcraft` — `figcraft-cli` & built-in MCP server) to transform `docs/DESIGN.md` and `docs/FLOWS.md` into high-craft visual UI/UX artboards (`docs/design/app.figcraft`), crisp per-screen reference PNGs (`docs/design/exports/`), and a machine-readable `docs/design/design-manifest.json` so downstream UI and Visual QA subagents achieve pixel-accurate design-to-code parity.
+Use **FigCraft** (`storytold/figcraft` — `figcraft-cli` / MCP) to turn `docs/DESIGN.md` and `docs/FLOWS.md` into high-craft artboards (`docs/design/app.figcraft`), `@2x` per-screen PNGs (`docs/design/exports/`), and `docs/design/design-manifest.json` for pixel-accurate UI implementation and Visual QA parity.
 
-> **Optional / Skippable**: This step is strictly optional. If the user prefers to skip visual design (or `has_ui: false`), set `steps["app-figcraft-design"].status = "skipped"` and `has_figcraft: false` in `.agents/workflow-state.json` and hand off directly to **`app-curate-skills`**.
+> **Optional / Skippable**: If `has_ui: false` or the user chooses to skip, set `steps["app-figcraft-design"].status = "skipped"`, `has_figcraft: false` in `.agents/workflow-state.json` and hand off directly to **`app-curate-skills`**.
 
-## Scope & SSOT Boundaries
+## Scope Boundaries
 
-- **Owns**:
-  - Visual UI/UX design source file (`docs/design/app.figcraft`) organized cleanly into Design System, Screens, and States/Overlays pages
-  - Rendered `@2x` visual reference PNGs (`docs/design/exports/<SCR-ID>[--state][--viewport].png`)
-  - Machine-readable handoff manifest (`docs/design/design-manifest.json`) mapping canonical `SCR-*` & `CMP-*` IDs to FigCraft node IDs, tokens, layout metrics, viewports, and PNG paths
-- **Does NOT own**:
-  - Functional requirements (`docs/SPEC.md`), screen functional inventory (`docs/FLOWS.md`), or design-system policy (`docs/DESIGN.md`) — whenever visual exploration uncovers a better layout, token, or UX improvement, **back-sync** the delta to `docs/DESIGN.md` / `docs/FLOWS.md` before finalizing
+- **Owns**: Curated visual references & Visual DNA (`docs/design/references/`), FigCraft file (`docs/design/app.figcraft`), `@2x` renders (`docs/design/exports/*.png`), handoff manifest (`docs/design/design-manifest.json`).
+- **Excludes**: Requirements (`SPEC.md`), screen IA (`FLOWS.md`), design-system policy (`DESIGN.md`)—whenever visual craft uncovers better typography, surface polish, or UX, **back-sync** `DESIGN.md`/`FLOWS.md` immediately.
 
-## Prerequisites & Environment Discovery (Step 0)
+## Interaction & Hard-Stop Rules
 
-1. Check `.agents/workflow-state.json`. If `has_ui: false`, automatically mark `app-figcraft-design: skipped`, `has_figcraft: false`, and hand off to `app-curate-skills`.
-2. Read `docs/PRD.md` (target platforms), `docs/DESIGN.md` (semantic tokens, typography, icons, layout archetypes, `CMP-*` Component Reuse Matrix, Complex Controls Contract), and `docs/FLOWS.md` (all `SCR-*`, Per-Screen Functional Breakdown, Required States). If `DESIGN.md` or `FLOWS.md` is missing, stop and complete them first.
-3. **HARD STOP — Confirm Mode Before Creating Any Canvas**: Ask the user to confirm and **END YOUR TURN IMMEDIATELY** (do not create `docs/design/app.figcraft` until they reply, unless they already explicitly specified the mode in their invocation):
-   - **Run FigCraft Design** — choosing **Live Canvas Mode** (enable *Preferences › AI agents… › Let AI agents use this window* in FigCraft desktop, or launch `figcraft --control <port>` + `figcraft-cli mcp --attach <port>`), OR **Headless Mode** (`figcraft-cli mcp` / `--headless`), OR
-   - **Skip FigCraft** and proceed directly to `app-curate-skills`.
-4. **Discover Live FigCraft Capabilities & Security Roots Before Authoring**:
-   - Verify `figcraft-cli` and/or the `figcraft` MCP server is available. If missing, give concise setup steps referencing `https://github.com/storytold/figcraft` (packaged binary or `cargo build --release -p figcraft-cli`) and pause—**never fabricate fake `.figcraft` files**.
-   - **Automation Roots Check**: Ensure the project directory (`<repo-root>/docs/design/`) is within FigCraft's authorized automation root configuration so file reads/writes succeed cleanly without permission errors.
-   - Inspect available MCP tools and/or run `figcraft-cli --help` & `figcraft-cli commands --filter <area>` (e.g., `create_node`, `layout.add`, variables, export) so you use exact supported commands and schemas without guessing.
-   - Derive canvas frame dimensions strictly from `docs/PRD.md` target platforms & `docs/DESIGN.md` breakpoints (e.g., Web Responsive: `1440×900` + `390×844`; Mobile-only: `390×844`; Desktop-only: `1440×900`).
+- **Harness-Optimal UX**: At every gate (Mode Confirm, Gate 0 Reference Direction, Gate 1 Design System, Gate 2 Hero Screens, Final Sign-Off), use the harness's native interactive question tool (e.g., `ask_question`, `AskUserQuestion`) with `(Recommended)` first (or numbered `a/b/c` markdown + quick-reply hint). Never re-ask a mode/option the user already specified.
+- **Strict Hard Stop**: Never advance past a gate or modify `app.figcraft` in the same turn that you ask for sign-off—**stop immediately** and wait for the user's reply.
+- **State Discipline**: Keep `steps["app-figcraft-design"].status = "in_progress"` until final user approval; set `has_figcraft: true` and `"done"` only after final approval.
 
-## Step-by-Step Procedure
+## Procedure
 
-Read [figcraft-handoff-schema.md](./references/figcraft-handoff-schema.md) for canonical naming, CLI commands, Visual Self-Inspection Rubric, and the exact `design-manifest.json` schema.
+Load [visual-reference-discovery.md](./references/visual-reference-discovery.md) before Step 1 (Gate 0) and [figcraft-handoff-schema.md](./references/figcraft-handoff-schema.md) before Step 2 (commands, 10-Point Craft Check, manifest schema).
 
-### Step 1 — Build Design System Page First (Canvas Gate 1)
+### Step 0 — Prerequisites, Mode Confirm & Live Tool Discovery
 
-Never jump straight into screens. Lock reusable foundations first:
+1. Check `.agents/workflow-state.json`: if `has_ui: false`, auto-skip and hand off to `app-curate-skills`. Read `docs/PRD.md`, `docs/DESIGN.md`, and `docs/FLOWS.md` (stop if `DESIGN.md` or `FLOWS.md` is missing).
+2. **Mode Confirm (HARD STOP — skip ONLY if user already specified mode)**: Set `status = "in_progress"`, ask via Harness-Optimal UX:
+   - **Live Canvas Mode** (FigCraft desktop *Preferences › AI agents… › Let AI agents use this window*, or `figcraft --control <port>` + `figcraft-cli mcp --attach <port>`)
+   - **Headless Mode** (`figcraft-cli mcp --headless`)
+   - **Skip FigCraft** (go straight to `app-curate-skills`)
+   Then **HARD STOP**.
+3. **Verify Tooling & Automation Roots**: Confirm `figcraft-cli` / `figcraft` MCP works and `<repo-root>/docs/design/` is within FigCraft's authorized automation roots. If missing, give concise setup steps (`https://github.com/storytold/figcraft`) and pause—**never fabricate fake `.figcraft` files**. Inspect `figcraft-cli --help` / `figcraft-cli commands --filter <area>` before authoring, and derive canvas sizes from `PRD.md`/`DESIGN.md` (e.g., `1440×900` + `390×844`).
 
-1. Create `docs/design/app.figcraft` with page **`01-Design-System`**.
-2. Define **Variables & Styles** matching `docs/DESIGN.md` Section 2 1:1 (semantic Light/Dark color variable modes, typography styles, spacing & radius tokens).
-3. Build reusable **Components & Variants** for every `CMP-*` in `docs/DESIGN.md` using **Auto-Layout** (`layout`, `gap`, `padding`, `fixed`/`hug`/`fill` sizing)—never sloppy absolute positioning.
-4. **Mandatory Open-State Showcase**: Explicitly design expanded/open visual states of every fragile complex control from `docs/DESIGN.md` (`CMP-02-Select--open`, `CMP-02-Combobox--searching`, `CMP-03-DatePicker--open-calendar`, `CMP-04-Dialog--open`, `CMP-05-Drawer--open`) showing elevated surfaces, crisp `1px` borders, active/selected highlights, and spacing.
-5. **Visual Self-Inspection & Gate 1 (HARD STOP)**:
-   - Export/render `01-Design-System` and open-control frames at `@2x` PNG, inspect the rendered PNGs visually using the **8-Point Visual Defect Check** in [figcraft-handoff-schema.md](./references/figcraft-handoff-schema.md), fix any clipping/contrast/alignment flaws, then present to the user and **END YOUR TURN** for **Gate 1 Sign-Off** before starting Step 2.
+### Step 1 — Agentic Visual Reference Discovery & Direction Lock (Gate 0 — HARD STOP)
 
-### Step 2 — Design Hero Reference Screens (Canvas Gate 2)
+Never build `01-Design-System` from abstract text tokens alone—ground visual craft in real shipped apps first:
+1. Follow [visual-reference-discovery.md](./references/visual-reference-discovery.md) to fetch real UI screenshots (no login/CAPTCHA bypass!) from Tier 1–3 public sources into `docs/design/references/candidates/` and **visually inspect** every candidate.
+2. Present **3–4 contrasting visual directions** (including hybrid when surfaces differ, marking 1 `(Recommended)` with Visual DNA preview, trade-offs, clickable PNG links, plus options to supply own reference or skip external references) via Harness-Optimal UX and **HARD STOP**.
+3. **After selection**: Copy winning PNG(s) to `docs/design/references/selected/`, write `docs/design/references/direction.md` (borrow craft, not brand), and **immediately back-sync** any font pairing, Bold `700`/tracking/mono, or surface/divider upgrades into `docs/DESIGN.md` before Step 2.
 
-1. Create page **`02-Screens`** and design the 2–3 highest-value hero screens from `docs/FLOWS.md` (e.g., `SCR-01-Dashboard`, `SCR-02-CreateItem`) by **instantiating** approved components from `01-Design-System`.
-2. Populate frames with **realistic domain data** matching `docs/SPEC.md` entities (including realistic long titles, formatted dates/currencies, and badges—never `"Lorem ipsum"`).
-3. Render primary target viewports (and if Light + Dark themes are scoped in `docs/DESIGN.md`, render at least the primary hero screen in **both Light and Dark modes** to verify dark surface elevation & border contrast).
-4. Visually inspect every rendered PNG against the **8-Point Visual Defect Check**, refine until clean, then present to the user and **END YOUR TURN** for **Gate 2 Sign-Off** before scaling to remaining screens.
+### Step 2 — Build `01-Design-System` Page First (Gate 1 — HARD STOP)
 
-### Step 3 — Incremental Full Screen & State Coverage + Back-Sync
+1. Create `docs/design/app.figcraft` with page **`01-Design-System`**:
+   - Define Variables & Styles matching back-synced `docs/DESIGN.md` 1:1 (Light/Dark modes, calibrated typography, spacing, radii, elevation).
+   - Build Auto-Layout Components & Variants for every `CMP-*` honoring `direction.md` anti-"box-soup" surface craft (zero clipped heights or clipped drop shadows).
+   - **Mandatory Open-State Showcase**: Explicitly design open states of every complex control (`CMP-02-Select--open`, `CMP-02-Combobox--searching`, `CMP-03-DatePicker--open-calendar`, `CMP-04-Dialog--open`, `CMP-05-Drawer--open`).
+2. Render `@2x` PNGs, run the **10-Point Visual Craft & Defect Check** ([figcraft-handoff-schema.md](./references/figcraft-handoff-schema.md) §3), fix all defects, present to the user, and **HARD STOP** for Gate 1 Sign-Off.
 
-1. Build all remaining `SCR-*` surfaces from `docs/FLOWS.md` in **safe incremental batches (3–4 screens per batch)**, saving `docs/design/app.figcraft` and rendering/inspecting after each batch (avoids MCP timeouts and keeps canvas clean).
-2. Arrange frames cleanly left-to-right grouped by `FLW-*` journey with generous canvas spacing and clear frame titles (zero overlapping frames); wire key prototype transitions if supported.
-3. Create page **`03-States-And-Overlays`** covering every critical non-default state from `docs/FLOWS.md` (`--empty`, `--loading`, `--error`, `--filtered-empty`, plus modals/drawers/open controls in real screen context).
-4. **Back-Sync Rule**: If visual design uncovered any UX improvement (merged screen, adjusted filter, refined token), immediately update `docs/DESIGN.md` and/or `docs/FLOWS.md` so all upstream docs stay 100% in sync.
+### Step 3 — Hero Reference Screens (Gate 2 — HARD STOP)
 
-### Step 4 — Integrity Audit, Handoff Bundle & State Update
+1. Create page **`02-Screens`** and design the 2–3 highest-value hero `SCR-*` screens by **instantiating** `01-Design-System` components with realistic domain data matching `SPEC.md` (zero `"Lorem ipsum"`).
+2. Render primary viewports (and both Light + Dark for the primary hero screen if dark mode is scoped).
+3. Inspect every `@2x` PNG against the 10-Point Check, refine until clean, present to the user, and **HARD STOP** for Gate 2 Sign-Off.
 
-1. Run `figcraft-cli info docs/design/app.figcraft --json` and verify:
-   - Zero missing fonts (resolve missing fonts or use deterministic bundled fonts/`--no-system-fonts`).
-   - All expected pages, variables, components, and canonical `SCR-*` frames are present.
-2. Export deterministic `@2x` PNGs for every screen, target viewport, key state, and open complex control into `docs/design/exports/` using canonical filenames.
-3. Generate **`docs/design/design-manifest.json`** conforming to [figcraft-handoff-schema.md](./references/figcraft-handoff-schema.md), capturing exact tokens (light/dark), typography/spacing metrics, `CMP-*` open-state PNGs, and every `SCR-*` mapping (`figcraft_node_id`, `viewport`, `state`, `components_used`, `layout_notes`, `png_path`).
-4. **Final Review Gate (HARD STOP)**: Keep `steps["app-figcraft-design"].status = "in_progress"`, present the exported screens/manifest summary to the user, and **END YOUR TURN** for final sign-off. Only after explicit user approval, update `.agents/workflow-state.json` setting:
-   - `has_figcraft: true`
-   - `steps["app-figcraft-design"].status = "done"`
+### Step 4 — Incremental Full Coverage, Handoff Bundle & Final Gate (HARD STOP)
 
-## Exit Criteria (Verification Checklist)
-
-Before finishing (when NOT skipped), verify:
-- [ ] `docs/design/app.figcraft` exists with `01-Design-System`, `02-Screens`, and `03-States-And-Overlays` built using Variables, Auto-Layout, and reusable Components.
-- [ ] `figcraft-cli info docs/design/app.figcraft --json` reports zero missing fonts and valid structure.
-- [ ] Open/expanded states of all complex controls (`Select`, `Combobox`, `DatePicker`, `Dialog`, `Drawer`) are explicitly designed and exported as PNGs.
-- [ ] 100% of `SCR-*` surfaces from `docs/FLOWS.md` (matching every section/field/action in Per-Screen Functional Breakdown) are designed with realistic domain copy across target viewports (and dark mode if scoped).
-- [ ] Every exported PNG in `docs/design/exports/` passed the **8-Point Visual Defect Check** (zero text overlap, clipping, low contrast, or alignment errors).
-- [ ] `docs/design/design-manifest.json` accurately maps tokens, `CMP-*`, and `SCR-*` to FigCraft node IDs, layout metrics, and PNG paths.
-- [ ] Any visual-design refinements were back-synced to `docs/DESIGN.md` / `docs/FLOWS.md`.
-- [ ] `.agents/workflow-state.json` is updated (`has_figcraft: true`, `app-figcraft-design: done`).
-
-## Next Step Handoff
-
-Once verified (or skipped), inform the user and recommend proceeding to **`app-curate-skills`** to assemble the project's 3-Tier agentic skills suite (automatically including FigCraft inspection & visual-parity QA when `has_figcraft: true`).
+1. Build remaining `SCR-*` surfaces in batches of **3–4 screens** (saving & inspecting each batch to avoid timeouts), arranged cleanly by `FLW-*` with zero frame overlaps.
+2. Create page **`03-States-And-Overlays`** covering critical non-default states (`--empty`, `--loading`, `--error`, `--filtered-empty`, modals/drawers/open controls in context). Back-sync any UX/token improvements to `DESIGN.md`/`FLOWS.md`.
+3. Run `figcraft-cli info docs/design/app.figcraft --json` (confirm **0 missing fonts** and all canonical `SCR-*`/`CMP-*` frames present).
+4. Export deterministic `@2x` PNGs to `docs/design/exports/` and write **`docs/design/design-manifest.json`** per [figcraft-handoff-schema.md](./references/figcraft-handoff-schema.md) §4.
+5. Present the exported screens & manifest summary via Harness-Optimal UX and **HARD STOP** for final sign-off.
+6. **After explicit approval**: Update `.agents/workflow-state.json` (`has_figcraft: true`, `steps["app-figcraft-design"].status = "done"`) and recommend **`app-curate-skills`**.
