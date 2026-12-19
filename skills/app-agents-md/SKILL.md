@@ -61,28 +61,30 @@ Pull exact verified facts from the repository's completed artifacts:
    - Pull exact CLI commands from `docs/ARCHITECTURE.md` §11.2 & `docs/tasks/M1-*.md` (`dev`, `typecheck`, `lint`, `format:check`, `test:unit`, `test:integration`, `test:e2e`, `build`, plus `db:migrate`/`db:seed` if applicable).
    - If manifest files already exist on disk (`package.json`, `Makefile`, `pyproject.toml`, `pubspec.yaml`, `Cargo.toml`), cross-verify the exact package manager (`pnpm`/`npm`/`bun`/`uv`/`cargo`) and script names so zero broken commands are emitted.
 
-### Step 2 — Draft Root `AGENTS.md` (+ Optional Scoped Monorepo & Harness Pointers)
+### Step 2 — Confirm Optional Harness Pointers & Draft Root `AGENTS.md`
 
-1. Write root `AGENTS.md` cleanly following [agents-md-template.md](./references/agents-md-template.md), keeping it crisp (**target ~100–200 lines**; never exceed ~250 lines).
-2. **Monorepo Scoped `AGENTS.md`** *(ONLY if multi-stack / polyglot monorepo in `docs/ARCHITECTURE.md`)*: generate ultra-lean (~20–35 line) `apps/<app>/AGENTS.md` files containing ONLY that sub-app's stack-specific commands, local directory traps (e.g., Next.js/Expo `app/` thin routes, FastAPI service boundaries), and pointer back to root `AGENTS.md`.
-3. Ask the user if they also use Claude Code or another harness requiring `CLAUDE.md` / `GEMINI.md`—if yes, create a 3-line pointer file strictly delegating to `AGENTS.md` with zero duplicated rules.
+1. Set `steps["app-agents-md"].status = "in_progress"` in `.agents/workflow-state.json`.
+2. Write root `AGENTS.md` cleanly following [agents-md-template.md](./references/agents-md-template.md), keeping it crisp (**target ~100–200 lines**; never exceed ~250 lines).
+3. **Monorepo Scoped `AGENTS.md`** *(ONLY if multi-stack / polyglot monorepo in `docs/ARCHITECTURE.md`)*: generate ultra-lean (~20–35 line) `apps/<app>/AGENTS.md` files containing ONLY that sub-app's stack-specific commands, local directory traps (e.g., Next.js/Expo `app/` thin routes, FastAPI service boundaries), and pointer back to root `AGENTS.md`.
+4. Do NOT silently create extra root pointer files (`CLAUDE.md` / `GEMINI.md`); ask the user in Step 3 whether they want a 3-line pointer file added.
 
-### Step 3 — Link, Drift & Accuracy Audit + State Update
+### Step 3 — Link, Drift & Accuracy Audit, Review Gate (HARD STOP) & State Update
 
 1. Verify **every single file path** referenced in `AGENTS.md` actually exists on disk.
 2. Verify zero placeholder tokens (`<...>`, `TBD`, `TODO`) remain anywhere.
 3. Verify zero contradictions exist across `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `.agents/skills-manifest.json`, `.agents/subagents/ROSTER.md`, and `docs/tasks/INDEX.md`.
-4. Present a concise summary of `AGENTS.md` (and any scoped/pointer files created) for user approval, and update `.agents/workflow-state.json` setting `steps["app-agents-md"].status = "done"`.
+4. Keep `steps["app-agents-md"].status = "in_progress"`, present a concise summary of `AGENTS.md` (and any scoped monorepo files), ask whether to add an optional 3-line `CLAUDE.md` / `GEMINI.md` pointer, and **HARD STOP — END YOUR TURN** for user review.
+5. **On the next turn, only after explicit user approval** (creating any requested 3-line pointer file if asked), update `.agents/workflow-state.json` setting `steps["app-agents-md"].status = "done"` and deliver the Next Step Handoff below.
 
 ## Exit Criteria (Verification Checklist)
 
-Before finishing, verify:
+Before marking `app-agents-md: done`, verify:
 - [ ] Root `AGENTS.md` exists, follows [agents-md-template.md](./references/agents-md-template.md), and stays lean & scannable (~100–200 lines target; skills grouped compactly by domain even at 25+ skills).
 - [ ] Every referenced file path (`docs/*`, `.agents/skills/*`, `.agents/subagents/*`, `docs/tasks/*`) exists on disk with zero dead links or placeholders.
 - [ ] All non-negotiable guardrails are distilled cleanly: architecture/import boundaries, DRY Reuse-Before-Write, proper UI controls (if UI), Mock→Real seam (if persistent), live docs via `context7`, zero shortcut hacks, and security/git hygiene.
 - [ ] Exact CLI commands and package manager match `docs/ARCHITECTURE.md` (and existing repo manifests if present).
 - [ ] If multi-stack monorepo, scoped `apps/*/AGENTS.md` files are ultra-lean with zero root-rule duplication; any optional `CLAUDE.md` is strictly a 3-line pointer.
-- [ ] `.agents/workflow-state.json` is updated with `app-agents-md: done`.
+- [ ] The user explicitly reviewed and approved `AGENTS.md`, and `.agents/workflow-state.json` is updated with `app-agents-md: done` (only after user approval).
 
 ## Next Step Handoff
 

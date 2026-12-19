@@ -34,6 +34,10 @@ Analyze the completed Phase A blueprints and `.agents/skills-manifest.json` to d
 2. Read `docs/ARCHITECTURE.md` (canonical folder structure, dependency boundaries, DB/API/integrations, testing pyramid), `docs/FLOWS.md` (screens & critical E2E flows), `docs/DESIGN.md` (if `has_ui: true`), `docs/design/design-manifest.json` (if `has_figcraft: true`), and `.agents/skills-manifest.json`.
 3. If `.agents/skills-manifest.json` is missing, stop and recommend running `app-curate-skills` first so every subagent can be bound to concrete skills.
 
+> **Interactive Two-Gate Rule (Non-Negotiable — All Harnesses)**
+> - **Gate 1 (Roster Lock)**: NEVER write `.agents/subagents/ROSTER.md` or `<role-name>.md` files in the same turn that you present the proposed roster. Set `steps["app-design-subagents"].status = "in_progress"` and **END YOUR TURN IMMEDIATELY** until the user confirms (unless explicitly opted into Fast-Track).
+> - **Gate 2 (Review Lock)**: NEVER mark `steps["app-design-subagents"].status = "done"` until the user reviews and approves the authored roster and blueprints.
+
 ## Step-by-Step Procedure
 
 Read [subagent-catalog.md](./references/subagent-catalog.md) and [subagent-templates.md](./references/subagent-templates.md) before designing the roster.
@@ -81,30 +85,36 @@ Before presenting the roster, verify mathematically:
    - **Proper Interactive Controls Ban** (for UI writers: zero raw `<select>`/`<input type="date">`/`alert()`)
    - **Structured Return Contract** (files changed, reused modules, verification outputs, open risks)
 
-### Step 3 — User Confirmation Gate
+### Step 3 — User Confirmation Gate Before Authoring (HARD STOP)
 
-Present the proposed Subagent Roster summary table (Role Name, Pillar, Mode [`writer` | `read-only`], Model Tier [`fast` | `balanced` | `deep`], Owned Paths, Bound Skills, Parallel Safe) and the Parallel/Sequential Delegation Diagram. Ask the user to approve, split any role further, or drop unnecessary roles.
+1. Set `steps["app-design-subagents"].status = "in_progress"` in `.agents/workflow-state.json`.
+2. Present the proposed Subagent Roster summary table (Role Name, Pillar, Mode [`writer` | `read-only`], Model Tier [`fast` | `balanced` | `deep`], Owned Paths, Bound Skills, Parallel Safe) and the Parallel/Sequential Delegation Diagram, plus ask whether any harness mirror (e.g., `.claude/agents/`) is needed.
+3. **HARD STOP — DO NOT write `.agents/subagents/ROSTER.md` or any `<role-name>.md` files in this turn.** Use a blocking question tool only if your harness pauses execution; otherwise ask the user to approve, split, or trim roles and **END YOUR TURN IMMEDIATELY** (skip this stop ONLY if the user explicitly opted into Fast-Track).
 
-### Step 4 — Author `.agents/subagents/ROSTER.md` & All `<role-name>.md` Files
+### Step 4 — Author `.agents/subagents/ROSTER.md` & Blueprints, Review Gate (HARD STOP) & State Update
+
+Only after the user confirms the roster in Step 3:
 
 1. Create **`.agents/subagents/ROSTER.md`** using [subagent-templates.md](./references/subagent-templates.md), including:
    - Full Subagent Registry & Ownership Matrix
    - Parallel Wave & Sequential Gate Topology (Mermaid `flowchart`)
    - Cross-Platform Invocation Guide (Antigravity `define_subagent`/`invoke_subagent`/`run_workflow`, Claude Code `.claude/agents/`, Cursor/Codex/OpenCode blueprint loading)
 2. Create an individual **`.agents/subagents/<role-name>.md`** blueprint for **every** approved subagent—concise, sharp, concrete paths from `docs/ARCHITECTURE.md`, concrete skill paths from `.agents/skills-manifest.json`, and zero generic filler.
-3. If the user also uses Claude Code (or another harness reading `.claude/agents/`), offer to generate/sync compatible agent mirrors from `.agents/subagents/`.
-4. Update `.agents/workflow-state.json` setting `steps["app-design-subagents"].status = "done"`.
+3. Generate any approved harness mirrors (e.g., `.claude/agents/`).
+4. Keep `steps["app-design-subagents"].status = "in_progress"`, summarize the created roster & ownership guarantees, and **HARD STOP — END YOUR TURN** for final user review.
+5. **On the next turn, only after explicit user approval**, update `.agents/workflow-state.json` setting `steps["app-design-subagents"].status = "done"` and deliver the Next Step Handoff below.
 
 ## Exit Criteria (Verification Checklist)
 
-Before finishing, verify:
+Before marking `app-design-subagents: done`, verify:
+- [ ] The user explicitly confirmed the proposed roster **before** `.agents/subagents/*` files were authored (unless user explicitly opted into Fast-Track).
 - [ ] `.agents/subagents/ROSTER.md` exists with complete Ownership Matrix, Mermaid delegation topology, and cross-platform invocation guide.
 - [ ] Every active lifecycle pillar (Design if UI, Development split cleanly by architecture seams, Testing/QA, Review/Security/Recovery, conditional Ops) is covered by focused specialist blueprints in `.agents/subagents/<role-name>.md`.
 - [ ] Zero overlapping `owned_paths` exist between any two parallel-safe writer subagents.
 - [ ] All reviewer/auditor roles are `mode: read-only` with structured severity-ranked finding output contracts.
 - [ ] 100% of skills in `.agents/skills-manifest.json` are bound to relevant subagents.
 - [ ] Every writer blueprint embeds **Inspect & Reuse Before Write**, import boundaries, proper UI control rules (for UI writers), and verification handoff requirements.
-- [ ] `.agents/workflow-state.json` is updated with `app-design-subagents: done`.
+- [ ] The user explicitly reviewed and approved the authored roster & blueprints, and `.agents/workflow-state.json` is updated with `app-design-subagents: done` (only after user approval).
 
 ## Next Step Handoff
 

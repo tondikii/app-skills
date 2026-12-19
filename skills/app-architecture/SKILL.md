@@ -37,6 +37,11 @@ Translate `docs/PRD.md` and `docs/SPEC.md` into an authoritative, diagram-backed
 2. If `docs/SPEC.md` is missing, stop and recommend running `app-spec` first.
 3. Inspect the workspace to detect whether this is a **greenfield** or **existing** repository (check `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `pubspec.yaml`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `composer.json`, `src-tauri/`, etc.) and respect existing stack constraints unless a migration is approved.
 
+> **Interactive Two-Gate Rule (Non-Negotiable — All Harnesses)**
+> - **Gate 1 (Architecture Trade-Off Lock)**: NEVER draft `docs/ARCHITECTURE.md` in the same turn that you propose your stack/architecture and ask questions. Set `steps["app-architecture"].status = "in_progress"` and **END YOUR TURN IMMEDIATELY** to wait for the user's answers.
+> - **Gate 2 (Review Lock)**: NEVER mark `steps["app-architecture"].status = "done"` until the user explicitly approves the drafted `docs/ARCHITECTURE.md`.
+> - **Explicit-Only Fast-Track**: Skip architectural grilling ONLY if the user explicitly instructs you to decide everything with defaults without asking.
+
 ## Step-by-Step Procedure
 
 ### Step 1 — Archetype-Driven Architectural Analysis
@@ -90,13 +95,28 @@ Analyze `docs/PRD.md` + `docs/SPEC.md` across all 12 architectural dimensions, a
 12. **Architecture Decision Records (`ADR-*`)**:
     - Document every high-impact trade-off (stack, repo shape, DB engine, UI primitive library, auth/sync choice) with context, decision, rejected alternatives, and consequences.
 
-### Step 2 — Interactive Grilling (Lock Trade-Offs)
+### Step 2 — Balanced Multi-Round Grilling (Lock Stack, Infrastructure & Trade-Offs Before Writing)
 
-- Present your recommended repo shape, tech stack, database engine, UI primitive layer, and folder structure archetype with concise rationale.
-- Ask focused questions **only on unresolved trade-offs** (max 5–6 questions, each with a `(Recommended)` option).
-- If a technical constraint reveals a conflict or missing requirement in `docs/SPEC.md` or `docs/PRD.md`, flag it and back-sync upstream docs once agreed.
+Conduct a structured architectural interview across **1–3 focused rounds** before drafting `docs/ARCHITECTURE.md`:
 
-### Step 3 — Draft `docs/ARCHITECTURE.md`
+1. **Always Confirm Core Unlocked Architectural Decisions**:
+   - Never silently pick the backend framework, database engine, offline-sync approach, UI primitive layer, repo shape (single repo vs. monorepo), authentication mechanism, external vendor adapters, hosting/deployment environment (e.g., managed cloud vs. self-hosted VPS), or hardware integration strategy without user confirmation.
+   - Present a concise **Proposed Baseline** (repo shape, stack, DB/sync, UI primitives) with rationale, then probe every major trade-off not yet locked by `docs/PRD.md` or an existing codebase.
+2. **Question Format (3–5 Questions Per Round)**:
+   - Ask **3–5 focused, high-leverage questions** per round.
+   - For each question, briefly state **why it matters** and offer **2–3 concrete options with trade-offs** (marking one `(Recommended)`). Never collapse unrelated decisions into one *"Use all defaults?"* prompt.
+3. **Cross-Harness HARD STOP (Mandatory)**:
+   - Set `steps["app-architecture"].status = "in_progress"` in `.agents/workflow-state.json`.
+   - **DO NOT write `docs/ARCHITECTURE.md` and DO NOT proceed to Step 3 in this turn.**
+   - Use a native blocking question tool only if your harness pauses execution; otherwise output numbered markdown questions and **END YOUR TURN IMMEDIATELY**.
+4. **Follow-Up Rounds When Answers Introduce New Constraints**:
+   - After the user answers Round 1, inspect second-order implications (e.g., if the user chooses *"self-hosted Linux VPS"*, follow up on reverse proxy/TLS, off-site backups, container topology, or resource constraints if unclear; if they pick a different backend or offline sync engine, confirm resulting contract/tooling impacts).
+   - If high-impact architectural decisions remain open, ask a concise Round 2 (3–5 questions) and **HARD STOP** again.
+   - If a technical constraint reveals a conflict or missing requirement in `docs/SPEC.md` or `docs/PRD.md`, flag it and back-sync upstream docs once agreed.
+5. **Fast-Track Mode (Explicit Opt-In Only)**:
+   - Activate **only** if the user explicitly asks to skip questions and generate `docs/ARCHITECTURE.md` using your recommendations.
+
+### Step 3 — Draft `docs/ARCHITECTURE.md` (Only After Trade-Offs Are Locked)
 
 1. Read [architecture-template.md](./references/architecture-template.md) and [folder-patterns.md](./references/folder-patterns.md).
 2. Write `docs/ARCHITECTURE.md` completely:
@@ -104,15 +124,20 @@ Analyze `docs/PRD.md` + `docs/SPEC.md` across all 12 architectural dimensions, a
    - Emit **ONLY the exact stack-adapted folder structure** tailored to this project's chosen tech stack and repo shape—never paste unused trees from other stacks.
    - Mark genuinely inapplicable sections concisely as `N/A — <reason from PRD archetype>` instead of adding dead boilerplate.
    - Record all major decisions as `ADR-001`, `ADR-002`, ...
+3. Keep `steps["app-architecture"].status = "in_progress"` in `.agents/workflow-state.json` (**do NOT mark `"done"` yet**).
 
-### Step 4 — Review Gate & State Update
+### Step 4 — Draft Review Gate (HARD STOP) & Approval State Update
 
-1. Summarize the locked stack, Mermaid diagrams included, database entities/indexes, stack-adapted folder structure, cross-cutting conventions, and Wave 0 verification commands for user approval.
-2. Update `.agents/workflow-state.json` setting `steps["app-architecture"].status = "done"`.
+1. Summarize the locked stack, deployment topology, Mermaid diagrams included, database entities/indexes, stack-adapted folder structure, cross-cutting conventions, and Wave 0 verification commands.
+2. **HARD STOP — END YOUR TURN**: Ask the user to approve `docs/ARCHITECTURE.md` or request edits. **Do NOT mark `app-architecture` as `"done"` in this turn.**
+3. **On the next turn, only after explicit user approval** (or after applying requested edits and receiving approval):
+   - Update `.agents/workflow-state.json` setting `steps["app-architecture"].status = "done"`.
+   - Deliver the Next Step Handoff below.
 
 ## Exit Criteria (Verification Checklist)
 
-Before finishing, verify:
+Before marking `app-architecture: done`, verify:
+- [ ] Core architectural trade-offs (stack, repo shape, DB/sync, UI primitives, hosting/deployment, integrations) were explicitly confirmed by the user **before** drafting (unless user explicitly opted into Fast-Track).
 - [ ] `docs/ARCHITECTURE.md` exists and follows [architecture-template.md](./references/architecture-template.md).
 - [ ] Mermaid System Topology (`flowchart`) and Runtime/Data Lifecycle (`flowchart`) diagrams are present and syntactically valid (labels with special chars quoted).
 - [ ] Database section includes a complete Mermaid `erDiagram`, physical table/collection specs (types, PK/FK, constraints, indexes, delete rules), query/transaction/WAL rules, migration & deterministic seed strategy, and swappable Mock → Real repository contract (or `N/A` if truly stateless).
@@ -122,7 +147,7 @@ Before finishing, verify:
 - [ ] If `has_ui: true`, an accessible UI primitive & complex-control stack is locked with explicit banned raw-control anti-patterns.
 - [ ] DRY policy, cross-cutting conventions (IDs, timestamps, money, pagination), env/local-dev/deployment runtime constraints, observability, testing pyramid, and exact Wave 0 verification commands are specified.
 - [ ] No screen-by-screen user journeys (`docs/FLOWS.md`) or visual styling tokens (`docs/DESIGN.md`) leaked in.
-- [ ] Major decisions are recorded as `ADR-*` and `.agents/workflow-state.json` is updated with `app-architecture: done`.
+- [ ] Major decisions are recorded as `ADR-*`, the user explicitly reviewed and approved `docs/ARCHITECTURE.md`, and `.agents/workflow-state.json` is updated with `app-architecture: done` (only after user approval).
 
 ## Next Step Handoff
 

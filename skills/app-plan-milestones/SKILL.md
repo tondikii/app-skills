@@ -33,6 +33,10 @@ Synthesize all Phase A blueprints, `.agents/skills-manifest.json`, and `.agents/
 2. Read `docs/PRD.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/FLOWS.md`, `docs/DESIGN.md`, `docs/design/design-manifest.json` (if `has_figcraft: true`), `.agents/skills-manifest.json`, and `.agents/subagents/ROSTER.md`.
 3. If `.agents/subagents/ROSTER.md` is missing, stop and recommend running `app-design-subagents` first so every task can be assigned to a real subagent with non-overlapping paths.
 
+> **Interactive Two-Gate Rule (Non-Negotiable — All Harnesses)**
+> - **Gate 1 (Roadmap Lock)**: NEVER write `docs/tasks/INDEX.md` or `docs/tasks/M*.md` files in the same turn that you propose the Milestone Roadmap. Set `steps["app-plan-milestones"].status = "in_progress"` and **END YOUR TURN IMMEDIATELY** until the user confirms (unless explicitly opted into Fast-Track).
+> - **Gate 2 (Review Lock)**: NEVER mark `steps["app-plan-milestones"].status = "done"` until the user reviews and approves the generated milestone plans.
+
 ## Step-by-Step Procedure
 
 Read [milestone-templates.md](./references/milestone-templates.md) before drafting.
@@ -81,21 +85,28 @@ Inside every `docs/tasks/M<n>-<slug>.md`, engineer the plan for **zero unexpecte
 4. **Final Verification Wave & Automated Milestone Exit Gate**:
    - Unit/integration tests (`unit-integration-tester`) + E2E QA (`e2e-qa-engineer` running `playwright-cli` / mobile runner against target `FLW-*`, **explicitly clicking open Select/Combobox/DatePicker/Dialog controls**) → Parallel read-only Milestone Gate (`code-reviewer` DRY/standards/anti-raw-control audit + `security-reviewer` + `visual-qa-auditor` if UI/FigCraft + `a11y-performance-auditor` if scoped).
 
-### Step 3 — User Confirmation Gate on Milestone Roadmap
+### Step 3 — User Confirmation Gate on Milestone Roadmap (HARD STOP)
 
-Present a concise table of the proposed Milestones (`M1`..`Mn`, User-Testable Outcome, Pre-Flight dependencies, task count, and wave structure) to the user for quick approval or adjustment before generating all files.
+1. Set `steps["app-plan-milestones"].status = "in_progress"` in `.agents/workflow-state.json`.
+2. Present a concise table of the proposed Milestones (`M1`..`Mn`, User-Testable Outcome, Pre-Flight dependencies, task count, and wave structure) and highlight any scope-sequencing trade-offs (e.g., which features land in `M1` vs. `M2`/`M3`).
+3. **HARD STOP — DO NOT create `docs/tasks/INDEX.md` or any `docs/tasks/M*.md` files in this turn.** Use a blocking question tool only if your harness pauses execution; otherwise ask for approval or adjustments and **END YOUR TURN IMMEDIATELY** (skip this stop ONLY if the user explicitly opted into Fast-Track).
 
-### Step 4 — Generate `docs/tasks/INDEX.md` & `docs/tasks/M<n>-<slug>.md` + State Update
+### Step 4 — Generate `docs/tasks/INDEX.md` & `docs/tasks/M<n>-<slug>.md`, Review Gate (HARD STOP) & State Update
+
+Only after the user confirms the roadmap in Step 3:
 
 1. Create `docs/tasks/INDEX.md` (including the **100% Phase A Traceability Audit** and **Post-Milestone User Feedback Protocol**) and each `docs/tasks/M<n>-<slug>.md` following [milestone-templates.md](./references/milestone-templates.md).
 2. Confirm **zero uncovered IDs** across `FR-*`, `BR-*`, `NFR-*`, `SCR-*`, `FLW-*`, and `CMP-*`.
-3. Update `.agents/workflow-state.json`:
+3. Keep `steps["app-plan-milestones"].status = "in_progress"`, present a concise summary of the generated milestones, traceability audit, and `M1` Pre-Flight requirements, and **HARD STOP — END YOUR TURN** for final user review.
+4. **On the next turn, only after explicit user approval**, update `.agents/workflow-state.json`:
    - `steps["app-plan-milestones"].status = "done"`
    - `active_milestone = "M1"`
+   and deliver the Next Step Handoff below.
 
 ## Exit Criteria (Verification Checklist)
 
-Before finishing, verify:
+Before marking `app-plan-milestones: done`, verify:
+- [ ] The user explicitly confirmed the Milestone Roadmap **before** `docs/tasks/*` files were generated (unless user explicitly opted into Fast-Track).
 - [ ] `docs/tasks/INDEX.md` and one `docs/tasks/M<n>-<slug>.md` per milestone exist and follow [milestone-templates.md](./references/milestone-templates.md).
 - [ ] Every milestone is right-sized (~6–16 tasks), delivers a tangible user-testable outcome, includes a **Pre-Flight Requirements** block, a **Manual User Test Script**, and an **Automated Milestone Exit Gate** (zero shadow milestones).
 - [ ] Milestone 1 enforces Wave 0 (canonical folder tree + strict mechanical tooling + schemas/lib) and Wave 1 (split shared accessible `components/ui/*` & complex controls + Mock repositories wired via repository interfaces) BEFORE feature screen waves.
@@ -103,7 +114,7 @@ Before finishing, verify:
 - [ ] `M2+` milestones include clean Mock→Real swap (where applicable) and regression verification for prior milestones in their Exit Gates.
 - [ ] Zero parallel waves contain overlapping `Files`, and complex UI primitives are split cleanly so no single task overflows context.
 - [ ] 100% of `FR-*`, `BR-*`, `NFR-*`, `SCR-*`, `FLW-*`, and `CMP-*` IDs from Phase A are traced across milestones with 0 uncovered items.
-- [ ] `.agents/workflow-state.json` is updated (`app-plan-milestones: done`, `active_milestone: "M1"`).
+- [ ] The user explicitly reviewed and approved the milestone plans, and `.agents/workflow-state.json` is updated (`app-plan-milestones: done`, `active_milestone: "M1"`) only after user approval.
 
 ## Next Step Handoff
 

@@ -36,6 +36,10 @@ Build the **most comprehensive, strictly relevant, conflict-free skill suite** p
 3. If `docs/ARCHITECTURE.md` is missing, stop and recommend completing Phase A first.
 4. Inspect already-installed skills in `.agents/skills/` and global skill directories to avoid duplicate installations.
 
+> **Interactive Two-Gate Rule (Non-Negotiable — All Harnesses)**
+> - **Gate 1 (Proposal Lock)**: NEVER install external skills or write `.agents/skills/*` files in the same turn that you present the proposed suite. Set `steps["app-curate-skills"].status = "in_progress"` and **END YOUR TURN IMMEDIATELY** until the user approves (unless explicitly opted into Fast-Track).
+> - **Gate 2 (Review Lock)**: NEVER mark `steps["app-curate-skills"].status = "done"` until the user reviews and approves the installed suite and manifest.
+
 ## Step-by-Step Procedure
 
 Read [core-skills-catalog.md](./references/core-skills-catalog.md) and [skills-manifest-and-authoring.md](./references/skills-manifest-and-authoring.md) before curating.
@@ -78,9 +82,12 @@ For every skill opportunity identified in Step 1, acquire the strongest skill us
      - **`project-domain-rules`** *(if complex `BR-*` / state machines / proprietary SDKs)*.
      - **Tailored Engineering Discipline Skills** (e.g., `code-review-and-dry-audit`, `build-error-recovery`, `systematic-debugging`, `verification-before-completion`, `security-and-secrets-hygiene`) whenever not already covered cleanly by an installed external skill.
 
-### Step 3 — User Confirmation Gate Before Installing
+### Step 3 — User Confirmation Gate Before Installing (HARD STOP)
 
-Present the complete proposed skill suite grouped by the 12 categories (showing Skill Name, Tier [`core-default` | `ecosystem` | `ctx7-generated` | `custom`], Source, and Exact Project Layer Covered). Ask the user to approve, add any preferred skills, or remove any unwanted ones—then execute all installations and custom skill creations completely.
+1. Set `steps["app-curate-skills"].status = "in_progress"` in `.agents/workflow-state.json`.
+2. Present the complete proposed skill suite grouped by the 12 categories (showing Skill Name, Tier [`core-default` | `ecosystem` | `ctx7-generated` | `custom`], Source, and Exact Project Layer Covered), plus ask whether the user wants any harness mirror/symlink paths (e.g., `.claude/skills/`, `.cursor/skills/`).
+3. **HARD STOP — DO NOT install external skills, generate Context7 skills, or write custom `.agents/skills/*` files in this turn.** Use a blocking question tool only if your harness pauses execution; otherwise present the proposal and **END YOUR TURN IMMEDIATELY** to wait for user approval or adjustments (skip this stop ONLY if the user explicitly opted into Fast-Track).
+4. Once approved in the next turn, execute all installations and custom skill creations completely, then proceed to Step 4 and Step 5.
 
 ### Step 4 — Security, Freshness & Cross-Skill Conflict Audit
 
@@ -89,22 +96,24 @@ For **every** installed or generated skill in `.agents/skills/`, run the audit r
 2. **Stack Version & Override Alignment**: Patch or document overrides for any external skill instruction conflicting with `docs/ARCHITECTURE.md` or `docs/DESIGN.md` (e.g., wrong router, wrong package manager, or unstyled native HTML controls).
 3. **Trigger Hygiene (Scaling Safely to 15–30+ Skills)**: Ensure every skill has a unique lowercase hyphenated `name`, a sharp non-overlapping `description` naming exact triggers/files/libraries, and progressive disclosure (`references/` for long docs) so subagents only load the exact skills relevant to their task.
 
-### Step 5 — Publish `.agents/skills-manifest.json`, Sync & Update State
+### Step 5 — Publish `.agents/skills-manifest.json`, Review Gate (HARD STOP) & State Update
 
 1. Generate **`.agents/skills-manifest.json`** conforming to [skills-manifest-and-authoring.md](./references/skills-manifest-and-authoring.md), tagging every skill with `tier`, `category` (1–12), `domains`, `priority` (`must-load` | `on-demand`), and `audit_status`.
-2. Keep `.agents/skills/` as canonical SSOT; if the user's environment also uses `.claude/skills/` or `.cursor/skills/`, offer clean mirroring/symlinks so every harness discovers the full suite.
-3. Update `.agents/workflow-state.json` setting `steps["app-curate-skills"].status = "done"`.
+2. Keep `.agents/skills/` as canonical SSOT and apply any approved mirroring/symlinks (e.g., `.claude/skills/`, `.cursor/skills/`).
+3. Keep `steps["app-curate-skills"].status = "in_progress"`, present the finalized skill count, security/conflict audit summary, and 12-category coverage table, then **HARD STOP — END YOUR TURN** for user review.
+4. **On the next turn, only after explicit user approval**, update `.agents/workflow-state.json` setting `steps["app-curate-skills"].status = "done"` and deliver the Next Step Handoff below.
 
 ## Exit Criteria (Verification Checklist)
 
-Before finishing, verify:
+Before marking `app-curate-skills: done`, verify:
+- [ ] The user explicitly confirmed the proposed skill suite **before** installations/creations ran (unless user explicitly opted into Fast-Track).
 - [ ] All 12 coverage categories were systematically audited against Phase A docs; zero applicable categories were left uncovered.
 - [ ] Every applicable Tier 1 Core Default (`context7`, `playwright-cli` for web, mobile E2E for mobile, debugging, verification, TDD, security, code-review/DRY audit, build-error recovery, UI/a11y, FigCraft parity if `has_figcraft: true`, DB safety if persistent) is installed or authored.
 - [ ] Every major framework, library, ORM, UI primitive, and external integration in `docs/ARCHITECTURE.md` has a vetted external skill, Context7-generated skill, or focused custom skill (and zero irrelevant skills were added).
 - [ ] Every external skill passed the security, version-alignment, and conflict audit.
 - [ ] Every skill in `.agents/skills/` has a clean, non-overlapping trigger `description` supporting progressive disclosure at scale.
 - [ ] `.agents/skills-manifest.json` lists every active skill with accurate `domains` and `priority` metadata ready for `app-design-subagents`.
-- [ ] `.agents/workflow-state.json` is updated with `app-curate-skills: done`.
+- [ ] The user explicitly reviewed and approved the installed suite & manifest, and `.agents/workflow-state.json` is updated with `app-curate-skills: done` (only after user approval).
 
 ## Next Step Handoff
 

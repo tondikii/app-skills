@@ -21,7 +21,12 @@ Transform `docs/PRD.md` into an unambiguous, testable `docs/SPEC.md` that elimin
 
 1. Read `docs/PRD.md` completely (especially Section 3 Application Archetype, Section 5 V1 Core Capabilities, Section 6 Non-Goals, and Section 7 Constraints).
 2. If `docs/PRD.md` is missing, stop and recommend running `app-prd` first (unless the user explicitly asks to skip it).
-3. Check `.agents/workflow-state.json` and whether `docs/SPEC.md` already exists. If it exists, confirm whether to refine or replace it.
+3. Check `.agents/workflow-state.json` and whether `docs/SPEC.md` already exists. If it exists, **STOP and confirm** whether to refine or replace it before editing.
+
+> **Interactive Two-Gate Rule (Non-Negotiable — All Harnesses)**
+> - **Gate 1 (Discovery Lock)**: NEVER write `docs/SPEC.md` in the same turn that you ask specification questions. Keep `steps["app-spec"].status = "in_progress"` and **END YOUR TURN IMMEDIATELY** to wait for the user's answers.
+> - **Gate 2 (Review Lock)**: NEVER mark `steps["app-spec"].status = "done"` until the user explicitly approves the drafted `docs/SPEC.md`.
+> - **Explicit-Only Fast-Track**: Skip grilling ONLY if the user explicitly asks to proceed with defaults without questions.
 
 ## Step-by-Step Procedure
 
@@ -36,13 +41,26 @@ For every V1 Core Capability in `docs/PRD.md`, systematically uncover what is un
 5. **Non-Functional Targets (`NFR-*`)**: Responsiveness/latency targets, accessibility baseline (e.g., keyboard nav, WCAG AA for UI apps), security/privacy expectations (local encryption, auth session rules, data export/deletion), and platform/browser/OS support.
 6. **Integration Boundaries**: Any external APIs, webhooks, imports/exports (CSV, JSON, PDF), notifications, or device hardware (camera, files, clipboard) implied by the PRD.
 
-### Step 2 — Interactive Grilling (Lock Ambiguous Decisions)
+### Step 2 — Balanced Multi-Round Grilling (Lock Edge Cases & Domain Rules Before Writing)
 
-- Ask targeted, concrete questions **only where real ambiguity or trade-offs exist** (max 5–7 grouped questions per round), proposing a recommended default for each so the user can respond fast.
-- Explicitly call out any hidden scope creep: if a requested detail contradicts `docs/PRD.md` Non-Goals or changes the App Archetype (e.g., adding multi-user sync to a local-only app), ask the user to confirm and **back-sync `docs/PRD.md`** + `.agents/workflow-state.json` before locking `docs/SPEC.md`.
-- **Fast-Track Mode**: If the user wants reasonable defaults locked automatically, list the key specification assumptions explicitly for a quick approval pass.
+Conduct a focused specification interview across **1–3 rounds** until all high-impact domain rules, edge cases, and failure behaviors are unambiguously locked:
 
-### Step 3 — Draft `docs/SPEC.md`
+1. **Probe Hidden Complexity & Trade-Offs**:
+   - Surface real behavioral forks that `docs/PRD.md` leaves open: exact calculation/rounding rules, entity lifecycle transitions, cancellation/void/undo semantics, partial/split operations, downgrade/limit enforcement, permission boundaries, offline conflict/expiration windows, and failure/recovery rules.
+   - Explicitly call out any hidden scope creep: if a requested detail contradicts `docs/PRD.md` Non-Goals or changes the App Archetype, ask the user to confirm and **back-sync `docs/PRD.md`** + `.agents/workflow-state.json` before locking `docs/SPEC.md`.
+2. **Question Format (3–5 Questions Per Round)**:
+   - Ask **3–5 sharp, concrete questions** per round.
+   - For each question, explain **why it matters** and present **2–3 concrete options with trade-offs** (marking one `(Recommended)`). Never bundle unrelated decisions into a single *"Use these defaults?"* confirmation.
+3. **Cross-Harness HARD STOP (Mandatory)**:
+   - Set `steps["app-spec"].status = "in_progress"` in `.agents/workflow-state.json`.
+   - **DO NOT create or edit `docs/SPEC.md` and DO NOT proceed to Step 3 in this turn.**
+   - Use a native blocking question tool only if your harness pauses execution; otherwise output numbered markdown questions and **END YOUR TURN IMMEDIATELY**.
+4. **Iterate Until Locked**:
+   - After the user answers Round 1, check whether their choices create new edge cases or leave critical `BR-*`/`NFR-*` trade-offs open. If so, run a focused follow-up round (3–5 questions) and **HARD STOP** again before moving to Step 3.
+5. **Fast-Track Mode (Explicit Opt-In Only)**:
+   - Activate **only** if the user explicitly asks to lock defaults automatically without questions. List all assumed defaults prominently in Gate 2 review.
+
+### Step 3 — Draft `docs/SPEC.md` (Only After Discovery Is Locked)
 
 1. Read the template at [spec-template.md](./references/spec-template.md).
 2. Assign stable, sequential canonical IDs:
@@ -52,22 +70,28 @@ For every V1 Core Capability in `docs/PRD.md`, systematically uncover what is un
 3. Every `FR-*` MUST include **verifiable Acceptance Criteria** (Given / When / Then or crisp pass/fail assertions) that QA subagents and automated tests can later verify directly.
 4. Every `FR-*` MUST trace back to a V1 Core Capability in `docs/PRD.md`—do not silently invent unapproved features.
 5. Adapt sections to the App Archetype (e.g., omit multi-tenant RBAC if single-user local; emphasize offline persistence & conflict rules if local-first).
+6. Keep `steps["app-spec"].status = "in_progress"` in `.agents/workflow-state.json` (**do NOT mark `"done"` yet**).
 
-### Step 4 — Review Gate & State Update
+### Step 4 — Draft Review Gate (HARD STOP) & Approval State Update
 
-1. Summarize the requirement counts (`FR`, `BR`, `NFR`), key locked edge cases, and any back-synced PRD changes. Ask the user to approve or request edits.
-2. Update `.agents/workflow-state.json` setting `steps["app-spec"].status = "done"`.
+1. Summarize the requirement counts (`FR`, `BR`, `NFR`), key locked business rules/edge cases, deferred decisions, and any back-synced PRD changes.
+2. **HARD STOP — END YOUR TURN**: Ask the user to approve `docs/SPEC.md` or request edits. **Do NOT mark `app-spec` as `"done"` in this turn.**
+3. **On the next turn, only after explicit user approval** (or after applying requested edits and receiving approval):
+   - Update `.agents/workflow-state.json` setting `steps["app-spec"].status = "done"`.
+   - Deliver the Next Step Handoff below.
 
 ## Exit Criteria (Verification Checklist)
 
-Before finishing, verify:
+Before marking `app-spec: done`, verify:
+- [ ] Discovery grilling was completed with actual user answers received **before** drafting (unless user explicitly opted into Fast-Track).
 - [ ] `docs/SPEC.md` exists and follows [spec-template.md](./references/spec-template.md).
 - [ ] Every V1 Core Capability from `docs/PRD.md` is covered by one or more `FR-*` items.
 - [ ] Every `FR-*` has concrete, testable acceptance criteria (no vague wording like "works well" or "is fast").
 - [ ] Business rules (`BR-*`), non-functional targets (`NFR-*`), and edge cases/failure modes are explicitly documented.
 - [ ] No premature tech-stack, database DDL, or CSS/component implementation details leaked in.
 - [ ] Any scope/archetype changes discovered during grilling were back-synced to `docs/PRD.md`.
-- [ ] `.agents/workflow-state.json` is updated with `app-spec: done`.
+- [ ] The user explicitly reviewed and approved `docs/SPEC.md`.
+- [ ] `.agents/workflow-state.json` is updated with `app-spec: done` (only after user approval).
 
 ## Next Step Handoff
 

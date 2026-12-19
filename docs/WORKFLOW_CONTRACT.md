@@ -9,7 +9,7 @@
 
 1. **Adaptive to Any Application Archetype**: Supports fullstack web apps, frontend/client-only web apps, mobile apps with local-only databases, mobile + backend apps, desktop apps, and headless/CLI apps. No skill assumes a backend or UI exists unless declared in `docs/PRD.md`.
 2. **Single Source of Truth (Anti-Duplication & Anti-Drift)**: Each document owns a strict slice of decisions. Downstream documents **reference** upstream canonical IDs instead of restating upstream prose.
-3. **Interactive Discovery Before Generation**: Every planning skill interviews/grills the user on unresolved trade-offs and edge cases *before* writing its artifact, while supporting an explicit fast-track mode when the user already provides complete context.
+3. **Interactive Discovery & Two-Gate Discipline**: Every Phase A planning skill conducts balanced multi-round discovery (3–5 trade-off questions per round, challenging assumptions and blind spots) and **hard-stops to wait for user answers** *before* writing its artifact. Phase B setup skills hard-stop at their confirmation gates *before* installing/generating artifacts. Every planning/setup skill keeps `.agents/workflow-state.json` at `in_progress` until the user explicitly approves the drafted artifact (Strict 2-Gate), while Fast-Track Mode is allowed *only* on explicit user opt-in. Only Phase C (`app-execute-milestone`) runs continuously wave-by-wave without stopping until its milestone exit gate.
 4. **Progressive Disclosure**: Every `SKILL.md` stays focused and scannable; reusable templates, checklists, and catalogs live in `references/` and are loaded on demand.
 5. **Structural Quality Over Wishful Thinking**: Proper UI controls, DRY reusability, strict folder/coding standards, and user-testable milestones are enforced mechanically across architecture, design, task waves, subagent prompts, and automated verification gates.
 6. **Cross-Platform Portability**: Follows the open Agent Skills specification (`skills/<name>/SKILL.md`), works across Antigravity, Claude Code, Cursor, Codex, OpenCode, and `npx skills`, and stores target-project artifacts in standard git-tracked paths (`docs/`, `.agents/`, `AGENTS.md`).
@@ -165,10 +165,33 @@ Every relevant skill MUST enforce these four structural pillars:
 
 ---
 
-## 7. Skill Authoring Standard (For This Repository)
+## 7. Cross-Harness Interactive Two-Gate Protocol (Phase A & Phase B)
+
+Because coding harnesses differ in whether interactive prompt tools pause execution (e.g., Codex default agent mode vs. Plan mode vs. Claude Code vs. Antigravity), every Phase A and Phase B skill MUST enforce this protocol mechanically:
+
+1. **Gate 1 — Hard Stop Before Drafting / Generating**:
+   - **Never** ask discovery or confirmation questions and write/install the target artifact in the same turn.
+   - Set `steps["<skill>"].status = "in_progress"` (when state file exists), present your questions or proposal, and **END YOUR TURN IMMEDIATELY** without calling artifact-writing tools.
+   - Use a native blocking question tool if the harness supports one; if unavailable or non-blocking, print crisp numbered markdown questions and end the turn.
+   - **Explicit-Only Fast-Track**: Fast-Track Mode is strictly forbidden unless the user explicitly asks to skip questions (e.g., *"skip questions and write it with your defaults"*). A long or detailed initial brief is **not** Fast-Track—detailed briefs still require stress-testing for scope bloat, hidden assumptions, and trade-offs.
+2. **Balanced Multi-Round Deep Grilling (Phase A)**:
+   - Ask **3–5 focused, high-leverage questions per round** across **1–3 rounds** until all high-impact ambiguities are locked.
+   - Actively **challenge and stress-test** assumptions (MVP bloat, persona/role redundancy, domain edge cases, stack/sync/deployment trade-offs) instead of rubber-stamping the brief.
+   - Never collapse multiple distinct decisions into a single *"Use these defaults?"* confirmation. Each question MUST state **why it matters** and offer **2–3 concrete options with trade-offs** (marking one `(Recommended)`).
+   - After each user reply, check whether their answers raise new architectural/domain implications; if high-impact ambiguity remains, run a targeted follow-up round and hard-stop again before drafting.
+3. **Gate 2 — Draft Review Before Marking `done`**:
+   - Draft the artifact only after Gate 1 is resolved, keeping `steps["<skill>"].status = "in_progress"`.
+   - Present a concise summary of locked decisions and **END YOUR TURN** for user review.
+   - Mark `steps["<skill>"].status = "done"` **only after** the user explicitly approves the draft (or approves after requested edits). Never mark a step `done` while defaults or questions are still pending user approval.
+
+*(Phase C — `app-execute-milestone` — is intentionally exempt from mid-wave stops once Pre-Flight passes; it executes continuously until the verified Milestone Exit Gate.)*
+
+---
+
+## 8. Skill Authoring Standard (For This Repository)
 
 Every skill in `skills/<skill-name>/` MUST satisfy:
 - **Valid YAML Frontmatter**: lowercase hyphenated `name` and third-person trigger-focused `description` starting with clear activation cues (without dumping the entire procedure into the description).
-- **Clear Structure**: Purpose → Prerequisites & Inputs → Step-by-Step Procedure (including Interactive Discovery / Grilling) → Output Contract → Verification / Exit Gate → Next Step Handoff.
+- **Clear Structure**: Purpose → Prerequisites & Inputs → Step-by-Step Procedure (including Interactive Discovery / Grilling with explicit Hard Stop Turn-Boundary Gates for Phase A/B) → Output Contract → Verification / Exit Gate → Next Step Handoff.
 - **Progressive Disclosure**: Keep `SKILL.md` crisp and actionable; place document templates, rubrics, and reference catalogs inside `references/`.
 - **Back-Sync Discipline**: Whenever a downstream skill uncovers a genuine upstream gap or decision change, it explicitly updates the upstream SSOT document before finalizing its own artifact.

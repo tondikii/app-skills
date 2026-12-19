@@ -28,7 +28,7 @@ Use **FigCraft** (`https://github.com/storytold/figcraft` / `https://getartcraft
 
 1. Check `.agents/workflow-state.json`. If `has_ui: false`, automatically mark `app-figcraft-design: skipped`, `has_figcraft: false`, and hand off to `app-curate-skills`.
 2. Read `docs/PRD.md` (target platforms), `docs/DESIGN.md` (semantic tokens, typography, icons, layout archetypes, `CMP-*` Component Reuse Matrix, Complex Controls Contract), and `docs/FLOWS.md` (all `SCR-*`, Per-Screen Functional Breakdown, Required States). If `DESIGN.md` or `FLOWS.md` is missing, stop and complete them first.
-3. Ask the user to confirm:
+3. **HARD STOP — Confirm Mode Before Creating Any Canvas**: Ask the user to confirm and **END YOUR TURN IMMEDIATELY** (do not create `docs/design/app.figcraft` until they reply, unless they already explicitly specified the mode in their invocation):
    - **Run FigCraft Design** — choosing **Live Canvas Mode** (enable *Preferences › AI agents… › Let AI agents use this window* in FigCraft desktop, or launch `figcraft --control <port>` + `figcraft-cli mcp --attach <port>`), OR **Headless Mode** (`figcraft-cli mcp` / `--headless`), OR
    - **Skip FigCraft** and proceed directly to `app-curate-skills`.
 4. **Discover Live FigCraft Capabilities & Security Roots Before Authoring**:
@@ -49,15 +49,15 @@ Never jump straight into screens. Lock reusable foundations first:
 2. Define **Variables & Styles** matching `docs/DESIGN.md` Section 2 1:1 (semantic Light/Dark color variable modes, typography styles, spacing & radius tokens).
 3. Build reusable **Components & Variants** for every `CMP-*` in `docs/DESIGN.md` using **Auto-Layout** (`layout`, `gap`, `padding`, `fixed`/`hug`/`fill` sizing)—never sloppy absolute positioning.
 4. **Mandatory Open-State Showcase**: Explicitly design expanded/open visual states of every fragile complex control from `docs/DESIGN.md` (`CMP-02-Select--open`, `CMP-02-Combobox--searching`, `CMP-03-DatePicker--open-calendar`, `CMP-04-Dialog--open`, `CMP-05-Drawer--open`) showing elevated surfaces, crisp `1px` borders, active/selected highlights, and spacing.
-5. **Visual Self-Inspection & Gate 1**:
-   - Export/render `01-Design-System` and open-control frames at `@2x` PNG, inspect the rendered PNGs visually using the **8-Point Visual Defect Check** in [figcraft-handoff-schema.md](./references/figcraft-handoff-schema.md), fix any clipping/contrast/alignment flaws, then present to the user for **Gate 1 Sign-Off**.
+5. **Visual Self-Inspection & Gate 1 (HARD STOP)**:
+   - Export/render `01-Design-System` and open-control frames at `@2x` PNG, inspect the rendered PNGs visually using the **8-Point Visual Defect Check** in [figcraft-handoff-schema.md](./references/figcraft-handoff-schema.md), fix any clipping/contrast/alignment flaws, then present to the user and **END YOUR TURN** for **Gate 1 Sign-Off** before starting Step 2.
 
 ### Step 2 — Design Hero Reference Screens (Canvas Gate 2)
 
 1. Create page **`02-Screens`** and design the 2–3 highest-value hero screens from `docs/FLOWS.md` (e.g., `SCR-01-Dashboard`, `SCR-02-CreateItem`) by **instantiating** approved components from `01-Design-System`.
 2. Populate frames with **realistic domain data** matching `docs/SPEC.md` entities (including realistic long titles, formatted dates/currencies, and badges—never `"Lorem ipsum"`).
 3. Render primary target viewports (and if Light + Dark themes are scoped in `docs/DESIGN.md`, render at least the primary hero screen in **both Light and Dark modes** to verify dark surface elevation & border contrast).
-4. Visually inspect every rendered PNG against the **8-Point Visual Defect Check**, refine until clean, and get **Gate 2 Sign-Off** from the user before scaling to remaining screens.
+4. Visually inspect every rendered PNG against the **8-Point Visual Defect Check**, refine until clean, then present to the user and **END YOUR TURN** for **Gate 2 Sign-Off** before scaling to remaining screens.
 
 ### Step 3 — Incremental Full Screen & State Coverage + Back-Sync
 
@@ -73,7 +73,7 @@ Never jump straight into screens. Lock reusable foundations first:
    - All expected pages, variables, components, and canonical `SCR-*` frames are present.
 2. Export deterministic `@2x` PNGs for every screen, target viewport, key state, and open complex control into `docs/design/exports/` using canonical filenames.
 3. Generate **`docs/design/design-manifest.json`** conforming to [figcraft-handoff-schema.md](./references/figcraft-handoff-schema.md), capturing exact tokens (light/dark), typography/spacing metrics, `CMP-*` open-state PNGs, and every `SCR-*` mapping (`figcraft_node_id`, `viewport`, `state`, `components_used`, `layout_notes`, `png_path`).
-4. Update `.agents/workflow-state.json`:
+4. **Final Review Gate (HARD STOP)**: Keep `steps["app-figcraft-design"].status = "in_progress"`, present the exported screens/manifest summary to the user, and **END YOUR TURN** for final sign-off. Only after explicit user approval, update `.agents/workflow-state.json` setting:
    - `has_figcraft: true`
    - `steps["app-figcraft-design"].status = "done"`
 

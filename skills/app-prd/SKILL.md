@@ -20,7 +20,12 @@ Produce a crisp, decision-locked `docs/PRD.md` that serves as the Single Source 
 ## Prerequisites
 
 1. Inspect the workspace for any existing brief, notes, README, or prior `docs/PRD.md`.
-2. Check if `.agents/workflow-state.json` exists. If `docs/PRD.md` already exists, ask whether the user wants to **refine/update** it or **start fresh** before overwriting.
+2. Check if `.agents/workflow-state.json` exists. If `docs/PRD.md` already exists, **STOP and ask** whether the user wants to **refine/update** it or **start fresh** before overwriting.
+
+> **Interactive Two-Gate Rule (Non-Negotiable — All Harnesses)**
+> - **Gate 1 (Discovery Lock)**: NEVER draft `docs/PRD.md` in the same turn that you ask discovery questions. Ask your questions, keep `steps["app-prd"].status = "in_progress"` (if state file exists), and **END YOUR TURN IMMEDIATELY** to wait for the user's reply.
+> - **Gate 2 (Review Lock)**: NEVER mark `steps["app-prd"].status = "done"` until the user explicitly approves the drafted `docs/PRD.md`.
+> - **Explicit-Only Fast-Track**: Skip discovery ONLY if the user *explicitly* instructs you to skip questions and generate with defaults. A long or detailed initial brief is **NOT** Fast-Track.
 
 ## Step-by-Step Procedure
 
@@ -38,37 +43,52 @@ Read everything the user already provided. Extract what is already clear and ide
 5. **Explicit Non-Goals & Anti-Scope**: What looks tempting to build now but MUST be deferred out of V1 to keep scope tight?
 6. **Constraints & Success Criteria**: Hard constraints (privacy/local-only, zero paid services, auth requirements, compliance, timeline) and how the user will judge that V1 succeeded.
 
-### Step 2 — Interactive Grilling (Clarify Before Writing)
+### Step 2 — Balanced Multi-Round Grilling (Clarify & Stress-Test Before Writing)
 
-- **Default Mode (Interactive)**: Ask focused, high-leverage questions **only for unresolved dimensions**—never ask things the user already answered. Group questions cleanly (max 5–7 questions per round) and propose sensible defaults where helpful so the user can approve quickly.
-- Challenge vague goals ("make it user-friendly", "support everything") by offering concrete scope trade-offs.
-- **Fast-Track Mode**: If the user explicitly says to proceed with reasonable assumptions or already provided a comprehensive brief, state your assumptions explicitly in a brief summary and confirm before finalizing.
+Conduct a structured, interactive product interview across **1–3 focused rounds** until all high-impact ambiguities and blind spots are genuinely resolved:
 
-### Step 3 — Draft `docs/PRD.md`
+1. **Challenge & Stress-Test (Do Not Just Rubber-Stamp the Brief)**:
+   - Even when the user provides a detailed prompt, actively probe hidden trade-offs: potential MVP scope bloat (what can be cut or deferred to V2?), persona/role redundancy (e.g., collapsing overlapping staff roles into fewer design personas), real-world operational edge cases, monetization/tier cutlines, and unclear success metrics.
+   - Never ask things the user already answered unambiguously, and **never** collapse multiple distinct decisions into a single *"Use these defaults?"* rubber-stamp question.
+2. **Question Format (3–5 Questions Per Round)**:
+   - Group **3–5 focused, high-leverage questions** per round.
+   - For each question, briefly explain **why it matters** and present **2–3 concrete options with trade-offs** (marking one `(Recommended)`).
+3. **Cross-Harness HARD STOP (Mandatory)**:
+   - **DO NOT write `docs/PRD.md` and DO NOT proceed to Step 3 in this turn.**
+   - Use a native blocking question tool only if your harness pauses execution for user input; if unavailable or non-blocking (e.g., Codex default agent mode), write numbered markdown questions and **END YOUR TURN IMMEDIATELY**.
+   - Update `.agents/workflow-state.json` (if present) to `steps["app-prd"].status = "in_progress"` — never `"done"`.
+4. **Iterate Until Locked (Follow-Up Rounds)**:
+   - Once the user replies, check whether their answers surface new implications, contradictions, or remaining high-impact gaps.
+   - If critical ambiguities remain, ask a concise follow-up round (3–5 questions) and **HARD STOP** again. Proceed to Step 3 only when the core scope, archetype, personas, and non-goals are locked.
+5. **Fast-Track Mode (Explicit Opt-In Only)**:
+   - Activate **only** if the user explicitly asks to skip discovery (e.g., *"skip questions, use your defaults and write the PRD now"*). State every assumption explicitly in the draft summary for Gate 2 review.
+
+### Step 3 — Draft `docs/PRD.md` (Only After Discovery Is Locked)
 
 1. Read the template at [prd-template.md](./references/prd-template.md).
 2. Populate `docs/PRD.md` cleanly using concrete, verifiable language—no filler, no marketing fluff, no premature tech-stack lock-in.
 3. Ensure the **Application Archetype & Capability Profile** table is completely filled out, because downstream skills (`app-architecture`, `app-flows`, `app-design`, `app-curate-skills`, `app-plan-milestones`) adapt directly from these flags.
 4. Keep every capability and goal concise enough that `app-spec` can expand them into `FR-*`, `NFR-*`, and `BR-*` IDs without guessing.
+5. Create or update `.agents/workflow-state.json` setting `project_name`, `app_archetype`, `has_ui`, `has_backend`, and `steps["app-prd"].status = "in_progress"` (**do NOT mark `"done"` yet**).
 
-### Step 4 — Review Gate & State Update
+### Step 4 — Draft Review Gate (HARD STOP) & Approval State Update
 
-1. Present a concise summary of the locked decisions (archetype, V1 capabilities, non-goals, key assumptions) to the user and ask for confirmation or edits.
-2. Once approved (or finalized in fast-track mode), create or update `.agents/workflow-state.json` setting:
-   - `project_name`
-   - `app_archetype`
-   - `has_ui` (`true` / `false`)
-   - `has_backend` (`true` / `false`)
-   - `steps["app-prd"].status = "done"`
+1. Present a concise summary of the drafted `docs/PRD.md` (archetype, personas, V1 capabilities, explicit non-goals, deferred decisions, and any assumptions).
+2. **HARD STOP — END YOUR TURN**: Ask the user to approve `docs/PRD.md` or request edits. **Do NOT mark `app-prd` as `"done"` in this turn.**
+3. **On the next turn, only after explicit user approval** (or after applying requested edits and receiving approval):
+   - Update `.agents/workflow-state.json` setting `steps["app-prd"].status = "done"`.
+   - Deliver the Next Step Handoff below.
 
 ## Exit Criteria (Verification Checklist)
 
-Before finishing, verify:
+Before marking `app-prd: done`, verify:
+- [ ] Discovery grilling was completed across the needed rounds with actual user answers received **before** drafting (unless user explicitly opted into Fast-Track).
 - [ ] `docs/PRD.md` exists and follows [prd-template.md](./references/prd-template.md).
 - [ ] Application archetype (`platform`, `has_ui`, `has_backend`, `offline/data model`) is unambiguously defined.
 - [ ] V1 Core Capabilities and Explicit Non-Goals are both concrete and non-overlapping.
 - [ ] No premature implementation details (frameworks, database vendors, CSS libraries, folder trees) leaked in unless stated as a hard user constraint.
-- [ ] `.agents/workflow-state.json` is updated with `app-prd: done`.
+- [ ] The user explicitly reviewed and approved `docs/PRD.md`.
+- [ ] `.agents/workflow-state.json` is updated with `app-prd: done` (only after user approval).
 
 ## Next Step Handoff
 

@@ -29,9 +29,14 @@ Translate `docs/ARCHITECTURE.md` (locked UI primitive library & platform targets
 
 ## Prerequisites
 
-1. Check `.agents/workflow-state.json`. If `has_ui: false` (headless API/CLI-only app), ask whether the user wants to **skip `app-design`** (`status: "skipped"`) or author a brief CLI output/formatting spec, then stop or proceed accordingly.
+1. Check `.agents/workflow-state.json`. If `has_ui: false` (headless API/CLI-only app), **STOP and ask** whether the user wants to **skip `app-design`** (`status: "skipped"`) or author a brief CLI output/formatting spec, then wait for their reply.
 2. Read `docs/ARCHITECTURE.md` (UI primitive library, styling system, target platforms) and `docs/FLOWS.md` (every `SCR-*`, Per-Screen Functional Breakdown, Required Complex Controls, Required States).
 3. If `docs/FLOWS.md` is missing, stop and recommend running `app-flows` first so `DESIGN.md` never guesses screens or controls.
+
+> **Interactive Two-Gate Rule (Non-Negotiable — All Harnesses)**
+> - **Gate 1 (Design Direction Lock)**: NEVER draft `docs/DESIGN.md` in the same turn that you ask aesthetic/UX questions. Set `steps["app-design"].status = "in_progress"` and **END YOUR TURN IMMEDIATELY** to wait for the user's answers.
+> - **Gate 2 (Review Lock)**: NEVER mark `steps["app-design"].status = "done"` until the user explicitly approves the drafted `docs/DESIGN.md`.
+> - **Explicit-Only Fast-Track**: Skip design grilling ONLY if the user explicitly instructs you to generate `docs/DESIGN.md` with your defaults without asking.
 
 ## Step-by-Step Procedure
 
@@ -42,16 +47,26 @@ Before grilling the user, extract directly from `docs/FLOWS.md`:
 2. Every **repeated UI pattern** appearing on 2+ screens (e.g., PageHeader, FilterBar, EmptyState, ErrorBanner, ConfirmDialog, EntityCard, StatusBadge) so they are promoted upfront into the **Component Reuse Matrix (`CMP-*`)**.
 3. Platform & viewport constraints (desktop dense workspace vs. mobile-first touch vs. cross-platform web + mobile).
 
-### Step 2 — Interactive Grilling (Lock Aesthetic & UX Preferences)
+### Step 2 — Balanced Multi-Round Grilling (Lock Aesthetic & Ergonomic Direction Before Writing)
 
-Ask focused, high-leverage questions (max 5–6 questions with concrete recommended defaults):
-1. **Visual Aesthetic & Mood**: Clean/minimal utility, editorial/warm, high-density SaaS dashboard, bold consumer brand, or reference inspiration?
-2. **Theme Support**: Light only, Dark only, or Light + Dark with system default?
-3. **Brand Palette & Typography Preference**: Preferred primary accent color/mood and font pairing (or approve recommended accessible pairing)?
-4. **Information Density & Navigation Chrome**: Compact vs. comfortable spacing; sidebar vs. top-nav vs. mobile bottom tabs?
-5. **Visual Prototyping Choice (Previewing Step 6)**: Does the user plan to run optional **`app-figcraft-design`** next? (If yes, ensure token naming and component variant tables map 1:1 to FigCraft Variables & Component Sets.)
+Conduct a focused design-system interview across **1–2 rounds** (3–5 questions per round) before drafting `docs/DESIGN.md`:
 
-### Step 3 — Draft `docs/DESIGN.md`
+1. **Probe Core Visual & Ergonomic Trade-Offs** (for each question, briefly state **why it matters** and present **2–3 concrete options with trade-offs**, marking one `(Recommended)`):
+   - **Visual Aesthetic & Mood**: Clean/minimal utility, editorial/warm, high-density SaaS dashboard, bold consumer brand, or reference inspiration?
+   - **Theme Support**: Light only, Dark only, or Light + Dark with system default?
+   - **Brand Palette & Typography Preference**: Preferred primary accent color/mood and font pairing (or approve recommended accessible pairing)?
+   - **Information Density & Navigation Chrome**: Compact vs. comfortable spacing (e.g., high-speed touch POS vs. analytical dashboard); sidebar vs. top-nav vs. mobile bottom tabs?
+   - **Visual Prototyping Choice (Previewing Step 6)**: Does the user plan to run optional **`app-figcraft-design`** next? (If yes, ensure token naming and component variant tables map 1:1 to FigCraft Variables & Component Sets.)
+2. **Cross-Harness HARD STOP (Mandatory)**:
+   - Set `steps["app-design"].status = "in_progress"` in `.agents/workflow-state.json`.
+   - **DO NOT write `docs/DESIGN.md` and DO NOT proceed to Step 3 in this turn.**
+   - Use a native blocking question tool only if your harness pauses execution; otherwise output numbered markdown questions and **END YOUR TURN IMMEDIATELY**.
+3. **Follow-Up Round (If Needed)**:
+   - If the user's answers introduce specific brand/platform ergonomics questions (e.g., tablet landscape split-view rules, outdoor high-contrast readability, complex control mobile behavior), ask 2–4 focused follow-up questions and **HARD STOP** again before Step 3.
+4. **Fast-Track Mode (Explicit Opt-In Only)**:
+   - Activate **only** if the user explicitly asks to skip design questions and generate `docs/DESIGN.md` using your recommendations.
+
+### Step 3 — Draft `docs/DESIGN.md` (Only After Design Direction Is Locked)
 
 1. Read [design-template.md](./references/design-template.md) and [complex-controls-checklist.md](./references/complex-controls-checklist.md).
 2. Write `docs/DESIGN.md` completely:
@@ -60,15 +75,20 @@ Ask focused, high-leverage questions (max 5–6 questions with concrete recommen
    - Build the **Component Reuse Matrix (`CMP-01`, ...)** clearly tagging each component as `ui` (domain-agnostic primitive) or `shared` (cross-feature composite), listing its variants, states, and exact `SCR-*` screens where it is reused.
    - Author the **Complex Interactive Controls Quality Contract** tailored to every complex control discovered in `docs/FLOWS.md`, incorporating all applicable rules from [complex-controls-checklist.md](./references/complex-controls-checklist.md) and explicitly enforcing the locked UI primitive library from `docs/ARCHITECTURE.md` (banning raw browser `<select>`, `<input type="date">`, `alert()`, and non-portaled clipped dropdowns).
    - Specify **Content Resilience & Overflow Rules** (truncation, long text/numbers, empty/null fallbacks), **Microcopy Consistency**, **Platform Ergonomics** (mobile safe-areas/keyboard avoidance or desktop shortcuts), and explicit visual treatments for **Empty, Loading (Skeleton), Validation Error, and System Error** states.
+3. Keep `steps["app-design"].status = "in_progress"` in `.agents/workflow-state.json` (**do NOT mark `"done"` yet**).
 
-### Step 4 — Review Gate & State Update
+### Step 4 — Draft Review Gate (HARD STOP) & Approval State Update
 
-1. Summarize the visual direction, semantic token system, Component Reuse Matrix count (`ui` vs. `shared`), and covered Complex Controls for user approval.
-2. Update `.agents/workflow-state.json` setting `steps["app-design"].status = "done"`.
+1. Summarize the visual direction, semantic token system, Component Reuse Matrix count (`ui` vs. `shared`), and covered Complex Controls.
+2. **HARD STOP — END YOUR TURN**: Ask the user to approve `docs/DESIGN.md` or request edits. **Do NOT mark `app-design` as `"done"` in this turn.**
+3. **On the next turn, only after explicit user approval** (or after applying requested edits and receiving approval):
+   - Update `.agents/workflow-state.json` setting `steps["app-design"].status = "done"`.
+   - Deliver the Next Step Handoff below.
 
 ## Exit Criteria (Verification Checklist)
 
-Before finishing, verify:
+Before marking `app-design: done`, verify:
+- [ ] Visual direction, theme, density, and prototyping choices were explicitly confirmed by the user **before** drafting (unless user explicitly opted into Fast-Track).
 - [ ] `docs/DESIGN.md` exists and follows [design-template.md](./references/design-template.md).
 - [ ] Semantic color (including dark-mode surface elevation rules if dark mode is scoped), typography, iconography/media, spacing, radius, elevation, z-index, motion, and global interactive state rules are concretely defined.
 - [ ] Every `SCR-*` from `docs/FLOWS.md` is mapped to a responsive **Layout Archetype** with platform ergonomics (safe-areas/touch targets/keyboard rules).
@@ -76,7 +96,7 @@ Before finishing, verify:
 - [ ] **Component Reuse Matrix (`CMP-*`)** separates `ui` primitives from `shared` composites and maps every reusable component to the `SCR-*` screens that use it.
 - [ ] Content resilience/overflow rules, microcopy consistency, and accessibility baseline (contrast, focus-visible, touch targets, reduced motion, ARIA) are explicitly specified.
 - [ ] Zero redundancy with `docs/FLOWS.md` (no restated user journeys) or `docs/ARCHITECTURE.md` (no restated folder trees/DB schemas).
-- [ ] `.agents/workflow-state.json` is updated with `app-design: done`.
+- [ ] The user explicitly reviewed and approved `docs/DESIGN.md`, and `.agents/workflow-state.json` is updated with `app-design: done` (only after user approval).
 
 ## Next Step Handoff
 

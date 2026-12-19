@@ -36,6 +36,11 @@ Translate `docs/SPEC.md` and `docs/ARCHITECTURE.md` into a complete, canonical `
 2. If `docs/ARCHITECTURE.md` is missing, stop and recommend running `app-architecture` first.
 3. Check `.agents/workflow-state.json` for `has_ui`, `has_backend`, and `app_archetype`.
 
+> **Interactive Two-Gate Rule (Non-Negotiable — All Harnesses)**
+> - **Gate 1 (UX & Flow Lock)**: NEVER draft `docs/FLOWS.md` in the same turn that you ask UX/flow questions. Set `steps["app-flows"].status = "in_progress"` and **END YOUR TURN IMMEDIATELY** to wait for the user's answers.
+> - **Gate 2 (Review Lock)**: NEVER mark `steps["app-flows"].status = "done"` until the user explicitly approves the drafted `docs/FLOWS.md`.
+> - **Explicit-Only Fast-Track**: Skip flow grilling ONLY if the user explicitly asks to proceed with defaults without questions.
+
 ## Step-by-Step Procedure
 
 ### Step 1 — Map Every Requirement to Surfaces & Flows
@@ -62,16 +67,29 @@ Audit every `FR-*` and edge case in `docs/SPEC.md` to ensure 100% coverage:
 4. **Model Stateful Lifecycles**:
    - Add Mermaid `flowchart` or `stateDiagram-v2` diagrams for the global navigation map and any multi-step, branching, or stateful workflows (quote node labels containing special characters).
 
-### Step 2 — Interactive Grilling (Resolve UX & Flow Ambiguities)
+### Step 2 — Balanced Multi-Round Grilling (Resolve UX & Flow Ambiguities Before Writing)
 
-- Surface any UX or interaction ambiguities found while mapping flows (max 5–6 concise questions with recommended defaults):
-  - e.g., Should creation/editing happen in a dedicated page, slide-over drawer, or modal?
-  - e.g., Should destructive actions use a confirmation dialog or instant delete with Undo toast?
-  - e.g., What should the first-run empty workspace look like (guided onboarding vs. sample data vs. clean empty CTA)?
-  - e.g., How should unsaved form edits behave on navigation away?
-- If grilling reveals a missing functional requirement or business rule, **back-sync `docs/SPEC.md`** before locking `docs/FLOWS.md`.
+Conduct a focused UX & interaction interview across **1–3 rounds** before drafting `docs/FLOWS.md`:
 
-### Step 3 — Draft `docs/FLOWS.md`
+1. **Probe High-Impact UX Trade-Offs**:
+   - Challenge navigation density, surface sprawl (too many fragmented screens vs. overloaded screens), and interaction friction:
+     - e.g., Dedicated page vs. slide-over drawer vs. modal for create/edit flows?
+     - e.g., Destructive actions via confirmation dialog vs. instant delete with Undo toast?
+     - e.g., First-run empty workspace (guided onboarding vs. sample data vs. clean empty CTA)?
+     - e.g., Unsaved form edits on navigation away, high-frequency keyboard/touch shortcuts, and visible offline/recovery UX?
+   - If grilling reveals a missing functional requirement or business rule, flag it and **back-sync `docs/SPEC.md`** once agreed before locking `docs/FLOWS.md`.
+2. **Question Format (3–5 Questions Per Round)**:
+   - Ask **3–5 focused, concrete questions** per round. For each question, briefly explain **why it matters** and present **2–3 concrete options with trade-offs** (marking one `(Recommended)`). Never bundle unrelated decisions into a single *"Use these defaults?"* confirmation.
+3. **Cross-Harness HARD STOP (Mandatory)**:
+   - Set `steps["app-flows"].status = "in_progress"` in `.agents/workflow-state.json`.
+   - **DO NOT write `docs/FLOWS.md` and DO NOT proceed to Step 3 in this turn.**
+   - Use a native blocking question tool only if your harness pauses execution; otherwise output numbered markdown questions and **END YOUR TURN IMMEDIATELY**.
+4. **Iterate Until Locked**:
+   - After each user reply, check whether their choices open new navigation/state-transition questions; run a concise follow-up round (3–5 questions) and **HARD STOP** again if critical ambiguities remain.
+5. **Fast-Track Mode (Explicit Opt-In Only)**:
+   - Activate **only** if the user explicitly asks to skip UX questions and generate `docs/FLOWS.md` with your defaults.
+
+### Step 3 — Draft `docs/FLOWS.md` (Only After UX Decisions Are Locked)
 
 1. Read the template at [flows-template.md](./references/flows-template.md).
 2. Write `docs/FLOWS.md` completely—ensuring:
@@ -79,15 +97,20 @@ Audit every `FR-*` and edge case in `docs/SPEC.md` to ensure 100% coverage:
    - Every `SCR-*` lists its required complex interactive controls and required UI states, AND has a complete **Per-Screen Functional Breakdown** (sections, fields, actions, and state-specific content).
    - Every `FLW-*` specifies both the happy path and concrete validation/error recovery paths.
    - Critical-Path E2E journeys are flagged clearly for downstream QA (`playwright-cli` / mobile E2E).
+3. Keep `steps["app-flows"].status = "in_progress"` in `.agents/workflow-state.json` (**do NOT mark `"done"` yet**).
 
-### Step 4 — Review Gate & State Update
+### Step 4 — Draft Review Gate (HARD STOP) & Approval State Update
 
-1. Summarize the screen count (`SCR-*`), flow count (`FLW-*`), discovered complex interactive controls (feeding into `app-design`), and critical E2E journeys for user approval.
-2. Update `.agents/workflow-state.json` setting `steps["app-flows"].status = "done"`.
+1. Summarize the screen count (`SCR-*`), flow count (`FLW-*`), discovered complex interactive controls (feeding into `app-design`), and critical E2E journeys.
+2. **HARD STOP — END YOUR TURN**: Ask the user to approve `docs/FLOWS.md` or request edits. **Do NOT mark `app-flows` as `"done"` in this turn.**
+3. **On the next turn, only after explicit user approval** (or after applying requested edits and receiving approval):
+   - Update `.agents/workflow-state.json` setting `steps["app-flows"].status = "done"`.
+   - Deliver the Next Step Handoff below.
 
 ## Exit Criteria (Verification Checklist)
 
-Before finishing, verify:
+Before marking `app-flows: done`, verify:
+- [ ] UX and flow trade-offs were explicitly confirmed by the user **before** drafting (unless user explicitly opted into Fast-Track).
 - [ ] `docs/FLOWS.md` exists and follows [flows-template.md](./references/flows-template.md).
 - [ ] 100% of `FR-*` requirements from `docs/SPEC.md` are mapped to `SCR-*` surfaces and `FLW-*` journeys.
 - [ ] Every `SCR-*` has a canonical ID, route/trigger, required interactive controls list, required UI states list, and a **Per-Screen Functional Breakdown** (sections, displayed/editable fields, actions/targets, and state-specific content).
@@ -95,7 +118,7 @@ Before finishing, verify:
 - [ ] Cross-cutting UX flows (empty first-run, destructive confirmation/undo, error recovery, auth/offline if applicable) are explicitly defined.
 - [ ] Critical-Path E2E Verification Matrix is populated for downstream milestone QA.
 - [ ] Zero redundancy with `docs/ARCHITECTURE.md` (no duplicated repository/Mock-vs-Real mechanics, DB schemas, API envelopes, or token-refresh/sync internals) and zero visual styling tokens (`docs/DESIGN.md`).
-- [ ] `.agents/workflow-state.json` is updated with `app-flows: done`.
+- [ ] The user explicitly reviewed and approved `docs/FLOWS.md`, and `.agents/workflow-state.json` is updated with `app-flows: done` (only after user approval).
 
 ## Next Step Handoff
 
