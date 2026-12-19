@@ -4,8 +4,8 @@ description: >-
   Step 9 of the app workflow. Use after .agents/subagents/ROSTER.md (and
   optional Step 8 FigCraft handoff) are ready—and BEFORE AGENTS.md, even from
   a minimal prompt like "plan milestones" or "continue"—to decompose all V1
-  scope into user-testable milestones, parallel waves, and compact zero-context
-  atomic tasks under docs/tasks/ (INDEX.md + M1..Mn.md).
+  scope into user-testable milestones, gated waves, and compact role-aligned
+  tasks under docs/tasks/ (INDEX.md + M1..Mn.md).
 ---
 
 # App User-Testable Milestones & Parallel Wave Task Planning
@@ -32,8 +32,8 @@ Read [milestone-templates.md](./references/milestone-templates.md) before drafti
 
 ### Step 1 — Prerequisites & Milestone Partitioning
 
-1. Read `.agents/workflow-state.json`, Phase A docs (`PRD.md`..`DESIGN.md`), `.agents/skills-manifest.json`, `.agents/subagents/ROSTER.md`, and `docs/design/design-manifest.json` (if `has_figcraft: true`). Stop if `ROSTER.md` is missing (or if `has_figcraft: true` and `docs/design/design-manifest.json` is missing).
-2. Partition V1 into **3–6 strategic, user-testable milestones** (**~6–16 atomic tasks per milestone**), adapted to the archetype:
+1. **Single parallel batch**: Read `.agents/workflow-state.json`, Phase A docs (`PRD.md`..`DESIGN.md`), `.agents/skills-manifest.json`, `.agents/subagents/ROSTER.md`, and `docs/design/design-manifest.json` (if `has_figcraft: true`) in one turn. Stop if `ROSTER.md` is missing (or if `has_figcraft: true` and `docs/design/design-manifest.json` is missing).
+2. Partition V1 into **3–6 strategic, user-testable milestones** (**~5–10 cohesive, role-aligned tasks per milestone**—batch tightly related files/primitives instead of fragmenting micro-tasks), adapted to the archetype:
    - **UI + Persistence (Fullstack Web or Local-DB Mobile)**:
      - `M1` Interactive Core UI + Seeded Mock Data (real runnable app, proper custom Select/Combobox/DatePicker/Dialog controls, core `SCR-*` screens & states, visual parity) → `M2` Real Persistence & Core CRUD (clean Mock→Real swap via repository interface, migrations, seeds, reload persistence) → `M3` Auth, Secondary Flows & Integrations *(split or merge based on scope)* → `M<last>` Hardening, Edge Cases, Polish & Release.
    - **Client-Only Web**: `M1` Interactive Core UI + Sample Data → `M2` Full Domain Engine & Local Persistence → `M3` Secondary Flows, Import/Export & Hardening.
@@ -48,15 +48,15 @@ Read [milestone-templates.md](./references/milestone-templates.md) before drafti
 
 ### Step 3 — Generate `INDEX.md` & `M<n>-<slug>.md` Plans
 
-After Gate 1 confirmation, author `docs/tasks/INDEX.md` and each `docs/tasks/M<n>-<slug>.md` per [milestone-templates.md](./references/milestone-templates.md):
+After Gate 1 confirmation, write `docs/tasks/INDEX.md` and **all** `docs/tasks/M<n>-<slug>.md` files **in parallel in a single turn** per [milestone-templates.md](./references/milestone-templates.md):
 1. **Pre-Flight Block**: List required env vars, services (`docker compose up -d`), dev start command, and Ready URL at the top of every milestone so execution never stalls mid-wave.
 2. **Wave Ordering**:
-   - `M1` Wave 0 (sequential — `foundation-tooling-engineer`): canonical folder tree, strict typecheck/lint (with import boundaries)/format/test tooling, `config/`, `schemas/`, `lib/`.
-   - `M1` Wave 1 (parallel, split cleanly so no task overflows context): `design-system-engineer` (tokens/base primitives → complex controls [`Select`, `Combobox`, `DatePicker`, `Dialog`, `Drawer`, `Table`] → shared composites) **in parallel with** `database-persistence-engineer` (repository interfaces + seeded Mock adapter) and mock integration adapters.
-   - `M1` Wave 2+: parallel disjoint vertical feature slices.
+   - `M1` Wave 0 (**HARD blocking sequential gate** — `foundation-tooling-engineer`): canonical folder tree, strict typecheck/lint (with import boundaries)/format/test tooling, `config/`, `schemas/`, `lib/`. Wave 1 **MUST NOT** start until Wave 0 exits `0`.
+   - `M1` Wave 1 (batch cohesive work per role; run disjoint roles in parallel only if user opts into fast-parallel mode): `design-system-engineer` (tokens/base primitives + complex controls [`Select`, `Combobox`, `DatePicker`, `Dialog`, `Drawer`, `Table`] + shared composites, split only if large) and `database-persistence-engineer` (repository interfaces + seeded Mock adapter) + mock integration adapters.
+   - `M1` Wave 2+: cohesive vertical feature slices (disjoint files if parallel).
    - `M2+`: start directly with DB migrations/seeds/Real adapter → DI swap → integration & prior-milestone regression E2E.
-   - Final Wave per milestone: unit/integration tests + E2E QA (clicking open complex controls) + parallel read-only Milestone Gate (`code-reviewer`, `security-reviewer`, `visual-qa-auditor` if UI).
-3. **Compact Zero-Context Tasks (`M<n>-T<nn>`)**: ~2–8 cohesive files per task, zero overlapping `Files` within any parallel wave, explicit `Interfaces` (`Consumes` enforcing DRY reuse + `Produces` locking exports), `States` on UI tasks, FigCraft PNG refs (if `has_figcraft: true`), and checkable `Steps` (TDD Red-Green-Verify for behavioral code; Action→Verify for scaffold/audits).
+   - Final Wave per milestone: DOM-first E2E QA (unique open controls once) + risk-tiered diff-scoped Exit Gate (combined `code + security` pass on mock `M1`, split on `M2+`; `visual-qa-auditor` only when UI files change).
+3. **Compact Zero-Bloat Tasks (`M<n>-T<nn>`)**: group cohesive files per role (split only if a task would overflow context), zero overlapping `Files` within any parallel wave, explicit `Interfaces` (`Consumes` + `Produces`), `States` on UI tasks, FigCraft PNG refs (if `has_figcraft: true`), and checkable `Steps` citing IDs instead of restating `SPEC.md`/`DESIGN.md` prose. Inner tasks run **targeted tests/package checks with quiet flags**—save full monorepo suites for Wave Gate (incremental) and Exit Gate (once).
 4. **100% Traceability Check**: Confirm **0 uncovered IDs** across `FR-*`, `BR-*`, `NFR-*`, `SCR-*`, `FLW-*`, and `CMP-*`. Keep `steps["app-plan-milestones"].status = "in_progress"`.
 
 ### Step 4 — Review Gate (Gate 2 — HARD STOP) & Handoff

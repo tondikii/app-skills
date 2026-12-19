@@ -29,22 +29,21 @@ Translate `docs/ARCHITECTURE.md` (locked UI primitive library & platforms) and `
 
 ### Step 1 — Prerequisites & `FLOWS.md` Control/Reuse Extraction
 
-1. Check `.agents/workflow-state.json`. If `has_ui: false`, ask via Harness-Optimal UX whether to **skip `app-design`** (`status: "skipped"`) or author a concise CLI formatting spec, then **HARD STOP**.
-2. Read `docs/ARCHITECTURE.md` (locked UI primitives, styling system, platforms) and `docs/FLOWS.md` (every `SCR-*`, Required Complex Controls, Required States). If `docs/FLOWS.md` is missing, stop and recommend `app-flows` first.
-3. Extract directly from `docs/FLOWS.md`:
+1. **Parallel batch**: Read `.agents/workflow-state.json`, `docs/ARCHITECTURE.md`, and `docs/FLOWS.md` in one turn. If `has_ui: false`, ask whether to **skip `app-design`** (`status: "skipped"`) or draft a tiny CLI formatting spec, then **HARD STOP**. If `docs/FLOWS.md` is missing, stop and recommend `app-flows` first.
+2. Extract directly from `docs/FLOWS.md`:
    - Every **complex interactive control** needed across all `SCR-*` surfaces (feeds the Complex Controls Contract).
    - Every **repeated UI pattern** across 2+ screens (promoted upfront into `CMP-*` Reuse Matrix).
    - Viewport & ergonomic constraints (dense desktop vs. touch mobile/tablet).
 
 ### Step 2 — Adaptive Visual Direction Grilling (Gate 1 — HARD STOP)
 
-1. Ask **3–5 unlocked visual & ergonomic choices per round** across **1–2 rounds** via Harness-Optimal UX:
+1. **Ask all 5 unlocked visual choices in 1 single round** via Harness-Optimal UX (run Round 2 **only** for new ergonomic edge cases):
    - **Visual Aesthetic & Mood**: Minimal utility, warm editorial, high-density SaaS, tactile consumer, or reference style?
    - **Theme Support**: Light only, Dark only, or Light + Dark (system default)?
    - **Brand Accent & Typography Direction**: Preferred primary accent mood & font character (or approve recommended accessible pairing)?
    - **Density & Navigation Chrome**: Compact vs. comfortable density; sidebar vs. top-nav vs. mobile bottom tabs?
    - **Optional Visual Prototyping (Step 8 Opt-In)**: Plan to run **`app-figcraft-design`** later (after skills & subagents are set up) or skip it? *(Locking this now ensures `app-curate-skills` and `app-design-subagents` install/configure FigCraft support only when needed.)*
-2. Set `steps["app-design"].status = "in_progress"`, ask Round 1, and **HARD STOP**. Run a brief follow-up round only if replies open ergonomic edge cases (e.g., tablet split-view, high-contrast outdoor mode).
+2. Set `steps["app-design"].status = "in_progress"`, ask the batch, and **HARD STOP**.
 
 ### Step 3 — Draft `docs/DESIGN.md`
 
@@ -59,7 +58,7 @@ Translate `docs/ARCHITECTURE.md` (locked UI primitive library & platforms) and `
 
 ### Step 4 — Review Gate (Gate 2 — HARD STOP) & Handoff
 
-1. Summarize aesthetic direction, theme/tokens, `CMP-*` reuse count (`ui` vs. `shared`), and covered complex controls; ask for approval or edits via Harness-Optimal UX. **HARD STOP.**
+1. Summarize in a **scannable 5–8 line brief** (aesthetic, theme/tokens, `CMP-*` counts, complex controls, `has_figcraft` choice); ask to approve or edit via Harness-Optimal UX. **HARD STOP.**
 2. **After explicit approval**:
    - Verify: all `SCR-*` mapped to Layout Archetypes, every complex control in `FLOWS.md` contracted, `CMP-*` matrix complete, zero `FLOWS.md`/`ARCHITECTURE.md` redundancy, `.agents/workflow-state.json` updated to `steps["app-design"].status = "done"`.
    - Record the FigCraft decision in `.agents/workflow-state.json` before routing to **`app-curate-skills`**:

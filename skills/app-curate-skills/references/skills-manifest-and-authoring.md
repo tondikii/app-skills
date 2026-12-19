@@ -11,8 +11,10 @@
 ## 2. Custom Project Skill Authoring Rules (Tier 3)
 Every custom `.agents/skills/<name>/SKILL.md` MUST:
 - Start with valid YAML frontmatter (`name`, crisp third-person `description`).
-- Contain **only project-specific paths, canonical IDs, library idioms, invariants, and anti-patterns** (zero generic programming lectures).
-- End with a short mechanical verification check.
+- Stay **≤50–70 lines** (move large tables/checklists to `references/`).
+- Contain **only project-specific deltas** (traps, IDs, library idioms, invariants, anti-patterns) **not already in `AGENTS.md`**—zero generic programming lectures or motivational filler.
+- Default `priority: "on-demand"` in `.agents/skills-manifest.json`; reserve `"must-load"` strictly for lean, always-needed deltas.
+- End with a 1–3 line mechanical verification check.
 
 ## 3. `.agents/skills-manifest.json` Schema
 
@@ -37,9 +39,9 @@ Every custom `.agents/skills/<name>/SKILL.md` MUST:
       "tier": "core-default",
       "source": "microsoft/playwright-cli",
       "path": ".agents/skills/playwright-cli/SKILL.md",
-      "domains": ["qa", "frontend", "visual-qa"],
-      "priority": "must-load",
-      "purpose": "Browser E2E journeys, open-control checks, screenshot capture",
+      "domains": ["qa", "visual-qa"],
+      "priority": "on-demand",
+      "purpose": "QA-wave browser E2E, DOM open-control checks, screenshot capture",
       "audit_status": "verified"
     },
     {
@@ -48,8 +50,8 @@ Every custom `.agents/skills/<name>/SKILL.md` MUST:
       "source": "local",
       "path": ".agents/skills/project-conventions/SKILL.md",
       "domains": ["universal"],
-      "priority": "must-load",
-      "purpose": "Folder tree, import boundaries, DRY Reuse-Before-Write, build/review rules & commands",
+      "priority": "on-demand",
+      "purpose": "Stack-specific traps & deep conventions not already in AGENTS.md",
       "audit_status": "verified"
     }
   ]

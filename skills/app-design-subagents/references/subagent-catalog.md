@@ -28,7 +28,7 @@
 | Role | Mode | Tier | Owned Paths & Mandate |
 | :--- | :--- | :--- | :--- |
 | `unit-integration-tester` | `writer` | `balanced` | Colocated unit tests & `tests/integration/` (domain rules, DB/repo/API contracts). *(Can merge with `e2e-qa-engineer` as `qa-test-engineer` on small apps.)* |
-| `e2e-qa-engineer` | `writer` | `balanced` | `tests/e2e/` — `playwright-cli` / mobile E2E covering `FLW-*` & **clicking open complex controls** with 0 console/network errors. |
+| `e2e-qa-engineer` | `writer` | `balanced` | `tests/e2e/` — DOM-first `playwright-cli` / mobile E2E covering `FLW-*` & unique open complex controls once with 0 console/network errors. |
 
 ## Pillar 4 — Review, Security & Self-Healing Recovery
 
@@ -43,6 +43,6 @@
 - `devops-release-engineer` (`writer`, `balanced`): `docker-compose.yml`, CI workflows, packaging/EAS/Tauri configs.
 
 ## Sizing Guide
-- **Small / local-only / CLI app**: **5–7 roles** (e.g., `foundation-tooling`, `design-system` [if UI], `frontend-feature`, `database-persistence` [if DB], `qa-test-engineer`, `code-security-reviewer`, `error-recovery-debugger`).
-- **Fullstack / mobile / multi-feature app**: **7–12 roles** (splitting independent feature slices, `backend-api`, `e2e-qa`, separate `code-reviewer`, `security-reviewer`, `visual-qa-auditor`, `build-error-resolver`, `systematic-debugger`).
-- **Golden Rule**: Never assign overlapping write directories to two parallel writers.
+- **Small / local-only / CLI app**: **4–6 roles** (`foundation-tooling`, `design-system` [if UI], `frontend-feature`, `database-persistence` [if DB], `qa-test-engineer`, `code-security-reviewer`, `error-recovery-debugger` — combine as appropriate).
+- **Fullstack / mobile / multi-feature app**: **6–9 roles** (add `backend-api`, `e2e-qa`, `visual-qa-auditor` [if UI], split `code-reviewer` & `security-reviewer` for `M2+` DB/auth/API, split `frontend-feature` only when 3+ truly heavy disjoint slices justify parallelism).
+- **Golden Rule**: Fewer reused roles beat many cold-started micro-roles. Never assign overlapping write directories to two parallel writers.

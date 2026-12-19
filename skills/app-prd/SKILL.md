@@ -40,11 +40,11 @@ Produce a crisp, decision-locked `docs/PRD.md`—the SSOT for **why** the app ex
 ### Step 2 — Adaptive Multi-Round Discovery (Gate 1 — HARD STOP)
 
 1. **Zero-Idea Entry**: If the user invoked `app-prd` without describing an app yet, briefly ask what app they want to build (who it's for and the main problem it solves) in plain text and **HARD STOP**.
-2. **Targeted Question Rounds (1–3 Rounds, 3–5 Questions/Round)**:
-   - Ask ONLY what is still missing, ambiguous, or risky—never re-ask settled facts, and never collapse unrelated choices into one *"Use defaults?"* prompt.
-   - **Stress-Test Detailed Briefs**: Even when given a long prompt, actively challenge hidden blind spots: V1 scope bloat (propose V2 cuts), overlapping personas/roles, offline/auth realism, and unclear success criteria.
-   - Set `steps["app-prd"].status = "in_progress"` (if `.agents/workflow-state.json` exists), ask Round 1 using Harness-Optimal UX, and **HARD STOP**.
-3. **Follow-Up If Needed**: After each user reply, check whether answers introduce new implications or leave any of the 6 dimensions unlocked. If critical gaps remain, run a tight follow-up round and **HARD STOP** again. Proceed to Step 3 only when all 6 dimensions are locked.
+2. **Single-Round Target (Batch All Unlocked Gaps)**:
+   - Ask **all** still-missing critical decisions in **1 crisp round** (up to 5–6 focused items)—never trickle questions across 3 rounds, never re-ask settled facts, and never collapse unrelated choices into *"Use defaults?"*.
+   - **Stress-Test Detailed Briefs**: Flag hidden blind spots (V1 bloat, overlapping roles, offline/auth realism, unclear success bar) in that same round. If every dimension is already unmistakably settled, draft straight to Gate 2.
+   - Set `steps["app-prd"].status = "in_progress"` (if `.agents/workflow-state.json` exists), ask via Harness-Optimal UX, and **HARD STOP**.
+3. **Follow-Up Only on New Forks**: Run Round 2 **only** if replies expose a genuine new high-impact gap; otherwise proceed directly to Step 3.
 
 ### Step 3 — Draft `docs/PRD.md`
 
@@ -54,7 +54,7 @@ Produce a crisp, decision-locked `docs/PRD.md`—the SSOT for **why** the app ex
 
 ### Step 4 — Review Gate (Gate 2 — HARD STOP) & Handoff
 
-1. Summarize the drafted `docs/PRD.md` (archetype, personas, V1 capabilities, non-goals, any assumptions) and ask the user to approve or request edits via Harness-Optimal UX. **HARD STOP.**
+1. Summarize the drafted `docs/PRD.md` in a **scannable 5–8 line brief** (archetype, personas, V1 capabilities, non-goals, key assumptions) and ask to approve or edit via Harness-Optimal UX. **HARD STOP.**
 2. **After explicit approval** (or after applying requested edits and confirming):
    - Verify: all 6 dimensions locked, template followed, V1 capabilities & non-goals non-overlapping, zero premature tech-stack leaks, `.agents/workflow-state.json` updated to `steps["app-prd"].status = "done"`.
    - Recommend proceeding to **`app-spec`** (`docs/SPEC.md`).

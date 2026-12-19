@@ -40,9 +40,9 @@ Transform `docs/PRD.md` into an unambiguous, testable `docs/SPEC.md` eliminating
 
 ### Step 2 — Adaptive Specification Grilling (Gate 1 — HARD STOP)
 
-1. Group **3–5 highest-leverage behavioral ambiguities** per round across **1–3 rounds** until all critical `BR-*`/`FR-*`/`NFR-*` forks are locked. Never re-ask facts already locked in `docs/PRD.md`, and never bundle unrelated decisions into one *"Use defaults?"* prompt.
+1. **Target 1 crisp round**: batch **all** unlocked high-leverage behavioral ambiguities (up to 5–6 items) at once—never trickle across 3 turns, never re-ask `PRD.md` facts, and never bundle unrelated choices into *"Use defaults?"*. Run Round 2 **only** if replies expose a genuine new ambiguity. If zero critical forks remain, draft straight to Gate 2.
 2. **Scope-Creep Guard & Back-Sync**: If a user answer contradicts `docs/PRD.md` Non-Goals or alters the App Archetype, confirm explicitly and **back-sync `docs/PRD.md`** + `.agents/workflow-state.json` before locking `docs/SPEC.md`.
-3. Set `steps["app-spec"].status = "in_progress"`, present Round 1 via Harness-Optimal UX, and **HARD STOP**. Run follow-up round(s) only if replies create new behavioral ambiguity.
+3. Set `steps["app-spec"].status = "in_progress"`, present questions via Harness-Optimal UX, and **HARD STOP**.
 
 ### Step 3 — Draft `docs/SPEC.md`
 
@@ -52,7 +52,7 @@ Transform `docs/PRD.md` into an unambiguous, testable `docs/SPEC.md` eliminating
 
 ### Step 4 — Review Gate (Gate 2 — HARD STOP) & Handoff
 
-1. Summarize `FR`/`BR`/`NFR` counts, key locked rules/edge cases, and any back-synced PRD updates; ask for approval or edits via Harness-Optimal UX. **HARD STOP.**
+1. Summarize in a **scannable 5–8 line brief** (`FR`/`BR`/`NFR` counts, key rules/edge cases, any PRD back-sync); ask to approve or edit via Harness-Optimal UX. **HARD STOP.**
 2. **After explicit approval**:
    - Verify: 100% PRD coverage, testable ACs on every `FR-*`, zero tech-stack/UI leaks, any scope deltas back-synced to `docs/PRD.md`, `.agents/workflow-state.json` updated to `steps["app-spec"].status = "done"`.
    - Recommend proceeding to **`app-architecture`** (`docs/ARCHITECTURE.md`).

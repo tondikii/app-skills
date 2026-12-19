@@ -29,10 +29,9 @@ Translate `docs/PRD.md` and `docs/SPEC.md` into an authoritative, diagram-backed
 
 ### Step 1 — Prerequisites, Repo Detection & Archetype Audit
 
-1. Read `docs/PRD.md` (Section 3 Archetype) and `docs/SPEC.md` (entities, `FR-*`, `BR-*`, `NFR-*`, integrations). If `docs/SPEC.md` is missing, stop and recommend `app-spec` first.
-2. Inspect the workspace for existing manifests (`package.json`, `pnpm-workspace.yaml`, `turbo.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pubspec.yaml`, `composer.json`, `src-tauri/`, etc.) to respect brownfield constraints unless a migration is approved.
-3. Read [folder-patterns.md](./references/folder-patterns.md) Section 1 (Decision Matrix) to select the simplest repo shape & ceremony matching the app's archetype—never invent a backend, queue, or monorepo when unneeded.
-4. Identify every unlocked high-impact architectural decision across:
+1. **Single parallel batch**: Read `docs/PRD.md` (Section 3 Archetype), `docs/SPEC.md`, [folder-patterns.md](./references/folder-patterns.md) Section 1, AND run **one** manifest scan (`package.json`, `pnpm-workspace.yaml`, `turbo.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pubspec.yaml`, `composer.json`, `src-tauri/`) together—never probe files sequentially. If `docs/SPEC.md` is missing, stop and recommend `app-spec` first.
+2. Select the simplest repo shape & ceremony matching the app's archetype—respect brownfield constraints unless a migration is approved, and never invent a backend, queue, or monorepo when unneeded.
+3. Identify every unlocked high-impact architectural decision across:
    - **Stack & Repo Shape**: Language, framework(s), Single Repo vs. JS/TS Monorepo vs. Polyglot Monorepo.
    - **Persistence & Sync** *(if persistent)*: Remote DB vs. local SQLite/IndexedDB/Drift, ORM/migration tool, offline sync/conflict strategy (if offline-first).
    - **UI Primitive Layer** *(if `has_ui: true`)*: Accessible headless/primitive foundation (Web: Radix/Base UI/React Aria + shadcn + vetted date picker; RN/Expo: RN Reusables + `@gorhom/bottom-sheet`; Flutter: Material 3/Cupertino overlays) to guarantee zero raw `<select>`/`<input type="date">`/`alert()` fallbacks.
@@ -42,9 +41,8 @@ Translate `docs/PRD.md` and `docs/SPEC.md` into an authoritative, diagram-backed
 ### Step 2 — Adaptive Architectural Grilling (Gate 1 — HARD STOP)
 
 1. Present a tight **Proposed Baseline** (repo shape, stack, DB/sync, UI primitives, deploy target) grounded in `PRD.md` + `SPEC.md` + existing repo files.
-2. Ask **3–5 unlocked architectural trade-offs per round** across **1–3 rounds** via Harness-Optimal UX—never re-ask choices already locked by `PRD.md` or an existing codebase, and never bundle distinct choices into one *"Use all defaults?"* prompt.
-3. Set `steps["app-architecture"].status = "in_progress"`, present Round 1, and **HARD STOP**.
-4. **Second-Order Follow-Ups**: After each reply, check if choices introduce critical downstream constraints (e.g., choosing *self-hosted VPS* → TLS/reverse proxy/backup expectations; choosing *offline-first sync* → conflict policy; choosing *polyglot backend* → OpenAPI/Proto codegen contract). Run a concise follow-up round and **HARD STOP** if high-impact ambiguity remains. If a technical constraint alters `SPEC.md`/`PRD.md`, confirm and back-sync upstream docs.
+2. **Target 1 crisp round**: batch **all** unlocked trade-offs (up to 5–6 items) at once via Harness-Optimal UX—never re-ask choices settled by `PRD.md` or existing code, and never bundle distinct choices into *"Use all defaults?"*.
+3. Set `steps["app-architecture"].status = "in_progress"`, present the batch, and **HARD STOP**. Run Round 2 **only** if a reply exposes critical second-order constraints (e.g., *self-hosted VPS* → TLS/backup, *offline-first* → conflict policy, *polyglot* → codegen). Confirm & back-sync upstream docs if a constraint alters `SPEC.md`/`PRD.md`.
 
 ### Step 3 — Draft `docs/ARCHITECTURE.md`
 
@@ -59,7 +57,7 @@ Translate `docs/PRD.md` and `docs/SPEC.md` into an authoritative, diagram-backed
 
 ### Step 4 — Review Gate (Gate 2 — HARD STOP) & Handoff
 
-1. Summarize the locked stack, deployment topology, diagrams, DB entities, folder shape, key cross-cutting conventions, and Wave 0 commands; ask for approval or edits via Harness-Optimal UX. **HARD STOP.**
+1. Summarize in a **scannable 6–10 line brief** (stack, repo shape, deploy, DB entities, Wave 0 commands, key `ADR-*`); ask to approve or edit via Harness-Optimal UX. **HARD STOP.**
 2. **After explicit approval**:
    - Verify: valid Mermaid diagrams, stack-matched folder tree with disjoint ownership seams, UI primitive lock (if `has_ui`), Mock→Real repository seam (if persistent), exact Wave 0 commands, `ADR-*` recorded, zero user-flow/visual-token leaks, `.agents/workflow-state.json` updated to `steps["app-architecture"].status = "done"`.
    - Recommend proceeding to **`app-flows`** (`docs/FLOWS.md`).

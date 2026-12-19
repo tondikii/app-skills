@@ -11,9 +11,9 @@ description: >-
 
 # App Root `AGENTS.md` Synthesis & Guardrail Compilation
 
-Compile Phases A and B into an ultra-lean, high-signal root **`AGENTS.md`** (**target ~80–150 lines**, never >180 lines) serving as the operating command center for every session, orchestrator, and subagent.
+Compile Phases A and B into an ultra-lean, high-signal root **`AGENTS.md`** (**target ~60–100 lines**, hard max **120 lines**) serving as the operating command center for every session, orchestrator, and subagent.
 
-> **Index, Not Copy**: Because `AGENTS.md` loads into context on **every session**, treat it strictly as **SSOT Pointers + Hard Guardrails + Exact Commands**—never paste full specs, DB schemas, token tables, skill bodies, or subagent prompts into it.
+> **Index, Not Copy (Paid Every Turn)**: Because `AGENTS.md` auto-loads into **every session and subagent turn**, treat it strictly as **SSOT Pointers + Hard Guardrails + Verification & Quiet Commands**—never paste specs, DB schemas, token tables, skill bodies, or full subagent rosters into it.
 
 ## Scope Boundaries
 
@@ -32,22 +32,22 @@ Read [agents-md-template.md](./references/agents-md-template.md) before drafting
 
 ### Step 1 — Prerequisites & Fact Extraction (Zero Placeholders)
 
-1. Verify required upstream artifacts exist on disk (`PRD.md`, `SPEC.md`, `ARCHITECTURE.md`, `FLOWS.md`, `DESIGN.md` if `has_ui`, `design-manifest.json` if `has_figcraft`, `.agents/skills-manifest.json`, `.agents/subagents/ROSTER.md`, `docs/tasks/INDEX.md`). Stop and flag any missing prerequisite.
+1. **Single parallel check**: Verify required upstream artifacts exist on disk (one listing command) and inspect existing `AGENTS.md` / repo manifests together. Stop and flag any missing prerequisite.
 2. If root `AGENTS.md` already exists with custom team rules, inspect it first—preserve custom notes under `## Project-Specific Notes` (ask and **HARD STOP** if anything conflicts with Phase A/B docs).
 3. Extract exact verified facts:
    - Project snapshot (`app_archetype`, `has_ui`, `has_backend`, `has_figcraft`, repo shape, stack, package manager).
    - **Only existing file paths** (omit `docs/design/` if `has_figcraft: false`; omit backend/DB rules if inapplicable).
-   - Compact domain-grouped skills summary (4–6 lines pointing to `.agents/skills-manifest.json`).
-   - Compact subagent summary table pointing to `.agents/subagents/ROSTER.md`.
-   - Exact CLI commands from `docs/ARCHITECTURE.md` §11 & `docs/tasks/M1-*.md`—cross-checked against existing repo manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, etc.) if present.
+   - Compact domain-grouped skills pointer (3–4 lines → `.agents/skills-manifest.json`, noting `on-demand` loading).
+   - Compact subagent summary pointer (2–4 lines → `.agents/subagents/ROSTER.md`, zero duplicated role table).
+   - Exact CLI commands (with quiet/errors-only flags where supported) from `docs/ARCHITECTURE.md` §11 & `docs/tasks/M1-*.md`—cross-checked against existing repo manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, etc.) if present.
+   - Fold the 4-bullet *Verification-Before-Completion* contract directly into `AGENTS.md` so no verbose standalone essay skill is needed.
 
 ### Step 2 — Draft Root `AGENTS.md` & Link Audit
 
 1. Set `steps["app-agents-md"].status = "in_progress"`.
-2. Write root `AGENTS.md` following [agents-md-template.md](./references/agents-md-template.md) (stay within ~80–150 lines; omit inapplicable guardrails).
-3. If multi-stack/polyglot monorepo, also draft ultra-lean (~20–30 line) `apps/<app>/AGENTS.md` files containing ONLY local stack commands, local traps, and a pointer back to root `AGENTS.md`.
-4. Do NOT create `CLAUDE.md` / `GEMINI.md` yet—ask at Step 3.
-5. **Audit**: Confirm every referenced file path exists on disk, zero `<placeholder>`/`TBD`/`TODO` tokens remain, and zero contradictions exist with `ARCHITECTURE.md`, `DESIGN.md`, `ROSTER.md`, or `INDEX.md`.
+2. Write root `AGENTS.md` (and any scoped monorepo `apps/<app>/AGENTS.md` files) **in parallel in one turn** per [agents-md-template.md](./references/agents-md-template.md) (stay within **~60–100 lines**, max **120**; omit inapplicable guardrails).
+3. Do NOT create `CLAUDE.md` / `GEMINI.md` yet—ask at Step 3.
+4. **Audit**: Confirm every referenced file path exists on disk, zero `<placeholder>`/`TBD`/`TODO` tokens remain, and zero contradictions exist with `ARCHITECTURE.md`, `DESIGN.md`, `ROSTER.md`, or `INDEX.md`.
 
 ### Step 3 — Review Gate (HARD STOP) & Handoff
 

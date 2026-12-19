@@ -13,7 +13,7 @@ description: >-
 
 Design a **lean, conflict-free specialist subagent team** under `.agents/subagents/` so `app-plan-milestones` and `app-execute-milestone` can run parallel waves and read-only quality gates cleanly.
 
-> **Right-Sized Specialization**: Every subagent MUST earn its place through either **disjoint `owned_paths` enabling real parallelism** or a **clean isolation boundary** (e.g., `read-only` blocking audit or surgical error recovery). Target **5–7 roles** for small/focused apps and **7–12 roles** for fullstack/multi-feature apps—never invent vanity roles or roles for layers that do not exist.
+> **Right-Sized Specialization**: Every subagent MUST earn its cold-start token tax through either **disjoint `owned_paths` enabling real parallelism** or a **clean isolation boundary** (e.g., `read-only` blocking audit or noisy-log quarantine). Target **4–6 roles** for small/focused apps and **6–9 roles** for fullstack/monorepo apps—merge tightly coupled roles aggressively; never invent vanity roles or layers that do not exist.
 
 ## Scope Boundaries
 
@@ -33,13 +33,13 @@ Read [subagent-catalog.md](./references/subagent-catalog.md) and [subagent-templ
 
 ### Step 1 — Prerequisites & Seam-Based Roster Design
 
-1. Read `.agents/workflow-state.json`, `docs/ARCHITECTURE.md` (folder tree & boundaries), `docs/FLOWS.md`, `docs/DESIGN.md` (if `has_ui`), and `.agents/skills-manifest.json`. Stop if `.agents/skills-manifest.json` is missing. *(Do NOT wait for `docs/design/design-manifest.json`—when `has_figcraft: true`, this roster supports Step 8 `app-figcraft-design` directly.)*
+1. **Single parallel batch**: Read `.agents/workflow-state.json`, `docs/ARCHITECTURE.md`, `docs/FLOWS.md`, `docs/DESIGN.md` (if `has_ui`), and `.agents/skills-manifest.json` in one turn. Stop if `.agents/skills-manifest.json` is missing. *(Do NOT wait for `docs/design/design-manifest.json`—when `has_figcraft: true`, this roster supports Step 8 `app-figcraft-design` directly.)*
 2. Select ONLY the specialist roles from [subagent-catalog.md](./references/subagent-catalog.md) justified by real architectural seams in `docs/ARCHITECTURE.md`.
 3. Verify the **4 Anti-Collision & Quality Rules**:
    - **Disjoint Write Ownership**: Zero overlapping `owned_paths` between any two parallel-safe `writer` roles; root configs (`package.json`, lockfiles, `tsconfig.json`) belong solely to `foundation-tooling-engineer` (or Orchestrator).
    - **Read-Only Parallel Auditors**: All reviewers/auditors (`code-reviewer`, `security-reviewer`, `visual-qa-auditor`, etc.) are `mode: read-only`, output `CRITICAL/HIGH/MEDIUM/LOW` findings with `file:line`, and never edit files directly.
-   - **100% Skill Binding**: Every skill in `.agents/skills-manifest.json` is bound (`must_load_skills` or `on_demand_skills`) to at least one subagent.
-   - **Baked-In Writer Guardrails**: Every writer blueprint enforces *Inspect & Reuse Before Write*, unidirectional import boundaries, proper UI controls (zero raw `<select>`/`<input type="date">`/`alert()` for UI writers), and the structured Handoff Return Contract.
+   - **100% Skill Binding (Phase-Gated)**: Every skill in `.agents/skills-manifest.json` is mapped to at least one subagent—defaulting to **`on_demand_skills`** (loaded only in the matching wave/task). Keep `must_load_skills` to **0–1 tiny delta skill** per role; never eagerly bind E2E (`playwright-cli`) or thick framework manuals to every wave.
+   - **Lean Delta Guardrails**: Do NOT copy universal `AGENTS.md` essays into every `<role>.md` (since `AGENTS.md` auto-loads in every session). Put only role-specific delta rules, `owned_paths`, and the ≤10-line Handoff Return Contract inside each blueprint (~25–40 lines max).
 
 ### Step 2 — Roster Confirmation Gate (Gate 1 — HARD STOP)
 
@@ -52,12 +52,11 @@ Read [subagent-catalog.md](./references/subagent-catalog.md) and [subagent-templ
 ### Step 3 — Author `ROSTER.md` & `<role>.md` Blueprints
 
 After Gate 1 confirmation:
-1. Write `.agents/subagents/ROSTER.md` and one crisp `.agents/subagents/<role-name>.md` per approved role following [subagent-templates.md](./references/subagent-templates.md)—concrete paths from `ARCHITECTURE.md`, concrete skills from `skills-manifest.json`, zero generic fluff.
-2. Create any approved harness mirrors. Keep `steps["app-design-subagents"].status = "in_progress"`.
+1. Write `.agents/subagents/ROSTER.md`, **all** approved `.agents/subagents/<role-name>.md` blueprints, and any approved harness mirrors **in parallel in a single turn** per [subagent-templates.md](./references/subagent-templates.md)—concrete paths & skills, zero generic fluff. Keep `steps["app-design-subagents"].status = "in_progress"`.
 
 ### Step 4 — Review Gate (Gate 2 — HARD STOP) & Handoff
 
 1. Summarize created roles, disjoint write-ownership guarantees, and skill bindings; ask for approval via Harness-Optimal UX. **HARD STOP.**
 2. **After explicit approval**:
-   - Verify: zero overlapping parallel `owned_paths`, read-only auditors configured, 100% skill coverage, writer guardrails embedded, `.agents/workflow-state.json` updated to `steps["app-design-subagents"].status = "done"`.
+   - Verify: zero overlapping parallel `owned_paths`, read-only auditors configured, 100% phase-gated skill coverage, lean delta blueprints (no `AGENTS.md` copy), `.agents/workflow-state.json` updated to `steps["app-design-subagents"].status = "done"`.
    - Recommend proceeding to **`app-figcraft-design`** (Step 8) if `has_figcraft: true`, otherwise straight to **`app-plan-milestones`** (`docs/tasks/`).

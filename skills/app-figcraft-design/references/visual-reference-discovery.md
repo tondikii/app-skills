@@ -15,8 +15,8 @@
 
 ## 2. Discovery & Curation Steps
 1. Identify domain, target platforms, and density mix from `PRD.md`, `FLOWS.md`, and `DESIGN.md`.
-2. Fetch **1–3 real UI screenshots** (skip lifestyle marketing photos) for **3–5 top shipped products** into `docs/design/references/candidates/<slug>-<n>.png`. **Visually inspect every PNG** before recommending it.
-3. Synthesize **3–4 contrasting visual directions** (include a hybrid option when surfaces differ, e.g., touch register + dense desktop admin), marking **1 `(Recommended)`** with: reference product(s) + clickable PNG links, Visual DNA preview (font voice, anti-box-soup surface strategy, color proportion, signature patterns), and trade-offs. Include options for user-supplied reference or no external references.
+2. Fetch **1–2 real UI screenshots** (skip lifestyle marketing photos) **in parallel** for **2–3 top shipped products** into `docs/design/references/candidates/<slug>-<n>.png`. **Inspect all PNGs together in one turn** before recommending them.
+3. Synthesize **3 contrasting visual directions** (include a hybrid option when surfaces differ, e.g., touch register + dense desktop admin), marking **1 `(Recommended)`** with: reference product(s) + clickable PNG links, Visual DNA preview (font voice, anti-box-soup surface strategy, color proportion, signature patterns), and trade-offs. Include options for user-supplied reference or no external references.
 4. **HARD STOP**: Present via Harness-Optimal UX and wait for selection before touching `app.figcraft`.
 
 ## 3. Visual DNA Template (`docs/design/references/direction.md`)

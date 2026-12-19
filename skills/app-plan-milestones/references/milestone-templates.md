@@ -1,6 +1,6 @@
 # Milestone Index & Compact Task Plan Templates
 
-> Templates for `app-plan-milestones` combining user-testable milestone waves with zero-context task precision (`Files`, `Interfaces`, checkable `Steps`).
+> Templates for `app-plan-milestones` combining user-testable milestone waves with compact role-aligned tasks (`Files`, `Interfaces`, checkable `Steps`, zero duplicated prose).
 
 ## 1. Template: `docs/tasks/INDEX.md`
 
@@ -42,45 +42,45 @@ Append post-milestone tweaks as `M<n>-FIX-01` inside `M<n>-<slug>.md`, verify, b
 3. <Verify mobile viewport / Dark Mode if scoped.>
 
 ## Milestone Exit Gate (All Must Pass Before Stopping)
-- [ ] `<typecheck>` + `<lint>` + `<format:check>` + `<build>` pass (0 errors)
+- [ ] Full `<typecheck>` + `<lint>` + `<format:check>` + `<build>` pass once (exit 0, quiet logs)
 - [ ] `<unit + integration tests>` pass (incl. prior-milestone regressions on `M2+`)
-- [ ] E2E QA (`playwright-cli` / mobile) passes target `FLW-*`, **clicking open complex controls**, 0 console/network errors
-- [ ] Parallel read-only audits (`code-reviewer`, `security-reviewer`, `visual-qa-auditor`) report **0 CRITICAL, 0 HIGH**
+- [ ] DOM-first E2E QA (`playwright-cli` / mobile) passes target `FLW-*`, unique open controls checked once, 0 console/network errors
+- [ ] Diff-scoped read-only audit (`code + security` combined on mock `M1`, split on `M2+`; `visual-qa-auditor` only if UI changed) reports **0 CRITICAL, 0 HIGH**
 
 ---
 
-## Wave 0 — Foundation & Mechanical Tooling *(Sequential — `M1` only)*
+## Wave 0 — Foundation & Mechanical Tooling *(HARD Blocking Sequential Gate — `M1` only)*
 
 ### [ ] `M1-T01`: <Scaffold & Tooling Title>
-`Subagent: foundation-tooling-engineer | Skills: project-conventions, context7 | Refs: ARCHITECTURE.md §§6-11 | Depends: None`
+`Subagent: foundation-tooling-engineer | Skills: none (or on-demand only) | Refs: ARCHITECTURE.md §§6-11 | Depends: None`
 
 **Files:** Create: `<configs/scaffold>` | Modify: `<package.json>`
 **Interfaces:** Produces: `<verified scripts: typecheck, lint, format:check, test, build; canonical folder tree>`
 **Steps:**
-- [ ] Create canonical folder tree and configure strict typecheck, linter (import boundaries), formatter, and test runner.
-- [ ] Run `<typecheck && lint && format:check && test>` and confirm 0 errors.
-- [ ] Commit atomic scaffold (`chore: initialize scaffold and quality tooling`).
+- [ ] Create canonical folder tree; configure strict typecheck, linter (import boundaries), formatter, and test runner.
+- [ ] Install deps silently (temp-log output; inspect tail only on fail), run tooling checks once (exit 0).
+- [ ] Commit atomic scaffold (`chore: initialize scaffold and quality tooling`). *(Do NOT start Wave 1 until exit 0.)*
 
 ---
 
-## Wave 1+ — Behavioral / UI / Data Tasks *(Parallel — Disjoint Files)*
+## Wave 1+ — Behavioral / UI / Data Tasks *(Batch by Role; Disjoint Files Only if Parallel)*
 
 ### [ ] `M1-T02`: <Task Title>
-`Subagent: <role> | Skills: <skills> | Refs: <FR/SCR/FLW/CMP + FigCraft PNG> | Depends: <IDs>`
+`Subagent: <role> | Skills: <on-demand phase skill or none> | Refs: <FR/SCR/FLW/CMP + FigCraft PNG> | Depends: <IDs>`
 `States: populated, loading, empty, filtered-empty, error` *(UI tasks only)*
 
 **Files:** Create: `<paths>` | Modify: `<paths>` | Test: `<test paths>`
 **Interfaces:**
-- Consumes: `<exact components/ui/*, shared/*, schemas/*, lib/*, or repositories/* signatures to reuse>`
+- Consumes: `<exact components/ui/*, shared/*, schemas/*, lib/*, or repositories/* signatures>`
 - Produces: `<exact exported symbols/types downstream waves depend on>`
 **Steps:**
 - [ ] Write failing test(s) for core behavior, `BR-*`, and required states; confirm expected failure.
-- [ ] Implement minimal clean code honoring `ARCHITECTURE.md` boundaries & `DESIGN.md` controls (zero raw `<select>`/`<input type="date">`; inspect FigCraft PNG if `has_figcraft`).
-- [ ] Run `<test + typecheck + lint>` and confirm PASS.
+- [ ] Implement minimal clean code reusing shared layers & locked controls (no prose duplication).
+- [ ] Run **targeted** test(s) + affected package check with quiet flags (exit 0). *(Full suite runs once at Wave/Exit Gate.)*
 - [ ] Commit atomic task (`feat: ...`).
 
 ---
 
-## Final Wave — E2E QA & Parallel Milestone Gate Audits
-*(Atomic tasks for `e2e-qa-engineer` + parallel read-only `code-reviewer`, `security-reviewer`, and `visual-qa-auditor`.)*
+## Final Wave — E2E QA & Risk-Tiered Diff-Scoped Audits
+*(1 `e2e-qa-engineer` task [DOM-first + unique open controls once] + combined `code+security` audit on mock `M1` [split on `M2+`] + `visual-qa-auditor` only if UI files changed.)*
 ```

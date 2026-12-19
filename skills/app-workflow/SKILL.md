@@ -45,7 +45,7 @@ Phase C — Autonomous Milestone Execution
 
 ### Step 1 — Inspect & Reconcile State
 
-1. Check `.agents/workflow-state.json` and verify which canonical artifacts actually exist on disk.
+1. **Single-Turn Inspection**: Read `.agents/workflow-state.json` and check canonical `docs/` + `.agents/` artifact existence in **one parallel batch / single listing command** (never probe files one by one).
 2. **Reconcile Carefully**:
    - Missing state file on a fresh repo: initialize it when `app-prd` begins (using the schema below).
    - Artifact exists while step is `in_progress`: **keep `in_progress`** (it may still await Gate 2 approval)—never auto-promote to `done` without user confirmation.

@@ -31,7 +31,7 @@ Translate `docs/SPEC.md` and `docs/ARCHITECTURE.md` into `docs/FLOWS.md` **befor
 
 ### Step 1 — Prerequisites & 100% `FR-*` Surface Audit
 
-1. Read `docs/SPEC.md` (`FR-*`, `BR-*`, edge cases), `docs/ARCHITECTURE.md` (archetype, router, auth/offline model), and `.agents/workflow-state.json` (`has_ui`, `has_backend`). If `docs/ARCHITECTURE.md` is missing, stop and recommend `app-architecture` first.
+1. Read `docs/SPEC.md`, `docs/ARCHITECTURE.md`, and `.agents/workflow-state.json` **in parallel in one turn**. If `docs/ARCHITECTURE.md` is missing, stop and recommend `app-architecture` first.
 2. Map every `FR-*` to canonical surfaces (`SCR-01-Dashboard`, `SCR-02-CreateItem`, ...) and journeys (`FLW-01`, ...), listing every **Required Complex Control** (Select, Combobox, DatePicker, Dialog, Drawer, Table, Toast) and **Required State** (loading, empty, populated, filtered-empty, validation error, load/save failure, offline) per screen.
 3. Identify high-impact UX forks still undecided:
    - Create/edit surface pattern (dedicated page vs. slide-over drawer vs. modal) and screen consolidation vs. split.
@@ -41,9 +41,9 @@ Translate `docs/SPEC.md` and `docs/ARCHITECTURE.md` into `docs/FLOWS.md` **befor
 
 ### Step 2 — Adaptive UX Grilling (Gate 1 — HARD STOP)
 
-1. Ask **3–5 highest-leverage UX & flow trade-offs per round** across **1–2 rounds** via Harness-Optimal UX (never re-ask choices already settled in `PRD.md`/`SPEC.md`).
-2. If grilling reveals a missing requirement or business rule, confirm and **back-sync `docs/SPEC.md`** before locking `docs/FLOWS.md`.
-3. Set `steps["app-flows"].status = "in_progress"`, ask Round 1, and **HARD STOP**. Run a follow-up round only if replies open new flow ambiguities.
+1. **Target 1 crisp round**: batch **all** unlocked UX & flow trade-offs (up to 5–6 items) via Harness-Optimal UX (never re-ask `PRD.md`/`SPEC.md` facts). If none remain unlocked, draft straight to Gate 2.
+2. If grilling reveals a missing requirement/rule, confirm and **back-sync `docs/SPEC.md`** before locking `docs/FLOWS.md`.
+3. Set `steps["app-flows"].status = "in_progress"`, present questions, and **HARD STOP**. Run Round 2 **only** if replies expose new flow ambiguities.
 
 ### Step 3 — Draft `docs/FLOWS.md`
 
@@ -56,7 +56,7 @@ Translate `docs/SPEC.md` and `docs/ARCHITECTURE.md` into `docs/FLOWS.md` **befor
 
 ### Step 4 — Review Gate (Gate 2 — HARD STOP) & Handoff
 
-1. Summarize `SCR-*` count, `FLW-*` count, complex controls discovered (feeding `app-design`), and critical E2E journeys; ask for approval or edits via Harness-Optimal UX. **HARD STOP.**
+1. Summarize in a **scannable 5–8 line brief** (`SCR-*`/`FLW-*` counts, complex controls, critical E2E journeys); ask to approve or edit via Harness-Optimal UX. **HARD STOP.**
 2. **After explicit approval**:
    - Verify: 100% `FR-*` mapped, Per-Screen IA complete, valid Mermaid diagrams, zero `ARCHITECTURE.md`/`DESIGN.md` overlap, `.agents/workflow-state.json` updated to `steps["app-flows"].status = "done"`.
    - Recommend proceeding to **`app-design`** (`docs/DESIGN.md`) — or skip directly to **`app-curate-skills`** if `has_ui: false`.

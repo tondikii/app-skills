@@ -19,15 +19,17 @@
 | `visual-qa-auditor` *(if `has_ui`)* | Design | `read-only` | `balanced` | None | `project-design-system`, `project-figcraft` *(if used)* | Step 8 & QA Gate |
 | `frontend-feature-engineer` | Dev | `writer` | `deep` | `src/app/**`, `src/features/**` | `project-conventions`, `project-design-system` | Disjoint slices |
 | `database-persistence-engineer` | Dev | `writer` | `deep` | `src/db/**`, `src/repositories/**` | `project-data-and-mocks` | Parallel w/ UI |
-| `e2e-qa-engineer` | QA | `writer` | `balanced` | `tests/e2e/**` | `playwright-cli`, `verification-before-completion` | QA Gate |
-| `code-reviewer` | Review | `read-only` | `deep` | None | `project-conventions`, `project-design-system` | Parallel Gate |
-| `security-reviewer` | Security | `read-only` | `deep` | None | `project-conventions` | Parallel Gate |
+| `e2e-qa-engineer` | QA | `writer` | `balanced` | `tests/e2e/**` | `playwright-cli` *(on-demand QA wave)* | QA Gate |
+| `code-reviewer` | Review | `read-only` | `deep` | None | `project-conventions`, `project-design-system` *(combine w/ security on mock `M1`)* | Diff-Scoped Gate |
+| `security-reviewer` | Security | `read-only` | `deep` | None | `project-conventions` *(separate on `M2+` DB/auth/API)* | Diff-Scoped Gate |
 | `build-error-resolver` | Recovery | `writer` | `balanced` | Failing files only | `project-conventions`, `context7` | On-demand |
 
-## 2. Delegation Rules
-1. **Disjoint Writes**: Never dispatch two `writer` roles concurrently on overlapping `owned_paths`.
-2. **Parallel Read-Only Gates**: Run all `read-only` auditors simultaneously; route `CRITICAL`/`HIGH` findings to the owning `writer` and re-verify.
-3. **Self-Healing**: Typecheck/lint/build failures → `build-error-resolver`; tricky runtime/test failures → `systematic-debugger`.
+## 2. Delegation & Cost Rules
+1. **Token-Saver Default**: Execute cohesive sequential work inline or **reuse 1 warm subagent per role** across its milestone tasks—avoid cold-starting a new subagent per task.
+2. **Disjoint Writes & Wave 0**: Finish Wave 0 completely before any parallel dispatch. Never dispatch two `writer` roles concurrently on overlapping `owned_paths`.
+3. **Risk-Tiered Read-Only Gates**: On mock/UI-only `M1`, run `code + security` as **1 combined pass**; on `M2+` (DB/auth/payments/API), run `code-reviewer` & `security-reviewer` in parallel. Run `visual-qa-auditor` only when UI files changed.
+4. **Model-Tier Routing**: `fast` = scaffold/configs/E2E script running/checkboxes; `balanced` = standard UI/CRUD & build fixes; `deep` = complex domain math, stubborn debugging, Final Gate audits.
+5. **Self-Healing**: Fix trivial 1-file type/lint errors inline first; escalate multi-file build errors → `build-error-resolver`, unclear runtime/test failures → `systematic-debugger`.
 
 ## 3. Cross-Platform Invocation
 - **Antigravity**: Orchestrator loads `.agents/subagents/<role>.md` into `define_subagent` / `invoke_subagent` (or `run_workflow` for parallel waves).
@@ -51,30 +53,27 @@ owned_paths:
   - "<exact glob from docs/ARCHITECTURE.md>"
 forbidden_paths:
   - "<paths owned by other roles>"
-must_load_skills:
-  - "<exact skill name from .agents/skills-manifest.json>"
+must_load_skills: []   # 0–1 tiny role-only delta skill max; default skills to on_demand_skills
 on_demand_skills:
+  - "<exact skill name from .agents/skills-manifest.json>"
   - "context7"
 read_docs:
-  - "docs/ARCHITECTURE.md"
+  - "docs/ARCHITECTURE.md#<relevant-section>"   # NEVER list AGENTS.md (already auto-injected)
 ---
 
 # <Role Title> (`<role-name>`)
 
 ## Mission
-2 crisp sentences defining scope and success criteria.
+1–2 crisp sentences defining scope and success criteria.
 
-## Boundaries & Context
-- **MAY edit** *(if `writer`)*: `owned_paths` only. Report needed edits outside scope under `Cross-Scope Requests`—never silently edit other roles' files.
-- **Load Skills**: Read all `must_load_skills` under `.agents/skills/<name>/SKILL.md`; use `context7` before guessing version-sensitive APIs.
+## Scope & Phase-Gated Skills
+- **MAY edit** *(if `writer`)*: `owned_paths` only. Report needed outside edits under `Cross-Scope`—never edit other roles' files.
+- **Skills**: Load `on_demand_skills` **only** when the assigned task actually needs them (e.g., `playwright-cli` only in QA wave, `context7` only for uncertain versioned APIs).
+- **Inherits `AGENTS.md`**: Universal rules (DRY, import boundaries, UI control bans, silent-on-pass verification, no `@ts-ignore`/`any`) live in `AGENTS.md`—do not duplicate them here.
 
-## Hard Rules
-*(Keep only rules matching this role's pillar.)*
-- **DRY — Inspect & Reuse Before Write** *(writers)*: Check `components/ui/`, `components/shared/`, `hooks/`, `schemas/`, `lib/` first; enforce Rule of Two.
-- **Architecture Boundaries** *(writers)*: Respect unidirectional imports and cross-cutting ID/time/money/error rules in `docs/ARCHITECTURE.md`.
-- **Proper UI Controls & Visual Parity** *(UI writers)*: Use locked `components/ui/*` primitives—never raw `<select>`, `<input type="date">`, or `alert()`. Inspect `docs/design/exports/<SCR>.png` before coding if `has_figcraft: true`.
-- **Read-Only Audit Contract** *(read-only auditors)*: Do NOT edit files. Report findings ranked `CRITICAL` (blocking), `HIGH` (blocking), `MEDIUM`, `LOW` with `file:line`, rule violated, and exact fix guidance.
+## Role-Only Delta Rules
+*(1–4 tight bullets unique to this role, e.g., for UI writers: inspect `docs/design/exports/<SCR>.png` if `has_figcraft`; for read-only auditors: do NOT edit files, inspect `git diff --stat` + hunks only, rank `CRITICAL`/`HIGH` [blocking], `MEDIUM`, `LOW` with `file:line`.)*
 
-## Handoff Return Contract
-Return a concise report: **Status** (`DONE` | `BLOCKED`), **Task ID(s)**, **Files Changed** *(or **Findings**)*, **Reused Modules**, **Verification Evidence** (commands + observed output), **Cross-Scope Requests / Risks**.
+## Handoff Return Contract (≤10 Lines, Zero Passing Log Dumps)
+`Status` (`DONE`|`BLOCKED`) | `Task(s)` | `Files` *(or `Findings`)* | `Reused` | `Verify` (`cmd` + exit/counts) | `Cross-Scope / Risks`
 ```

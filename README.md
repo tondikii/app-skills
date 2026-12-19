@@ -40,8 +40,8 @@ flowchart LR
 | 7 | **[`app-design-subagents`](./skills/app-design-subagents/SKILL.md)** | Phase B | `.agents/subagents/` | Disjoint-ownership specialist roster (`ROSTER.md` + `<role>.md`) for parallel waves, optional `figcraft-designer` & read-only quality gates |
 | 8 | **[`app-figcraft-design`](./skills/app-figcraft-design/SKILL.md)** | Phase B *(Opt.)* | `docs/design/` | Real-app reference discovery (Gate 0), FigCraft Design System + open control states, screens, `@2x` PNGs & `design-manifest.json` using curated skills/subagents |
 | 9 | **[`app-plan-milestones`](./skills/app-plan-milestones/SKILL.md)** | Phase B | `docs/tasks/` | User-testable milestones (`M1`..`Mn`), Pre-Flight checks, Wave 0 tooling, compact `Files`/`Interfaces`/`Steps` tasks, User Test Scripts & Exit Gates |
-| 10 | **[`app-agents-md`](./skills/app-agents-md/SKILL.md)** | Phase B | `AGENTS.md` | Lean root command center (~80–150 lines) indexing SSOT docs, hard guardrails, skills, subagents & verified commands |
-| 11 | **[`app-execute-milestone`](./skills/app-execute-milestone/SKILL.md)** | Phase C | Verified `M<n>` | Continuous wave-by-wave execution with parallel subagents, bounded self-healing, live E2E/open-control QA, visual parity & parallel reviews |
+| 10 | **[`app-agents-md`](./skills/app-agents-md/SKILL.md)** | Phase B | `AGENTS.md` | Ultra-lean root command center (~60–100 lines) indexing SSOT docs, hard guardrails, verification gate & quiet commands |
+| 11 | **[`app-execute-milestone`](./skills/app-execute-milestone/SKILL.md)** | Phase C | Verified `M<n>` | Token-saver continuous execution (inline/reused roles, hard Wave-0 gate, silent-on-pass), DOM-first E2E/open-control QA & diff-scoped audits |
 
 ---
 
@@ -50,7 +50,7 @@ flowchart LR
 1. **Minimal-Prompt Friendly & Gap-Sensitive Questioning**: Start with a 3-word idea (or just *"start app-workflow"*). Every planning/setup skill detects missing context, asks focused questions using your harness's most UX-friendly interactive UI (with clean numbered fallback), and **strictly stops** to wait for your reply before writing anything.
 2. **Proper Interactive UI Controls**: Locks accessible primitive libraries in `ARCHITECTURE.md`, defines open-state/portal/keyboard behavior in `DESIGN.md`, bans raw browser `<select>`/`<input type="date">`/`alert()`, builds shared `components/ui/*` in M1 Wave 1, and clicks them open in live E2E QA.
 3. **Structural DRY & Stack-Adapted Standards**: Enforces `CMP-*` reuse, `Interfaces.Consumes/Produces`, *Inspect & Reuse Before Write*, unidirectional import boundaries, and Wave 0 strict typecheck/lint/format/test tooling.
-4. **User-Testable Milestones & Continuous Execution**: Every milestone ships a tangible deliverable (`M1` Interactive Core UI + Mock → `M2` Real Persistence → `M3` Auth/Integrations → `M4` Hardening), executed continuously wave-by-wave until all automated, E2E, visual, DRY, and security gates pass.
+4. **User-Testable Milestones & Lean Continuous Execution**: Every milestone ships a tangible deliverable (`M1` Interactive Core UI + Mock → `M2` Real Persistence → `M3` Auth/Integrations → `M4` Hardening), executed continuously in token-saver mode (reused roles/inline default, hard Wave-0 gate, silent-on-pass verification, diff-scoped audits) until all gates pass.
 
 ---
 

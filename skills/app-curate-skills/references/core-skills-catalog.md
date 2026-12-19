@@ -4,17 +4,18 @@
 
 ## 1. Tier 1 — Proven Core Defaults
 
-### Universal (Include for Every Project)
+### Universal (Keep Ultra-Lean)
 | Skill | Leverage | Preferred Source |
 | :--- | :--- | :--- |
-| **`context7`** | Live, version-specific library docs via CLI (`ctx7`) or MCP—prevents stale API hallucinations | `upstash/context7` (`npx ctx7@latest setup` — CLI/Skills mode preferred) |
-| **`systematic-debugging`** | Evidence-first root-cause investigation before editing code | `obra/superpowers` or concise local skill |
-| **`verification-before-completion`** | Fresh typecheck/lint/test/build execution & TDD verification before claiming done | `obra/superpowers` or local skill using `ARCHITECTURE.md` commands |
+| **`context7`** | Live, version-specific library docs via CLI (`ctx7`) or MCP—prevents stale API hallucinations (`on-demand`) | `upstash/context7` (`npx ctx7@latest setup` — CLI/Skills mode preferred) |
+| **`systematic-debugging`** | Concise evidence-first root-cause playbook loaded **only on failure** (`on-demand`) | **Local 15–25 line micro-skill** *(avoid 100+ line essay skills)* |
 
-### Conditional (Include ONLY When App Profile Matches)
+*(Fold **verification-before-completion** directly into root `AGENTS.md` as 4 bullets—fresh command, check exit code/output, zero claims without evidence, zero hack suppressions—instead of installing a verbose ~140-line external essay skill!)*
+
+### Conditional (Include ONLY When App Profile Matches — Default `on-demand`)
 | Condition | Skill | Leverage & Source |
 | :--- | :--- | :--- |
-| **Web / PWA / Hybrid UI** | **`playwright-cli`** | Token-efficient browser E2E, opening Select/DatePicker/Dialog controls, console/network audit & screenshots (`npm i -g @playwright/cli@latest && playwright-cli install --skills=agents` — `microsoft/playwright-cli`) |
+| **Web / PWA / Hybrid UI** | **`playwright-cli`** | Token-efficient browser E2E, DOM checks, open controls & screenshots — **`on-demand` (QA Wave only)** (`npm i -g @playwright/cli@latest && playwright-cli install --skills=agents` — `microsoft/playwright-cli`) |
 | **Mobile (RN/Expo / Flutter)** | **`mobile-e2e-qa`** | Simulator E2E (Maestro / Detox / Flutter `integration_test`) + native gestures/safe-area (`vercel-react-native-skills` for RN/Expo) |
 | **React / Next.js Web UI** | Vetted framework & a11y skills | e.g., `vercel-react-best-practices`, `vercel-composition-patterns`, `web-design-guidelines` (`vercel-labs/agent-skills`) |
 | **FigCraft Used (`has_figcraft`)** | **`project-figcraft`** | Unified custom Tier 3 skill with `references/` split for **design-time authoring** (`figcraft-cli`/MCP, Gate 0 reference craft, anti-"box-soup", 10-Point Craft Check) and **Phase C parity** (`design-manifest.json`, `exports/*.png`, live screenshot diff loop) |
@@ -41,6 +42,8 @@ npx ctx7@latest library <library-name> "<idioms, breaking changes, pitfalls>"
 `microsoft/playwright-cli`, `upstash/context7`, `vercel-labs/agent-skills`, `anthropics/skills`, `obra/superpowers`, `affaan-m/ecc`, plus official vendor repos (Supabase, Drizzle, Prisma, Expo, Stripe, Better Auth, Tailwind, FastAPI, Flutter, Tauri).
 
 ## 3. Right-Sizing Filter
-- **Target 6–12 focused skills** for standard apps (~12–15 max for polyglot/monorepo apps).
+- **Target 5–9 focused skills** for standard apps (~12 max for polyglot/monorepo apps).
+- **Default `priority: "on-demand"`** in manifest—mark `"must-load"` only for tiny project deltas not in `AGENTS.md`.
+- **Zero verbose essay bloat**: Trim/replace 100+ line motivational skills (e.g., "Rationalization Prevention" tables) with tight checklists; never duplicate `AGENTS.md` inside `project-conventions`.
 - **Zero irrelevant bloat**: Exclude skills for unused stacks (no Docker/K8s for a local SPA; no Postgres for a stateless CLI).
-- **Consolidate trivial overlaps**: Merge tightly coupled project conventions rather than spawning 25 micro-skills with colliding triggers.
+- **Consolidate trivial overlaps**: Merge tightly coupled project conventions rather than spawning micro-skills with colliding triggers.

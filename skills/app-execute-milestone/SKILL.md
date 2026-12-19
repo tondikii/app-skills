@@ -2,72 +2,60 @@
 name: app-execute-milestone
 description: >-
   Step 11 (Phase C) of the app workflow. Use after AGENTS.md and
-  docs/tasks/INDEX.md are ready—even from a minimal prompt like "execute M1",
-  "build next milestone", or "continue"—to autonomously run one complete
-  milestone wave-by-wave until all tasks, tests, live E2E/open-control checks,
-  FigCraft visual parity, and parallel DRY/security reviews pass, stopping only
-  at the verified milestone boundary with a Manual User Test Script.
+  docs/tasks/INDEX.md are ready—even from "execute M1" or "continue"—to
+  autonomously run one milestone wave-by-wave in token-saver mode until tests,
+  DOM-first E2E/open-control checks, visual parity, and diff-scoped audits pass,
+  stopping only at the verified boundary with a Manual User Test Script.
 ---
 
-# Autonomous Continuous Milestone Execution Engine
+# Autonomous Milestone Execution (Token-Saver Default)
 
-Execute one complete user-testable milestone (`M<n>`) **continuously wave-by-wave without mid-wave check-ins**—dispatching specialist subagents on disjoint files, self-healing ordinary failures, and stopping **only** when the full **Automated Milestone Exit Gate** passes (or a genuine external/ambiguity blocker requires user input).
+Run one milestone (`M<n>`) **continuously without mid-wave check-ins**—minimizing cold-starts, duplicate reads, and noisy logs while keeping every Exit Gate intact.
 
-## Scope Boundaries
+## Guardrails & Hard Stops
 
-- **Owns**: Wave-by-wave execution, ownership/interface verification, bounded self-healing, live progress tracking (`[ ]` → `[~]` → `[x]` / `[!]`) in `docs/tasks/M<n>-<slug>.md` & `INDEX.md`, post-milestone `M<n>-FIX-*` fixes, and back-syncing upstream docs if user feedback changes spec/UX.
-- **Excludes**: Silently altering product scope, weakening strict typecheck/lint rules, using `@ts-ignore`/`any` hacks, or skipping any Exit Gate check.
-
-## Interaction & Hard-Stop Rules (Blocker & Boundary Discipline)
-
-- **Autonomous Between Waves**: Once Pre-Flight passes with zero blockers, **do NOT pause** between waves to ask *"should I continue?"*—execute through the full Exit Gate continuously.
-- **Sensitive Blocker Stop**: If Pre-Flight fails (missing env secrets/API keys, unreachable services, unrelated dirty git state, unapproved prior milestone), OR mid-milestone hits genuine product ambiguity not answerable from `docs/`, OR exhausts 3 distinct self-healing attempts: ask the user cleanly via the harness's native interactive question tool (or numbered `a/b/c` markdown + quick-reply hint) and **HARD STOP** immediately—never guess or push past real blockers.
-- **Milestone Boundary Stop**: Once `M<n>` passes 100% of its Exit Gate, deliver the Completion Report + Manual User Test Script, present clear next actions (`Approve & execute M<n+1>`, `Request fixes (M<n>-FIX-*)`, `Pause here`) via Harness-Optimal UX, and **HARD STOP** until the user replies.
+- **Owns**: Wave execution, ownership/interface checks, bounded self-healing, progress updates in `docs/tasks/M<n>-<slug>.md` & `INDEX.md`, `M<n>-FIX-*` fixes, and upstream doc back-syncs.
+- **Excludes**: Unapproved scope changes, weakened checks, `@ts-ignore`/`any`/lint disables, or skipped Exit Gate items.
+- **Autonomous Between Waves**: Once Pre-Flight passes, do **not** ask *"continue?"* between waves.
+- **Mid-Milestone Stop Only On**: Pre-Flight failure (missing secret/service/dirty git/unapproved prior milestone), product ambiguity not in `docs/`, or 3 failed recovery attempts. Use native question tool (or numbered `a/b/c` markdown) and **HARD STOP**.
+- **Boundary Stop**: After Exit Gate passes 100%, deliver the Completion Report + Manual User Test Script and **HARD STOP**.
 
 ## Procedure
 
-Read [execution-protocols.md](./references/execution-protocols.md) for the Zero-Context Subagent Brief, Self-Healing matrix, Archetype-Adapted E2E protocol, and Completion Report template.
+Read [execution-protocols.md](./references/execution-protocols.md) **once** at start (execution modes, Delta Brief, silent logs, self-healing, DOM-first E2E, report template).
 
-### Step 1 — Prerequisites, Git Checkpoint, Pre-Flight & Resume
+### Step 1 — Lean Startup & Pre-Flight
 
-1. Read `AGENTS.md`, `.agents/workflow-state.json`, `docs/tasks/INDEX.md`, `.agents/subagents/ROSTER.md`, and **ONLY** the active milestone file (`docs/tasks/M<n>-<slug>.md`—keep other milestones out of context).
-2. Confirm `Depends On` prior milestone is `user_approved` (if not, ask whether to override or finish prior milestone first and **HARD STOP**).
-3. **Git Safety Checkpoint**: Check `git status`. If unrelated dirty edits exist, ask how to proceed and **HARD STOP**. Work on a clean milestone/feature branch and record `MILESTONE_BASE_SHA` for final diff-scoped audits.
-4. **Pre-Flight Check**: Verify every item in the milestone's `Pre-Flight` block (required env vars/secrets, startable local services like `docker compose up -d`, CLI/E2E runners). If anything external is missing, ask once right here and **HARD STOP**.
-5. **Resume Cleanly**: Skip `[x]` tasks in `M<n>-<slug>.md` and resume from the first `[~]` or `[ ]` task whose dependencies are met. Mark milestone `in_progress` in `M<n>-<slug>.md` and `INDEX.md`.
+1. **Single parallel startup turn (skip re-reading `AGENTS.md` if auto-injected)**: Read `.agents/workflow-state.json`, `docs/tasks/INDEX.md`, **only the header, Pre-Flight, and active wave** of `docs/tasks/M<n>-<slug>.md`, plus **one** shell call checking `git status --short`, `MILESTONE_BASE_SHA`, and `Pre-Flight` binaries. Read `ROSTER.md` only for unknown owners/`Cross-Scope Requests`.
+2. **No worker skills in orchestrator**: Do not load `playwright-cli`, framework skills, or `project-conventions` body here—only the worker executing that layer loads phase-relevant skills **on demand**.
+3. Verify `Depends On` milestone is `user_approved`, git working tree is clean on milestone branch, and every `Pre-Flight` item is ready; otherwise ask and **HARD STOP**.
+4. Skip `[x]` tasks, resume from first ready `[~]`/`[ ]` task, mark milestone `in_progress` in `M<n>-<slug>.md` & `INDEX.md`.
 
-### Step 2 — Continuous Wave-by-Wave Loop
+### Step 2 — Continuous Wave Loop
 
-Keep orchestrator context lean—delegate coding and deep file reads to subagents; retain only compact **Handoff Return Contracts**, verified exported symbols, and task checkboxes.
+1. **Hard Wave-0 Barrier**: If `Wave 0` (scaffold, root configs, lockfile, installs) has pending tasks, run it **alone** until exit `0`. Never start Wave 1 concurrently with Wave 0.
+2. **Fast Inline / Reused-Role Default**: Run cohesive tasks **inline** with **parallel file reads/edits batched in 1 turn** (warm prompt cache + zero cold-start tax!), or **reuse 1 persistent subagent per role** across its milestone tasks. Spawn a separate subagent **only** for noisy-log quarantine (`e2e-qa-engineer`, deep debug), read-only Exit Gate audits, or explicit `"fast parallel"` opt-in (≥2 heavy disjoint tasks post-Wave 0).
+3. **Model Routing & Disjoint Safety**: Map `ROSTER.md` `model_tier` (`fast`/`balanced`/`deep`) when supported; avoid mid-milestone model switches (breaks prompt cache). For parallel tasks, confirm disjoint `Files` and zero concurrent package installs. Use the **Delta Subagent Brief** (§1)—never paste `AGENTS.md`.
+4. **Integrate & Verify (No Triple Runs)**:
+   - Check `git diff --name-only` vs. owned paths and sync exported signatures; resolve `Cross-Scope Requests` before next wave.
+   - Inner task: targeted test(s) + affected package check in **one chained shell call** (respect host shell). Wave Gate: incremental cached `typecheck`/`lint`/`format:check` **once** (skip if final task passed it with zero edits since; never wipe build caches unless diagnosing corruption).
+   - **Silent-on-Pass**: Use quiet flags (`--silent`, `--quiet`, `--reporter=dot`, `--output-logs=errors-only`); temp-log verbose output and read tail only on exit ≠ `0`.
+   - Mark finished tasks `[x]`, update `X/N` in `INDEX.md`, commit atomically.
 
-For each pending wave:
-1. **Disjoint-File & Package Safety**: Confirm zero overlapping `Files` among concurrent tasks (serialize any overlap). Never allow parallel feature subagents to install packages or edit root `package.json`/lockfiles—route dependency additions via `Cross-Scope Requests` to `foundation-tooling-engineer` between waves.
-2. **Dispatch Specialists**: Mark active tasks `[~]` and dispatch each with the **Zero-Context Subagent Brief** ([execution-protocols.md](./references/execution-protocols.md) §1). Launch disjoint tasks in parallel when the harness supports parallel subagents (e.g., Antigravity `invoke_subagent`/`run_workflow`, Claude Code subagents); on single-agent harnesses, run sequentially while strictly adopting each role's `.agents/subagents/<role>.md`, `owned_paths`, and bound skills.
-3. **Post-Wave Integration & Verification**:
-   - **Ownership Audit**: Check `git diff --name-only` against each role's `owned_paths`.
-   - **Interface Sync**: Verify actual exports match `Interfaces.Produces` and pass any updated signatures to downstream waves.
-   - **Cross-Scope Routing**: Dispatch the owning role immediately for any legitimate `Cross-Scope Request` before starting the next wave.
-   - **Wave Gate**: Run `typecheck`, `lint`, `format:check`, and affected tests from `AGENTS.md`. On any failure, run **Step 3 (Bounded Self-Healing)** automatically.
-   - **Persist Progress**: Mark finished tasks `[x]` (and `- [x]` steps) in `M<n>-<slug>.md`, update `X/N` in `INDEX.md`, and ensure clean atomic commits.
+### Step 3 — Bounded Self-Healing (Max 3 Attempts)
 
-### Step 3 — Bounded Autonomous Self-Healing (Max 3 Attempts)
+- **1-file type/lint/format error** → fix inline (zero cold-start; zero hack suppressions).
+- **Multi-file/build error** → `build-error-resolver`. **Test/runtime/E2E failure** → 1 inline probe first, then `systematic-debugger` (root cause + regression test).
+- Unresolved after **3 distinct attempts** → mark `[!]`, keep logs, offer options, **HARD STOP**.
 
-- **Typecheck / Lint / Import-Boundary / Build failure** → dispatch `build-error-resolver` (zero `@ts-ignore`, `any`, or lint disables).
-- **Unit / Integration / Runtime / E2E failure** → dispatch `systematic-debugger` (prove root cause with evidence, minimal fix + regression test).
-- If the exact same blocker persists after **3 distinct recovery attempts**, mark the task `[!]`, preserve diagnostic logs, explain options via Harness-Optimal UX, and **HARD STOP**.
+### Step 4 — Milestone Exit Gate (All Must Pass)
 
-### Step 4 — Automated Milestone Exit Gate (All Must Pass)
+1. **Full Mechanical Suite (Once, Silent-on-Pass)**: `typecheck`, `lint`, `format:check`, `unit` + `integration` (incl. `M2+` regressions), and `build` — all exit `0`.
+2. **DOM-First E2E (`e2e-qa-engineer`)**: Run §3 (`eval`/`find` assertions first, unique open controls once, 0 console/net errors, lean screenshots). **Keep the QA dev server alive** across E2E, visual parity, and any fix re-checks; stop it only after the gate passes.
+3. **Parallel Diff-Scoped Read-Only Audits (`MILESTONE_BASE_SHA..HEAD`)**: Pass `git diff --stat` + changed paths only. Combine `code + security` into **1 pass** on mock/UI-only `M1`; launch `code-reviewer` + `security-reviewer` **in parallel** on `M2+` (real DB/auth/API/secrets), alongside `visual-qa-auditor` **only** if UI files changed.
+4. **Fix Loop**: Fix all `CRITICAL`/`HIGH` findings via owning role (batch independent edits in 1 turn) and re-run **only the failed check/audit** until **0 CRITICAL, 0 HIGH**.
 
-Once all implementation waves are `[x]`:
-1. **Fresh Mechanical Suite**: Run `typecheck`, `lint`, `format:check`, full `unit` + `integration` tests (incl. prior-milestone regressions on `M2+`), and `production build` from `AGENTS.md`—all MUST exit `0`.
-2. **Archetype-Adapted Live E2E & Open-Control QA (`e2e-qa-engineer`)**: Follow [execution-protocols.md](./references/execution-protocols.md) §3 (`playwright-cli` / Maestro / Desktop / CLI-API). For UI apps: verify target `FLW-*` (plus `M2+` reload/restart persistence), **explicitly click open complex controls (`Select`, `Combobox`, `DatePicker`, `Dialog`, `Drawer`)** confirming zero raw native controls & zero clipping, verify 0 console/network errors, and capture viewport + open-control screenshots.
-3. **Parallel Read-Only Audits (`MILESTONE_BASE_SHA..HEAD`)**: Simultaneously dispatch `code-reviewer` (DRY/Rule-of-Two, banned raw controls, import boundaries, error handling, spec parity), `security-reviewer`, and *(if `has_ui: true`)* `visual-qa-auditor` (live screenshots vs. `DESIGN.md` & `docs/design/exports/*.png` if `has_figcraft: true`). Pass commit range & file paths rather than huge raw diffs.
-4. **Blocking Fix Loop**: Route all `CRITICAL` and `HIGH` findings to the owning `writer` subagent, fix cleanly, and re-run affected mechanical, E2E, and auditor checks until **0 CRITICAL and 0 HIGH** remain. Stop temporary QA dev servers/browsers cleanly.
+### Step 5 — Boundary Handoff (HARD STOP) & Feedback
 
-### Step 5 — Boundary Handoff (HARD STOP) & Feedback Loop
-
-1. Check off all items in `## Milestone Exit Gate` and set status to **`verified_ready_for_user`** in `M<n>-<slug>.md` and `INDEX.md`.
-2. Output the **Milestone Completion & User Test Report** ([execution-protocols.md](./references/execution-protocols.md) §4) with fresh observed outputs and the Manual User Test Script, offer interactive next actions, and **HARD STOP**.
-3. **On User Reply**:
-   - **Fixes Requested**: Append `M<n>-FIX-01`, ... to `M<n>-<slug>.md`, back-sync `docs/SPEC.md`/`FLOWS.md`/`DESIGN.md` if requirements/UX changed, execute via owning subagent(s), re-verify affected gates, and present updated report (**HARD STOP**).
-   - **Approved**: Mark `M<n>` **`user_approved`** in `M<n>-<slug>.md` and `INDEX.md`, advance `active_milestone` to `M<n+1>` (or `null` if final) in `.agents/workflow-state.json` & `INDEX.md`, and launch `M<n+1>` if requested.
+1. Check off `## Milestone Exit Gate`, set `verified_ready_for_user` in `M<n>-<slug>.md` & `INDEX.md`, print compact Completion Report + Manual User Test Script (§4), and **HARD STOP**.
+2. **Fixes**: Append `M<n>-FIX-*`, back-sync `docs/` if spec/UX changed, fix, re-verify affected gates, **HARD STOP**. **Approved**: Mark `user_approved`, advance `active_milestone` (`M<n+1>` or `null`) in `.agents/workflow-state.json` & `INDEX.md`.
