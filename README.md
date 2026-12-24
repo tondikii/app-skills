@@ -1,68 +1,207 @@
-# app-skills (v2)
+# app-skills
 
-Cross-harness workflow skills for building, extending, and fixing apps with AI coding agents (**Antigravity**, **Codex**, **Claude Code**, **OpenCode**).
+**Cross-harness workflow skills for building, extending, and fixing apps with AI coding agents.**
 
-v2 consolidates 11 skills into **6 core skills**, cuts approval gates before the first line of code from ~17 to **3**, adds **design-as-code** (`DESIGN.md` in Google format + HTML prototype + Playwright screenshots + Impeccable), and moves harness-dependent capabilities into repo scripts and artifacts.
+Compatible with **Antigravity**, **Claude Code**, **Codex**, **OpenCode**, and any other CLI agent via plain-text fallback. Requires **Node.js >= 18** for zero-dependency helper scripts. License: [MIT](LICENSE).
 
-## Pipeline & Tracks
+---
 
-| Track | When | Route |
-| --- | --- | --- |
-| `full` | Empty repo / new app | `app-define` -> *Gate 1 (Scope)* -> `app-architect` -> `app-design` -> *Gate 2 (Arch+Design)* -> `app-plan` -> *Gate 3 (Plan)* -> `app-execute` |
-| `feature` | Existing app + add/extend feature | `app-define` (feature brief) -> `app-design` (delta, if UI) -> `app-plan` (1 milestone) -> `app-execute` |
-| `quick` | Bugfix / small tweak | `app-execute` (task mode, no state file needed) |
+## Why app-skills?
 
-## Core Skills
+AI coding agents often either rush straight into unarchitected code or stall with endless approval prompts. **app-skills v2** gives them a tight, repeatable engineering pipeline:
 
-| Skill | Purpose | Main Outputs |
-| --- | --- | --- |
-| [`app-workflow`](skills/app-workflow/SKILL.md) | Router, track detection, v1->v2 migration, `appctl.mjs` helper | `.agents/workflow-state.json`, `.agents/bin/appctl.mjs` |
-| [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/*.md`) |
-| [`app-architect`](skills/app-architect/SKILL.md) | Stack, DB seam, Wave 0 + CI, screen/flow map | `docs/ARCHITECTURE.md`, `docs/FLOWS.md` |
-| [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | `DESIGN.md`, `docs/design/prototype/`, `docs/design/screens/` |
-| [`app-plan`](skills/app-plan/SKILL.md) | Milestones, ready-made project kit, multi-harness adapters, `AGENTS.md`, `README.md` | `docs/tasks/`, `.agents/skills/`, `AGENTS.md`, `README.md` |
-| [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (test-first, Exit Gate) or quick task mode | Verified milestone or fix branch |
+- **6 focused core skills** (consolidated from 11 in v1) covering product definition, architecture, UI design, milestone planning, and verified execution.
+- **3 tracks (`full`, `feature`, `quick`)** so a bugfix does not drag you through a full product spec.
+- **3 approval gates before code** (down from ~17 in v1): Scope, Architecture + Design, and Plan — plus a Milestone Exit Gate after tests and visual checks pass.
+- **Design-as-code**: root `DESIGN.md` (Google format), exported CSS/Tailwind tokens, HTML prototypes, Playwright screenshots, and deterministic Impeccable checks.
+- **Harness-agnostic**: shared interaction protocols synced across every skill, zero-dependency Node scripts, and safe adapters for every major coding agent.
 
-### Optional Design Add-ons
+---
 
-- [`addons/app-design-figcraft`](addons/app-design-figcraft/SKILL.md) — FigCraft artboards & PNG exports (`design_addon: "figcraft"`)
-- [`addons/app-design-opendesign`](addons/app-design-opendesign/SKILL.md) — Open Design canvas & pin-to-comment (`design_addon: "opendesign"`)
+## Quick Start
 
-## Install per Harness
+### 1. Install
 
-Requires Node >= 18 for helper scripts (`appctl.mjs`, `export-tokens.mjs`, `install-project-kit.mjs`).
-
-| Harness | Skills directory | Project instructions | Optional setup |
-| --- | --- | --- | --- |
-| Antigravity | `.agents/skills` | `AGENTS.md` | Native `ask_question`, `update_steps`, `invoke_subagent` |
-| Claude Code | `.claude/skills` | `CLAUDE.md` (`@AGENTS.md`) | `install-project-kit.mjs --harness=claude` emits `.claude/agents/*.md` |
-| Codex | `.agents/skills` | `AGENTS.md` | `install-project-kit.mjs --harness=codex` emits `.codex/agents/*.toml` |
-| OpenCode | `.agents/skills` | `AGENTS.md` | `install-project-kit.mjs --harness=opencode` emits `.opencode/agents/*.md` |
-
-Using the `skills` CLI (run from this repo or GitHub URL):
+**Via `skills` CLI** (from a local clone or GitHub):
 
 ```bash
+npx skills add tondikii/app-skills
+# or inspect first from a local checkout:
 npx skills add . --list
 ```
 
-Using the Claude Code plugin marketplace manifest (`.claude-plugin/marketplace.json`):
+**Via Claude Code plugin marketplace** (`.claude-plugin/marketplace.json`):
 
 ```bash
 /plugin marketplace add tondikii/app-skills
 /plugin install app-skills@app-skills-marketplace
 ```
 
-Optional read-only `SessionStart` hooks (Antigravity, Claude Code, OpenCode) can be installed with the project kit:
+**Manual install:** copy `skills/` (and optionally `addons/`) into your harness's skills directory (see [Install & Harness Compatibility](#install--harness-compatibility)).
 
-```bash
-node skills/app-plan/scripts/install-project-kit.mjs --harness=all --with-hooks
+### 2. Start Working
+
+Trigger the router skill (`app-workflow`) with a natural prompt — it detects the right track automatically:
+
+| What you want | Example prompt | Track selected |
+| --- | --- | --- |
+| New app from scratch | `"Use app-workflow to build a personal pantry tracker web app."` | `full` |
+| Add/extend a feature | `"Add barcode scanning to this existing app using app-workflow."` | `feature` |
+| Fix a bug / small tweak | `"Fix the duplicate item bug on checkout."` | `quick` |
+
+### For AI Agents (Fast Orientation)
+
+If you are an AI agent reading this repository:
+
+1. **Entry point:** start at [`skills/app-workflow/SKILL.md`](skills/app-workflow/SKILL.md). It detects `full` / `feature` / `quick`, reconciles state with disk via `appctl.mjs status`, migrates v1 state if needed, and routes you to the next skill.
+2. **Authoritative rules:** follow [`docs/WORKFLOW_CONTRACT.md`](docs/WORKFLOW_CONTRACT.md) and [`shared/interaction-protocol.md`](shared/interaction-protocol.md).
+3. **Interaction rule:** batch pending questions in one call if your harness provides a native question tool; otherwise ask **exactly 1 numbered text question per turn** with `(Recommended)` first and end your turn. Reply in the user's language (skill files remain English).
+4. **Hard guardrails:**
+   - Never edit `gates` in `.agents/workflow-state.json` without explicit user approval.
+   - Never auto-run `curl | sh` installers or `impeccable install` (use pinned deterministic checks only — see [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md)).
+   - Never commit directly to `main`, force-push, or commit secrets (`.env`).
+   - Record autonomous decisions with `node .agents/bin/appctl.mjs decide "<what>" "<why>" "<risk>"`.
+
+---
+
+## How the Pipeline Works
+
+```mermaid
+flowchart LR
+    W["app-workflow<br/>(track router)"] --> D["app-define<br/>PRD + SPEC"]
+    D --> G1{{"Gate 1<br/>Scope"}}
+    G1 --> A["app-architect<br/>ARCH + FLOWS"]
+    A --> U["app-design<br/>DESIGN.md + prototype"]
+    U --> G2{{"Gate 2<br/>Arch + Design"}}
+    G2 --> P["app-plan<br/>milestones + kit + CI"]
+    P --> G3{{"Gate 3<br/>Plan"}}
+    G3 --> E["app-execute<br/>waves + tests + review"]
+    E --> GE{{"Exit Gate<br/>Verified build"}}
+
+    W -. "feature" .-> FB["app-define<br/>(feature brief)"]
+    FB -. "if UI" .-> UD["app-design<br/>(delta)"]
+    FB -. "no UI" .-> PF["app-plan<br/>(1 milestone)"]
+    UD -.-> PF
+    PF -. "Brief + Plan" .-> G3
+
+    W -. "quick" .-> Q["app-execute<br/>(task mode)"]
 ```
 
-To keep existing customized project-kit files untouched on update, pass `--no-overwrite`, or detect drift with `--check`.
+| Track | When to use | Route | Pre-code gates | State file |
+| --- | --- | --- | --- | --- |
+| `full` | Empty repo / new app | `app-define` → *Gate 1* → `app-architect` → `app-design` *(if UI)* → *Gate 2* → `app-plan` → *Gate 3* → `app-execute` | 3 | `.agents/workflow-state.json` |
+| `feature` | Existing app + add/extend feature | `app-define` (feature brief) → `app-design` *(delta, if UI)* → `app-plan` (1 milestone) → *Gate 3 (Brief + Plan)* → `app-execute` | 1 | `.agents/workflow-state.json` |
+| `quick` | Bugfix / small tweak | `app-execute` (task mode on `fix/<slug>`) | 0 *(unless risky)* | Not required |
 
-### Codex optional experimental flag
+Between gates, agents work autonomously and pause only for destructive operations, secrets/credentials, effects outside the repo, or 3 failed recovery attempts.
 
-By default, Codex's `request_user_input` tool is only available in Plan mode, so `app-*` skills fall back cleanly to asking **one numbered text question per turn**. If you want interactive one-at-a-time prompts in Default mode, you can opt in to Codex's **experimental** flag (`stage: UnderDevelopment`, default `false`, verified 2026-12-24 in `openai/codex`):
+---
+
+## Core Skills & Add-ons
+
+### Core Skills (`skills/`)
+
+| Skill | Role | Question quota | Main outputs |
+| --- | --- | --- | --- |
+| [`app-workflow`](skills/app-workflow/SKILL.md) | Router, track detection, v1→v2 migration, `appctl.mjs` setup | 1 if ambiguous | `.agents/workflow-state.json`, `.agents/bin/appctl.mjs` |
+| [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | ≤ 6 (`feature`: ≤ 4) | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/<NNN>-<slug>.md`) |
+| [`app-architect`](skills/app-architect/SKILL.md) | Stack, DB/Mock-to-Real seam, Wave 0 + CI, screen/flow map | ≤ 5 | `docs/ARCHITECTURE.md`, `docs/FLOWS.md` |
+| [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | ≤ 3 | `DESIGN.md`, `docs/design/references/`, `docs/design/prototype/`, `docs/design/screens/` |
+| [`app-plan`](skills/app-plan/SKILL.md) | Milestones, project kit, per-harness adapters, `AGENTS.md`, `README.md`, CI | — | `docs/tasks/`, `.agents/skills/`, `AGENTS.md`, `README.md`, `.github/workflows/ci.yml` |
+| [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (RED→GREEN→commit, review, Exit Gate) or quick task mode | ≤ 2 (`quick`) | Verified milestone branch or fix branch |
+
+### Optional Design Add-ons (`addons/`)
+
+Add-ons replace only the visual prototype/screenshot authoring step of `app-design`:
+
+| Add-on | State setting | Purpose |
+| --- | --- | --- |
+| [`app-design-figcraft`](addons/app-design-figcraft/SKILL.md) | `design_addon: "figcraft"` | FigCraft artboards & PNG exports |
+| [`app-design-opendesign`](addons/app-design-opendesign/SKILL.md) | `design_addon: "opendesign"` | Open Design canvas & pin-to-comment |
+
+---
+
+## What It Generates in Your Project
+
+After running through `app-plan` on a `full` track project, the target app has a clean, self-documenting structure:
+
+```text
+your-app/
+├── AGENTS.md                        # Project rules, commands, git safety (read by agents)
+├── CLAUDE.md                        # Generated for Claude Code (@AGENTS.md)
+├── DESIGN.md                        # Root visual system & tokens (Google format)
+├── README.md                        # Real quickstart & shipped features (no placeholders)
+├── .github/workflows/ci.yml         # Wave 0 CI pipeline (typecheck, lint, test, build, E2E)
+├── .agents/
+│   ├── workflow-state.json          # v2 state, track, gates, active_milestone
+│   ├── decisions.md                 # Logged autonomous decisions
+│   ├── bin/appctl.mjs               # Local copy of zero-dep workflow CLI
+│   ├── skills/                      # Project kit: app-debugging, app-verification, app-review,
+│   │                                #   project-design-system, project-conventions
+│   └── subagents/                   # Canonical roles: implementer, reviewer, debugger, e2e-qa
+├── .claude/agents/*.md              # Generated when Claude Code adapter enabled
+├── .codex/agents/*.toml             # Generated when Codex adapter enabled
+├── .opencode/agents/*.md            # Generated when OpenCode adapter enabled
+└── docs/
+    ├── PRD.md                       # Vision, personas, V1 scope, non-goals
+    ├── SPEC.md                      # Entities, BR-*, Given/When/Then FR-*, access matrix, NFR-*
+    ├── ARCHITECTURE.md              # Stack, persistence seam, folder tree, ADR-*, Wave 0
+    ├── FLOWS.md                     # Nav map, SCR-*, FLW-*, E2E matrix
+    ├── design/                      # References, HTML prototypes, Playwright PNGs
+    ├── changes/                     # Feature briefs (feature track)
+    └── tasks/                       # INDEX.md + M1-*.md, M2-*.md, ...
+```
+
+---
+
+## Built-in Helper Scripts (Zero Dependencies)
+
+All scripts run on Node.js >= 18 using built-in modules only:
+
+| Script | Key commands / flags | What it does |
+| --- | --- | --- |
+| [`skills/app-workflow/scripts/appctl.mjs`](skills/app-workflow/scripts/appctl.mjs) | `status [--json]`, `migrate`, `check <all\|ids\|state\|agents\|readme\|lock>`, `decide "<what>" "<why>" "<risk>"`, `decisions [--limit=N]` | Reconciles state with disk, migrates v1→v2 (with `.v1.bak`), validates ID/link/ADR/lockfile integrity, logs decisions. |
+| [`skills/app-plan/scripts/install-project-kit.mjs`](skills/app-plan/scripts/install-project-kit.mjs) | `--target=<dir>`, `--harness=auto\|all\|antigravity,claude,codex,opencode`, `--dry-run`, `--no-overwrite`, `--check`, `--with-hooks`, `--remove-hooks` | Installs ready-made kit skills, emits per-harness subagent adapters and `CLAUDE.md`, optionally installs read-only `SessionStart` hooks. |
+| [`skills/app-design/scripts/export-tokens.mjs`](skills/app-design/scripts/export-tokens.mjs) | `export-tokens.mjs DESIGN.md out/tokens.css [--tailwind]` | Exports design tokens from `DESIGN.md` to CSS variables (and optional Tailwind config). |
+| [`skills/app-design/scripts/fetch-references.mjs`](skills/app-design/scripts/fetch-references.mjs) | `catalog --archetype=<archetype>`, `promote` | Gathers and manages visual reference candidates in `docs/design/references/`. |
+| [`skills/app-plan/scripts/audit-external-skill.mjs`](skills/app-plan/scripts/audit-external-skill.mjs) | Audits external skills with SHA-256 hashing & lockfile checks | Verifies third-party skills before bringing them into a project. |
+| [`skills/app-workflow/scripts/session-start.mjs`](skills/app-workflow/scripts/session-start.mjs) | Installed via `--with-hooks` | Read-only session startup context injection for Antigravity, Claude Code, and OpenCode. |
+
+---
+
+## Install & Harness Compatibility
+
+Status reflects current verified evidence in [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md). No harness is labeled **Verified E2E** until a live scenario run is recorded in [`bench/RESULTS.md`](bench/RESULTS.md).
+
+| Harness | Status | Skills dir | Instructions | Adapters generated by `install-project-kit.mjs` |
+| --- | --- | --- | --- | --- |
+| **Antigravity** | Adapter-Tested | `.agents/skills` | `AGENTS.md` | Canonical `.agents/`, optional `.agents/hooks.json`; native question/subagent/steps adapters |
+| **Claude Code** | Adapter-Tested | `.claude/skills` | `CLAUDE.md` (`@AGENTS.md`) | `.claude/agents/*.md`, optional `hooks.SessionStart` in `.claude/settings.json` |
+| **Codex** | Adapter-Tested | `.agents/skills` | `AGENTS.md` | `.codex/agents/*.toml` |
+| **OpenCode** | Adapter-Tested | `.agents/skills` | `AGENTS.md` | `.opencode/agents/*.md`, optional `.opencode/plugins/app-skills-session.mjs` |
+| **Any other agent CLI** | Fallback | Any | `AGENTS.md` | Uses `appctl.mjs` + 1 numbered text question/turn |
+
+### Optional Read-only SessionStart Hooks
+
+Install or check project-kit files (including optional hooks) in a target project:
+
+```bash
+# Install for all harnesses with read-only SessionStart hooks
+node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --harness=all --with-hooks
+
+# Update safely without overwriting customized files
+node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --no-overwrite
+
+# Detect drift against the template kit
+node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --check
+
+# Remove hooks
+node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --remove-hooks
+```
+
+### Codex Optional Experimental Flag
+
+By default, Codex exposes `request_user_input` only in Plan mode, so `app-*` skills fall back cleanly to **one numbered text question per turn**. To opt into interactive prompts in Default mode, you can enable Codex's **experimental** flag (`stage: UnderDevelopment`, default `false`, verified 2026-12-24 in `openai/codex`):
 
 ```toml
 # ~/.codex/config.toml (optional, experimental)
@@ -70,29 +209,71 @@ By default, Codex's `request_user_input` tool is only available in Plan mode, so
 default_mode_request_user_input = true
 ```
 
-Or: `codex features enable default_mode_request_user_input`. Skills never depend on this flag.
+Or run `codex features enable default_mode_request_user_input`. Skills never depend on this flag.
 
-## Validation & Tests (Repo)
+---
+
+## Design-as-Code & Quality Gates
+
+- **Reference-driven UI:** `app-design` collects candidates, builds contrasting directions in `directions.html`, locks tokens and complex controls in root `DESIGN.md`, and runs deterministic linting (`@google/design.md@0.5.0 lint DESIGN.md`).
+- **Screenshot critique:** builds token-only HTML prototypes for hero screens, captures desktop (`1440×900`) and mobile (`390×844`) screenshots in light/dark via Playwright, and checks them with `impeccable@4.13.20 detect` (`detect` only — never `install`) plus a 10-point quality bar and Reference Fidelity Audit.
+- **Execution Exit Gate:** before a milestone is marked ready for user approval, `app-execute` requires passing typecheck/lint/unit/integration/build, committed E2E tests (Playwright + axe-core WCAG gate), visual parity comparison, NFR gates (Lighthouse, bundle size, dependency audit), diff-scoped review (0 CRITICAL/HIGH), and a verified Quickstart `README.md`.
+- **Pinned tooling:** third-party package versions and licenses are logged in [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md). Repo CI rejects `@latest` and unpinned `npx --yes` installs inside skills and add-ons.
+
+---
+
+## Repository Layout
+
+```text
+app-skills/
+├── skills/            # 6 core skills (app-workflow, app-define, app-architect,
+│                      #   app-design, app-plan, app-execute)
+├── addons/            # Optional design add-ons (figcraft, opendesign)
+├── shared/            # Source-of-truth interaction protocol & harness adapters
+├── scripts/           # sync-shared.mjs, validate-skills.mjs, prepare-release.mjs
+├── tests/             # Node test suite covering scripts & fixtures
+├── evals/             # 3-layer automated evals (triggers, compliance, project grader)
+├── bench/             # Open benchmark kit vs obra/superpowers + pantry-base fixture
+├── examples/          # Real showcase index (tondikii/app-skills-showcase-pantry)
+├── docs/              # Contract, compatibility matrix, migration guide, upstream pins
+└── .claude-plugin/    # Claude Code plugin & marketplace manifests
+```
+
+---
+
+## Development & Validation
+
+Run the repo checks before opening a PR (all use Node >= 18):
 
 ```bash
-node scripts/sync-shared.mjs --check
-node scripts/validate-skills.mjs
-node --test "tests/*.test.mjs"
-node evals/eval-triggers.mjs --mode=offline
-node scripts/prepare-release.mjs --check
+npm run sync:check       # node scripts/sync-shared.mjs --check
+npm run validate         # node scripts/validate-skills.mjs
+npm test                 # node --test "tests/*.test.mjs"
+npm run eval:offline     # node evals/eval-triggers.mjs --mode=offline
+npm run release:check    # node scripts/prepare-release.mjs --check
 ```
+
+After editing files in `shared/`, sync them into every skill and add-on:
+
+```bash
+npm run sync             # node scripts/sync-shared.mjs
+```
+
+---
 
 ## Documentation
 
-- [docs/WORKFLOW_CONTRACT.md](docs/WORKFLOW_CONTRACT.md) — v2 contract (gates, state, authoring rules)
-- [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) — honest harness compatibility matrix & promotion protocol
-- [docs/MIGRATION.md](docs/MIGRATION.md) — migrating from v1 to v2
-- [docs/UPSTREAM_PINS.md](docs/UPSTREAM_PINS.md) — verified upstream versions and licenses
-- [evals/README.md](evals/README.md) — 3-layer automated eval suite
-- [bench/README.md](bench/README.md) — open benchmark kit vs `obra/superpowers`
-- [examples/README.md](examples/README.md) — external real showcase index & grading guide
-- [CHANGELOG.md](CHANGELOG.md) — release history
+| Document | Purpose |
+| --- | --- |
+| [`docs/WORKFLOW_CONTRACT.md`](docs/WORKFLOW_CONTRACT.md) | Authoritative v2 contract (skills, tracks, gates, state, CI rules) |
+| [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | Honest harness compatibility matrix & E2E promotion protocol |
+| [`docs/MIGRATION.md`](docs/MIGRATION.md) | Upgrading projects from v1 (11 skills) to v2 (6 skills) |
+| [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md) | Verified third-party package versions, licenses, and caveats |
+| [`evals/README.md`](evals/README.md) | 3-layer automated evaluation suite (EN + ID triggers, compliance, project grading) |
+| [`bench/README.md`](bench/README.md) | Open benchmark kit comparing `app-skills` vs `obra/superpowers` |
+| [`examples/README.md`](examples/README.md) | External showcase index (`tondikii/app-skills-showcase-pantry`) & grading guide |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history |
 
 ## License
 
-See [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
