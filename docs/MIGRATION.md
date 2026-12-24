@@ -1,0 +1,33 @@
+# Migrating from v1 to v2
+
+v2.0.0 is a breaking change in skill names and workflow state schema. Project docs (`docs/PRD.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/FLOWS.md`, `docs/tasks/*`) keep their names and do not need to be rewritten.
+
+## Skill Mapping
+
+| v1 skill (removed) | v2 skill |
+| --- | --- |
+| `app-workflow` | `app-workflow` (updated: tracks, `appctl.mjs`, auto-migrate) |
+| `app-prd`, `app-spec` | `app-define` |
+| `app-architecture`, `app-flows` | `app-architect` |
+| `app-design` | `app-design` (Google `DESIGN.md` + HTML prototype + screenshots) |
+| `app-figcraft-design` | `addons/app-design-figcraft` (optional) |
+| `app-curate-skills`, `app-design-subagents`, `app-plan-milestones`, `app-agents-md` | `app-plan` |
+| `app-execute-milestone` | `app-execute` (milestone mode + quick task mode) |
+
+## Migrating an Existing v1 Project
+
+1. Run `app-workflow` (it copies `appctl.mjs` to `.agents/bin/appctl.mjs`).
+2. Or run directly:
+   ```bash
+   node .agents/bin/appctl.mjs migrate
+   node .agents/bin/appctl.mjs check state
+   ```
+3. What `migrate` does:
+   - Saves a backup at `.agents/workflow-state.json.v1.bak`.
+   - Maps v1's 10 steps to v2's 4 planning steps (`done` only if every source step is `done` or `skipped`).
+   - Maps `has_figcraft: true` to `design_addon: "figcraft"`.
+   - Moves `docs/DESIGN.md` to root `DESIGN.md` if root `DESIGN.md` does not already exist.
+4. After migrating:
+   - Update any pointers to `docs/DESIGN.md` in `AGENTS.md` or docs to root `DESIGN.md`.
+   - Optionally re-run `app-design` to upgrade `DESIGN.md` to Google format and add HTML prototypes + screenshots.
+   - Optionally run `install-project-kit.mjs --target=. --harness=auto` from `app-plan` to install the ready-made kit skills and per-harness subagent adapters.

@@ -1,26 +1,38 @@
 ---
 name: app-design
-description: >-
-  Step 5: Define semantic light/dark tokens, layout archetypes, CMP-* reuse
-  matrix, accessible control contracts, a11y, and has_figcraft opt-in in
-  docs/DESIGN.md.
+description: Design UI as code. Discovers visual references, writes Google-format DESIGN.md, builds HTML prototypes with screenshots, runs lint and critique, then stops at Architecture+Design gate.
 ---
 
-# App Design System (`docs/DESIGN.md`)
+# App Design (`DESIGN.md` + Prototype + Screenshots)
 
-**Scope**: Owns aesthetic direction, light/dark tokens, typography/icons/z-index/motion, `SCR-*` layout archetypes, `CMP-*` reuse matrix, complex controls contract, overflow/microcopy/WCAG AA. Excludes fields/journeys (`FLOWS.md`), stack/folders (`ARCHITECTURE.md`), requirements (`SPEC.md`).
+Follow [interaction protocol](references/_shared-interaction-protocol.md) and [harness adapters](references/_shared-harness-adapters.md). Reply in the user's language. Quota: <= 3 questions.
 
-**Rules**: Never guess aesthetic, theme, accent/font, density, or `has_figcraft` (skip only on explicit fast-track defaults). Use native interactive prompts with `(Recommended)` first (numbered `a/b/c` fallback). **HARD STOP** on every question or Gate 2 review. Keep `steps["app-design"].status = "in_progress"` until explicit approval.
+**Owns**: root `DESIGN.md` (Google format + app-skills sections), `docs/design/references/`, `docs/design/prototype/*.html`, `docs/design/prototype/tokens.css`, `docs/design/screens/*.png`.
+**Excludes**: requirements (`docs/SPEC.md`), stack/folders (`docs/ARCHITECTURE.md`), screen inventory/journeys (`docs/FLOWS.md`).
+
+If `has_ui: false` (and user did not ask for a CLI format spec), set `steps["app-design"].status = "skipped"` and proceed to the Architecture+Design gate (architecture only).
 
 ## Procedure
 
-1. **Extract (1 parallel batch)**: Read `.agents/workflow-state.json`, `docs/ARCHITECTURE.md`, and `docs/FLOWS.md` (stop if `FLOWS.md` missing). If `!has_ui`, ask skip (`status: "skipped"`) vs. tiny CLI format spec and **STOP**. Extract all complex controls, 2+ screen patterns (`CMP-*`), and device/ergonomic bounds from `FLOWS.md`.
-2. **Gate 1 — Visual Direction (STOP)**: Ask all 5 choices in **1 round** (Round 2 only on new ergonomic edge cases):
-   - Aesthetic & mood
-   - Theme (Light / Dark / Light+Dark)
-   - Brand accent & font character
-   - Density & nav chrome (sidebar / top-nav / bottom tabs)
-   - **`has_figcraft` opt-in**: run optional Step 8 `app-figcraft-design` (so skills & subagents include FigCraft support) vs. skip?
-   Set `status = "in_progress"`, ask, **STOP**.
-3. **Draft**: Load [design-template.md](./references/design-template.md) and [complex-controls-checklist.md](./references/complex-controls-checklist.md). Map every `SCR-*` to a layout archetype (no field duplication), build the `CMP-*` matrix (`ui` vs. `shared`), and contract every control present in `FLOWS.md` using the locked primitive library from `ARCHITECTURE.md`.
-4. **Gate 2 — Review (STOP) & Handoff**: Show a 5–8 line summary (aesthetic, theme, `CMP-*` count, controls, `has_figcraft`); ask approve/edit (**STOP**). On approval, set `steps["app-design"].status = "done"`, lock `has_figcraft` in state (`false` → mark `app-figcraft-design: skipped`; `true` → leave `pending`), and recommend **`app-curate-skills`**.
+1. **Extract (1 batch):** read `.agents/workflow-state.json`, `docs/ARCHITECTURE.md` (UI primitive lock), `docs/FLOWS.md` (`SCR-*`, `CMP-*` candidates, complex controls), `docs/SPEC.md` (real copy/data). Stop if `FLOWS.md` is missing.
+2. **References & direction:** follow [visual-reference-discovery.md](references/visual-reference-discovery.md). Fetch 2-3 real product references into `docs/design/references/candidates/`. Build `docs/design/prototype/directions.html` with 3 contrasting visual directions using real `SPEC.md` copy, screenshot it, view it yourself, and ask ONE question (<= 3 total in this stage) to pick a direction, theme (light / dark / both), and accent/font preference if unsettled. Skip if the user supplied a direction. Write `docs/design/references/direction.md`.
+3. **Author root `DESIGN.md`:** use [design-md-template.md](references/design-md-template.md) and [complex-controls-checklist.md](references/complex-controls-checklist.md). Map every `SCR-*` to a layout archetype, build the `CMP-*` reuse matrix (`ui` vs `shared`), contract every complex control with the locked primitive library from `ARCHITECTURE.md`, and complete both light and dark tokens when theme includes both.
+4. **Export tokens & lint:**
+   - `node <skill-dir>/scripts/export-tokens.mjs DESIGN.md docs/design/prototype/tokens.css` (and `--tailwind` if using Tailwind; Wave 0 reuses this output).
+   - `npx --yes @google/design.md@0.5.0 lint DESIGN.md` — fix broken refs and WCAG contrast errors.
+5. **Prototype & screenshots:**
+   - If `design_addon` is `figcraft`: delegate prototype + screenshot steps to `app-design-figcraft` and expect PNGs at `docs/design/screens/<SCR>-<viewport>-<theme>.png`.
+   - If `design_addon` is `opendesign`: delegate HTML prototype authoring to `app-design-opendesign` (writes `docs/design/prototype/<SCR>.html`), then return here to run the Playwright screenshot step.
+   - Otherwise follow [prototype-protocol.md](references/prototype-protocol.md): build HTML prototypes for 2-3 hero `SCR-*` (populated, empty, loading, error, open states for Select/DatePicker/Dialog/Drawer), capture desktop (1440x900) and mobile (390x844) screenshots in light and dark via Playwright. Mobile-native apps use the 390x844 HTML prototype as the visual reference; simulator parity is checked in `app-execute`.
+6. **View & critique loop (max 3 rounds):** open every screenshot with your harness's image-view method. Run `npx --yes impeccable@4.13.20 detect docs/design/prototype/` (`detect` only, NEVER `install`). Walk the 10-point [design-quality-bar.md](references/design-quality-bar.md). Fix defects, re-screenshot changed screens only. If still failing after round 3, report remaining defects honestly.
+7. **Architecture+Design gate (stop):** 5-8 lines summarizing stack/repo shape (from `ARCHITECTURE.md`), `SCR/FLW/CMP` counts, visual direction, theme, lint/impeccable status, and links to screenshots. Ask approve/edit. On approval: `app-design` -> `done`, `gates.architecture_design = true`, route to `app-plan`.
+
+## Feature track (delta)
+
+When `track: feature` and the feature brief marks `New UI? yes`: skip reference discovery unless the user asks for a redesign, update only affected tokens/`CMP-*`/`SCR-*` in `DESIGN.md`, prototype and screenshot only the changed screens, run the critique loop, then pass to `app-plan`.
+
+## Rules
+
+- Never present screenshots you have not viewed (if your harness cannot view images, state that explicitly and report DOM/metric checks only).
+- Never use `impeccable install` (it wires agent hooks). Only `detect`.
+- Keep Impeccable pinned at `4.13.20`; if unavailable or failing audit, rely on the 10-point quality bar and axe.

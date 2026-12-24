@@ -1,61 +1,49 @@
 ---
 name: app-workflow
-description: >-
-  Route, inspect, resume, skip, or revise the 11-step app-skills pipeline via
-  .agents/workflow-state.json. Use to start a new app or continue the workflow.
+description: Entry point for building or changing an app with app-skills. Detects the track (full, feature, quick), migrates v1 state, shows status, and routes to the next skill.
 ---
 
 # App Workflow Router
 
-Reconcile `.agents/workflow-state.json` with disk, show compact status, and route to the next skill.
+Detect the track, reconcile state with disk, show compact status, route to the next skill.
+Follow [interaction protocol](references/_shared-interaction-protocol.md) and [harness adapters](references/_shared-harness-adapters.md). Reply in the user's language.
 
-**Rules**: Use native interactive prompts with `(Recommended)` first (numbered `a/b/c` fallback). Never re-ask stated answers. On any routing question, **STOP immediately**—do not write files or invoke the next skill in the same turn.
+## Pipeline
 
-## Pipeline Order
+`app-define` -> `app-architect` -> `app-design` -> `app-plan` -> `app-execute` (one milestone at a time).
+Gates: Scope (end of define), Architecture+Design (end of design), Plan (end of plan), Milestone Exit (end of each execute).
 
-- **Phase A**: `[1] app-prd` (`docs/PRD.md`) → `[2] app-spec` (`docs/SPEC.md`) → `[3] app-architecture` (`docs/ARCHITECTURE.md`) → `[4] app-flows` (`docs/FLOWS.md`) → `[5] app-design` (`docs/DESIGN.md`, skip if `!has_ui`)
-- **Phase B**: `[6] app-curate-skills` (`.agents/skills-manifest.json`) → `[7] app-design-subagents` (`.agents/subagents/ROSTER.md`) → `[8] app-figcraft-design` (`docs/design/design-manifest.json`, optional: `has_figcraft: true`) → `[9] app-plan-milestones` (`docs/tasks/INDEX.md`) → `[10] app-agents-md` (`AGENTS.md`)
-- **Phase C**: `[11] app-execute-milestone` (active `M<n>`)
+## Tracks
+
+| Track | When | Route |
+|---|---|---|
+| `full` | Empty repo, or "build a new app" | define -> architect -> design (if UI) -> plan -> execute |
+| `feature` | Existing app (has state or code) + "add/extend feature" | define (feature brief) -> design delta (only if new UI) -> plan (1 milestone) -> execute |
+| `quick` | "bug", "fix", small tweak | `app-execute` in task mode, no state needed |
+
+Unclear which track: ask ONE question (Recommended option first), then stop.
 
 ## Procedure
 
-1. **Inspect (1 parallel batch)**: Read `.agents/workflow-state.json` and list canonical `docs/` + `.agents/` artifacts together.
-   - Fresh repo without state file: let `app-prd` create it.
-   - Artifact exists + `in_progress`: keep `in_progress` (never auto-promote to `done`).
-   - Disk/state mismatch (untracked artifact or deleted `done` file): ask trust disk vs. re-run (**STOP**).
-   - `has_ui: false`: auto-skip `app-design` (unless CLI format spec requested) and `app-figcraft-design`.
-2. **Compact Status**: Output a tight table (`Step | Status | Artifact`, plus `active_milestone` in Phase C).
-3. **Route**:
-   - **Start / Resume**: First `in_progress` or `pending` step. If `in_progress` + artifact exists and user hasn't approved → ask approve/revise (**STOP**).
-   - **FigCraft Gate**: After `app-design` is `done` and before `app-curate-skills`, if `has_figcraft` is unset → ask Run Step 8 vs. Skip (**STOP**); on skip set `has_figcraft: false`, `app-figcraft-design: skipped`. Run Step 8 after `ROSTER.md` only when `has_figcraft: true`.
-   - **Phase C**: Once `app-agents-md` is `done`, route to `app-execute-milestone` for `active_milestone` (or `M<n>-FIX-*` if `verified_ready_for_user`).
-   - **Skip Request**: Allow `app-figcraft-design` (or `app-design` if `!has_ui`); warn & **STOP** before skipping mandatory steps.
-   - **Upstream Revision**: Re-run requested skill in update mode, then list impacted downstream docs.
-   - **Brownfield**: Scan repo manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pubspec.yaml`, etc.) and carry constraints through `app-prd` → `app-architecture`.
-   - Load and follow the target skill's `SKILL.md`.
+1. **Quick track short-circuit:** if `track` is `quick`, skip `appctl` and state setup and go straight to `app-execute` in task mode.
+2. **Install helper (first run on `full`/`feature`, no questions).** Copy [appctl.mjs](scripts/appctl.mjs) to `<project>/.agents/bin/appctl.mjs`. All later skills call `node .agents/bin/appctl.mjs ...`. No Node: do the same checks by hand and say so.
+3. **Inspect in ONE command:** `node .agents/bin/appctl.mjs status`. It prints state vs disk, the next step, and the files to read. Do not explore the repo beyond that.
+   - State is v1 (`version: 1`): run `node .agents/bin/appctl.mjs migrate`, report what moved, then continue.
+   - No state file + code present, no app-skills docs (brownfield): do a **light bootstrap**, not the whole pipeline: scan manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pubspec.yaml`, ...), write a short `docs/ARCHITECTURE.md` and `AGENTS.md`, create state with `track` set by the request.
+   - No state file + empty repo: create state per [state schema](references/state-schema.md) (`track: full`).
+   - MISMATCH lines: ask once: trust disk vs re-run the step. Then stop.
+4. **Show status table** (5 lines max): step, status, artifact. Add `active_milestone` once planning is done.
+5. **Route** to the `next:` skill and follow its `SKILL.md`:
+   - Start/resume: first non-done step. If a step is `in_progress` with its artifact present and not yet approved: ask approve/revise at its gate, then stop.
+   - `has_ui: false`: `app-design` is skipped automatically.
+   - `design_addon` is `figcraft` or `opendesign`: `app-design` delegates the visual steps to that add-on.
+   - Upstream revision requested: re-run that skill in update mode, then list impacted downstream docs.
+   - Skip request for a mandatory step: warn once, then stop for the answer.
+   - All planning done: route to `app-execute` for `active_milestone`.
+6. Never write files for the next skill in the same turn that you stop for a routing question.
 
-## State Schema (`.agents/workflow-state.json`)
+## Rules
 
-```json
-{
-  "version": 1,
-  "project_name": "string",
-  "app_archetype": "fullstack-web | client-only-web | mobile-local-db | mobile-fullstack | desktop | cli-api | hybrid",
-  "has_ui": true,
-  "has_backend": true,
-  "has_figcraft": false,
-  "steps": {
-    "app-prd": { "status": "pending", "artifact": "docs/PRD.md" },
-    "app-spec": { "status": "pending", "artifact": "docs/SPEC.md" },
-    "app-architecture": { "status": "pending", "artifact": "docs/ARCHITECTURE.md" },
-    "app-flows": { "status": "pending", "artifact": "docs/FLOWS.md" },
-    "app-design": { "status": "pending", "artifact": "docs/DESIGN.md" },
-    "app-curate-skills": { "status": "pending", "artifact": ".agents/skills-manifest.json" },
-    "app-design-subagents": { "status": "pending", "artifact": ".agents/subagents/ROSTER.md" },
-    "app-figcraft-design": { "status": "pending", "artifact": "docs/design/design-manifest.json", "optional": true },
-    "app-plan-milestones": { "status": "pending", "artifact": "docs/tasks/INDEX.md" },
-    "app-agents-md": { "status": "pending", "artifact": "AGENTS.md" }
-  },
-  "active_milestone": null
-}
-```
+- Every autonomous decision goes to `.agents/decisions.md` via `appctl decide`.
+- Never edit `gates` without explicit user approval.
+- `appctl` output is the source of truth for what to read next; do not re-list directories.
