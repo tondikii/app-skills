@@ -105,3 +105,86 @@ test('decide appends a row and creates the file', () => {
   const text = fs.readFileSync(path.join(dir, '.agents', 'decisions.md'), 'utf8');
   assert.match(text, /\| Use SQLite \| Local-only app \| Migration cost \|/);
 });
+
+test('status flags empty docs/design/screens/ directory when app-design is done', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'docs', 'design', 'screens'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'DESIGN.md'), '# Design\n');
+  fs.writeFileSync(path.join(dir, '.agents', 'workflow-state.json'), JSON.stringify({
+    version: 2,
+    project_name: 'empty-screens',
+    track: 'full',
+    app_archetype: 'fullstack-web',
+    has_ui: true,
+    has_backend: true,
+    design_addon: 'none',
+    steps: {
+      'app-define': { status: 'done', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
+      'app-architect': { status: 'done', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
+      'app-design': { status: 'done', artifacts: ['DESIGN.md', 'docs/design/screens/'] },
+      'app-plan': { status: 'pending', artifacts: ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'] },
+    },
+    gates: { scope: true, architecture_design: true, plan: false },
+    active_milestone: null,
+    migrated_from: null,
+  }));
+  const r = run(dir, 'status');
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /MISMATCH: app-design is done but missing or empty: .*docs\/design\/screens\//);
+});
+
+test('check agents ignores gitignored .env literal', () => {
+  const dir = sandbox();
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n- Never commit `.env`.\n');
+  const r = run(dir, 'check', 'agents');
+  assert.equal(r.code, 0, r.err);
+});
+
+test('migrate detects app-figcraft-design done and warns when both DESIGN.md exist', () => {
+  const dir = sandbox('v1-project');
+  const statePath = path.join(dir, '.agents', 'workflow-state.json');
+  const old = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+  old.has_figcraft = false;
+  old.steps['app-figcraft-design'].status = 'done';
+  fs.writeFileSync(statePath, JSON.stringify(old));
+  fs.writeFileSync(path.join(dir, 'DESIGN.md'), '# Root Design\n');
+  const r = run(dir, 'migrate');
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /WARNING: both docs\/DESIGN\.md and root DESIGN\.md exist/);
+  const s = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+  assert.equal(s.design_addon, 'figcraft');
+});
+
+test('feature track uses docs/changes/ in status and check ids', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'docs', 'changes'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'docs', 'tasks'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs', 'changes', '001-list.md'), 'FR-010 shopping list\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'SPEC.md'), 'FR-001 existing\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'tasks', 'M2.md'), 'Covers FR-001 and FR-010.\n');
+  fs.writeFileSync(path.join(dir, '.agents', 'workflow-state.json'), JSON.stringify({
+    version: 2,
+    project_name: 'pantry',
+    track: 'feature',
+    app_archetype: 'fullstack-web',
+    has_ui: true,
+    has_backend: true,
+    design_addon: 'none',
+    steps: {
+      'app-define': { status: 'done', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
+      'app-architect': { status: 'skipped', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
+      'app-design': { status: 'skipped', artifacts: ['DESIGN.md', 'docs/design/screens/'] },
+      'app-plan': { status: 'pending', artifacts: ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'] },
+    },
+    gates: { scope: false, architecture_design: false, plan: false },
+    active_milestone: null,
+    migrated_from: null,
+  }));
+  const st = run(dir, 'status');
+  assert.equal(st.code, 0, st.err);
+  assert.doesNotMatch(st.out, /MISMATCH/);
+  assert.match(st.out, /docs\/changes\//);
+  assert.equal(run(dir, 'check', 'ids').code, 0);
+});

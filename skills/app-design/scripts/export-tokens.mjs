@@ -69,42 +69,80 @@ function parseYaml(text) {
   return root;
 }
 
+if (!fs.existsSync(input)) {
+  console.error('input file not found: ' + input);
+  process.exit(1);
+}
 const md = fs.readFileSync(input, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 const fm = md.match(/^---\n([\s\S]*?)\n---/);
 if (!fm) { console.error('no YAML front matter in ' + input); process.exit(1); }
 const tokens = parseYaml(fm[1]);
 
-const lookup = (ref) => ref.split('.').reduce((o, k) => (o ? o[k] : undefined), tokens);
-const resolveRefs = (v) => String(v).replace(/\{([\w.-]+)\}/g, (_, p) => {
+const lookup = (ref) => ref.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), tokens);
+const resolveRefs = (v, seen = new Set()) => String(v).replace(/\{([\w.-]+)\}/g, (_, p) => {
+  if (seen.has(p)) {
+    console.error(`circular token reference: ${[...seen, p].join(' -> ')}`);
+    process.exit(1);
+  }
   const r = lookup(p);
-  return typeof r === 'string' ? resolveRefs(r) : `{${p}}`;
+  if (typeof r !== 'string') return `{${p}}`;
+  const nextSeen = new Set(seen);
+  nextSeen.add(p);
+  return resolveRefs(r, nextSeen);
 });
-const kebab = (s) => s.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[\s_]+/g, '-').toLowerCase();
 
-function flat(group, prefix, src) {
-  const out = [];
+function flat(prefix, src, out = []) {
   for (const [k, v] of Object.entries(src || {})) {
-    if (typeof v === 'object') {
-      for (const [pk, pv] of Object.entries(v)) out.push([`--${prefix}-${k}-${kebab(pk)}`, resolveRefs(pv)]);
-    } else out.push([`--${prefix}-${k}`, resolveRefs(v)]);
+    const key = `${prefix}-${kebab(k)}`;
+    if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+      flat(key, v, out);
+    } else if (v !== null && v !== undefined) {
+      out.push([`--${key}`, resolveRefs(v)]);
+    }
   }
   return out;
 }
 
 const light = [
-  ...flat('colors', 'color', tokens.colors),
-  ...flat('rounded', 'radius', tokens.rounded),
-  ...flat('spacing', 'space', tokens.spacing),
-  ...flat('typography', 'type', tokens.typography),
+  ...flat('color', tokens.colors),
+  ...flat('radius', tokens.rounded),
+  ...flat('space', tokens.spacing),
+  ...flat('type', tokens.typography),
 ];
-const dark = flat('colors-dark', 'color', tokens['colors-dark']);
+const dark = flat('color', tokens['colors-dark']);
 const block = (sel, rows) => `${sel} {\n${rows.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n`;
+
+function tailwindMap(prefix, src) {
+  const entries = flat(prefix, src).map(([cssVar]) => {
+    const name = cssVar.slice(`--${prefix}-`.length);
+    return `        '${name}': 'var(${cssVar})',`;
+  });
+  return entries.join('\n');
+}
 
 fs.mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
 let outText;
 if (tailwind) {
-  const colors = Object.keys(tokens.colors || {}).map((k) => `      '${k}': 'var(--color-${k})',`).join('\n');
-  outText = `/* Tailwind theme extension generated from DESIGN.md. Pair with the CSS variables file. */\nexport default {\n  theme: {\n    extend: {\n      colors: {\n${colors}\n      },\n    },\n  },\n};\n`;
+  const sections = [];
+  if (tokens.colors) sections.push(`      colors: {\n${tailwindMap('color', tokens.colors)}\n      },`);
+  if (tokens.rounded) sections.push(`      borderRadius: {\n${tailwindMap('radius', tokens.rounded)}\n      },`);
+  if (tokens.spacing) sections.push(`      spacing: {\n${tailwindMap('space', tokens.spacing)}\n      },`);
+  if (tokens.typography) {
+    const families = new Map();
+    const fontSizes = [];
+    for (const [k, v] of Object.entries(tokens.typography)) {
+      if (v && typeof v === 'object') {
+        if (v.fontFamily) families.set(kebab(k), `var(--type-${kebab(k)}-font-family)`);
+        if (v.fontSize) fontSizes.push(`        '${kebab(k)}': 'var(--type-${kebab(k)}-font-size)',`);
+      }
+    }
+    if (families.size) {
+      sections.push(`      fontFamily: {\n${[...families.entries()].map(([k, v]) => `        '${k}': '${v}',`).join('\n')}\n      },`);
+    }
+    if (fontSizes.length) sections.push(`      fontSize: {\n${fontSizes.join('\n')}\n      },`);
+  }
+  outText = `/* Tailwind theme extension generated from DESIGN.md. Pair with the CSS variables file. */\nexport default {\n  theme: {\n    extend: {\n${sections.join('\n')}\n    },\n  },\n};\n`;
 } else {
   outText = `/* Generated from DESIGN.md by export-tokens.mjs. Do not edit by hand. */\n` + block(':root', light) + (dark.length ? '\n' + block('[data-theme="dark"]', dark) : '');
 }

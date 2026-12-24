@@ -14,7 +14,7 @@ Read only the column for the harness you are running in. If unsure, use the Fall
 | Project skills dir | `.agents/skills` | `.claude/skills` | `.agents/skills` | `.agents/skills` | `.agents/skills` |
 
 \* Codex flag `default_mode_request_user_input` is **experimental** (stage UnderDevelopment, off by default; verified 2026-12-24 in `openai/codex`). Never depend on it: if `request_user_input` is missing or errors, use the one-question-per-turn text fallback.
-Optional opt-in: `codex features enable default_mode_request_user_input`, or `[features] default_mode_request_user_input = true` in `~/.codex/config.toml`.
+Optional opt-in: `codex features enable default_mode_request_user_input`, or set `default_mode_request_user_input = true` under `[features]` in `~/.codex/config.toml`.
 
 ## Notes
 

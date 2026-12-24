@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_SKILL_LINES = 400;
-const LEAK = /\b(ask_question|AskUserQuestion|request_user_input|invoke_subagent|update_steps|TodoWrite|update_plan|todowrite|view_image)\b/;
+const LEAK = /\b(ask_question|AskUserQuestion|request_user_input|default_mode_request_user_input|invoke_subagent|update_steps|TodoWrite|update_plan|todowrite|view_image)\b/;
 const problems = [];
 const bad = (m) => problems.push(m);
 const rel = (p) => path.relative(root, p).replace(/\\/g, '/');
@@ -42,13 +42,55 @@ function walk(dir) {
 }
 
 function checkLinks(file) {
-  const text = fs.readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '');
+  const text = fs
+    .readFileSync(file, 'utf8')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/`[^`\n]+`/g, '');
   for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
     let target = m[1];
     if (/^(https?:|mailto:|#)/.test(target)) continue;
     target = target.split('#')[0];
     if (!target) continue;
+    try { target = decodeURIComponent(target); } catch { /* keep raw */ }
     if (!fs.existsSync(path.resolve(path.dirname(file), target))) bad(`${rel(file)}: broken link ${m[1]}`);
+  }
+}
+
+function checkProjectKit() {
+  const kitSkills = path.join(root, 'skills', 'app-plan', 'assets', 'project-kit', 'skills');
+  if (fs.existsSync(kitSkills)) {
+    for (const name of fs.readdirSync(kitSkills)) {
+      const f = path.join(kitSkills, name, 'SKILL.md');
+      if (!fs.existsSync(f)) { bad(`${rel(path.join(kitSkills, name))}: missing SKILL.md`); continue; }
+      const fm = frontmatter(fs.readFileSync(f, 'utf8'));
+      if (!fm) { bad(`${rel(f)}: missing frontmatter`); continue; }
+      if (fm.name !== name) bad(`${rel(f)}: name "${fm.name}" != folder "${name}"`);
+      if (!fm.description) bad(`${rel(f)}: missing description`);
+    }
+  }
+  const kitAgents = path.join(root, 'skills', 'app-plan', 'assets', 'project-kit', 'subagents');
+  if (fs.existsSync(kitAgents)) {
+    for (const file of fs.readdirSync(kitAgents).filter((x) => x.endsWith('.md'))) {
+      const f = path.join(kitAgents, file);
+      const fm = frontmatter(fs.readFileSync(f, 'utf8'));
+      const stem = path.basename(file, '.md');
+      if (!fm) { bad(`${rel(f)}: missing frontmatter`); continue; }
+      if (fm.name !== stem) bad(`${rel(f)}: name "${fm.name}" != "${stem}"`);
+      if (!fm.description) bad(`${rel(f)}: missing description`);
+      if (!['read-only', 'read-write'].includes(fm.mode)) bad(`${rel(f)}: mode must be read-only|read-write (got "${fm.mode}")`);
+    }
+  }
+}
+
+function checkScripts() {
+  for (const dirName of ['scripts', 'skills', 'addons', 'tests']) {
+    const d = path.join(root, dirName);
+    if (!fs.existsSync(d)) continue;
+    for (const f of walk(d)) {
+      if (!f.endsWith('.mjs')) continue;
+      const r = spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' });
+      if (r.status !== 0) bad(`${rel(f)}: syntax error: ${(r.stderr || r.stdout).trim().split('\n')[0]}`);
+    }
   }
 }
 
@@ -76,6 +118,10 @@ for (const group of ['skills', 'addons']) {
     }
   }
 }
+
+if (!fs.existsSync(path.join(root, 'shared'))) bad('shared/: directory missing');
+checkProjectKit();
+checkScripts();
 
 const sync = spawnSync(process.execPath, [path.join(root, 'scripts', 'sync-shared.mjs'), '--check'], { encoding: 'utf8' });
 if (sync.status !== 0) (sync.stderr || sync.stdout).trim().split('\n').forEach((l) => bad(l));

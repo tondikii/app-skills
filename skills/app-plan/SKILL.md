@@ -18,12 +18,13 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) and [h
    - Verify 100% ID coverage: `node .agents/bin/appctl.mjs check ids`.
    - Set `steps["app-plan"].status = "in_progress"`.
 3. **Plan gate (stop):** 5-8 lines showing:
+   - In `track: feature`, include the Feature Brief summary (`docs/changes/<NNN>-<slug>.md`) so Brief + Plan are approved in this single gate.
    - Milestone table (goal, task count)
-   - Packages/tools to be pinned (versions/SHAs from `docs/UPSTREAM_PINS.md` or `ARCHITECTURE.md`)
+   - Packages/tools to be pinned (versions/SHAs from `ARCHITECTURE.md` / catalog pins)
    - Setup files to be created (`install-project-kit.mjs --dry-run`, `AGENTS.md`, `README.md`, CI)
    Ask approve/edit. **No extra gates after approval.**
 4. **Setup (after approval, no stops):**
-   - Run `node <skill-dir>/scripts/install-project-kit.mjs --target=. --harness=auto` (or the harnesses the user asked for: `claude,codex,opencode,antigravity` or `all`).
+   - Run `node <skill-dir>/scripts/install-project-kit.mjs --target=. --harness=<active-harness>` (use `antigravity`, `claude`, `codex`, `opencode`, comma-separated list, `all`, or `auto` when harness markers already exist in the repo).
    - Write ONE short `.agents/skills/project-conventions/SKILL.md` (<= 50 lines, stack-specific conventions only).
    - Write `AGENTS.md` from [agents-md-template.md](references/agents-md-template.md) (include Git Safety, point to root `DESIGN.md`). Verify: `node .agents/bin/appctl.mjs check agents`.
    - Write `README.md` from [readme-template.md](references/readme-template.md) (no placeholders). Verify: `node .agents/bin/appctl.mjs check readme`.

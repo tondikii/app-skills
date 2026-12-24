@@ -15,6 +15,14 @@ for (const a of argv) {
 }
 const P = (...p) => path.join(root, ...p);
 const exists = (...p) => fs.existsSync(P(...p));
+const hasArtifact = (p) => {
+  const full = P(p);
+  if (!fs.existsSync(full)) return false;
+  if (p.endsWith('/') && fs.statSync(full).isDirectory()) {
+    return fs.readdirSync(full).length > 0;
+  }
+  return true;
+};
 const read = (...p) => fs.readFileSync(P(...p), 'utf8');
 const STATE = P('.agents', 'workflow-state.json');
 
@@ -95,6 +103,7 @@ function migrate() {
   };
   const hasUi = old.has_ui !== false;
   const designDone = !hasUi || ['done', 'skipped'].includes(steps['app-design'].status);
+  const figcraftDone = old.steps && old.steps['app-figcraft-design'] && old.steps['app-figcraft-design'].status === 'done';
   const next = {
     version: 2,
     project_name: old.project_name || path.basename(root),
@@ -102,7 +111,7 @@ function migrate() {
     app_archetype: old.app_archetype || 'hybrid',
     has_ui: hasUi,
     has_backend: old.has_backend !== false,
-    design_addon: old.has_figcraft ? 'figcraft' : 'none',
+    design_addon: old.has_figcraft || figcraftDone ? 'figcraft' : 'none',
     steps,
     gates: {
       scope: steps['app-define'].status === 'done',
@@ -115,9 +124,13 @@ function migrate() {
   fs.copyFileSync(STATE, STATE + '.v1.bak');
   fs.writeFileSync(STATE, JSON.stringify(next, null, 2) + '\n');
   const notes = [];
-  if (exists('docs', 'DESIGN.md') && !exists('DESIGN.md')) {
-    fs.renameSync(P('docs', 'DESIGN.md'), P('DESIGN.md'));
-    notes.push('moved docs/DESIGN.md -> DESIGN.md (update pointers in AGENTS.md/docs; re-run app-design to upgrade to Google format)');
+  if (exists('docs', 'DESIGN.md')) {
+    if (!exists('DESIGN.md')) {
+      fs.renameSync(P('docs', 'DESIGN.md'), P('DESIGN.md'));
+      notes.push('moved docs/DESIGN.md -> DESIGN.md (update pointers in AGENTS.md/docs; re-run app-design to upgrade to Google format)');
+    } else {
+      notes.push('WARNING: both docs/DESIGN.md and root DESIGN.md exist; kept root DESIGN.md and left docs/DESIGN.md untouched');
+    }
   }
   console.log(`migrated v1 -> v2 (backup: .agents/workflow-state.json.v1.bak)`);
   notes.forEach((n) => console.log(n));
@@ -127,16 +140,27 @@ function migrate() {
 function status() {
   const s = loadState();
   if (s.version !== 2) fail(['state: version is not 2; run "migrate" first']);
+  if (s.track === 'quick') {
+    console.log(`project=${s.project_name} track=quick archetype=${s.app_archetype} ui=${s.has_ui} addon=${s.design_addon}`);
+    console.log('next: app-execute (task mode)');
+    console.log('read: AGENTS.md (if exists)');
+    return;
+  }
   const rows = [];
   const mismatches = [];
   let next = null;
+  const featureChanges = s.track === 'feature' ? listFiles(P('docs', 'changes'), (f) => f.endsWith('.md')) : [];
   for (const step of STEPS) {
     const e = s.steps[step];
-    const skipped = step === 'app-design' && s.has_ui === false;
+    const skipped = (step === 'app-design' && s.has_ui === false) || (step === 'app-architect' && s.track === 'feature' && e.status === 'skipped');
     const eff = skipped ? 'skipped' : e.status;
-    const missing = e.artifacts.filter((a) => !exists(a));
-    if (eff === 'done' && missing.length) mismatches.push(`${step} is done but missing: ${missing.join(', ')}`);
-    rows.push(`${step.padEnd(14)} ${eff.padEnd(11)} ${e.artifacts.join(', ')}`);
+    const isFeatureDefine = s.track === 'feature' && step === 'app-define';
+    const artifacts = isFeatureDefine && featureChanges.length ? ['docs/changes/'] : e.artifacts;
+    const missing = isFeatureDefine && featureChanges.length
+      ? []
+      : e.artifacts.filter((a) => !hasArtifact(a));
+    if (eff === 'done' && missing.length) mismatches.push(`${step} is done but missing or empty: ${missing.join(', ')}`);
+    rows.push(`${step.padEnd(14)} ${eff.padEnd(11)} ${artifacts.join(', ')}`);
     if (!next && !['done', 'skipped'].includes(eff)) next = step;
   }
   console.log(`project=${s.project_name} track=${s.track} archetype=${s.app_archetype} ui=${s.has_ui} addon=${s.design_addon}`);
@@ -172,6 +196,12 @@ function idsIn(files) {
 }
 function checkIds() {
   const defFiles = ['docs/SPEC.md', 'docs/FLOWS.md', 'DESIGN.md'].filter((f) => exists(f)).map((f) => P(f));
+  if (fs.existsSync(STATE)) {
+    try {
+      const s = JSON.parse(fs.readFileSync(STATE, 'utf8').replace(/^\uFEFF/, ''));
+      if (s.track === 'feature') defFiles.push(...listFiles(P('docs', 'changes'), (f) => f.endsWith('.md')));
+    } catch { /* ignore invalid state here; check state handles it */ }
+  }
   const taskFiles = listFiles(P('docs', 'tasks'), (f) => f.endsWith('.md'));
   const problems = [];
   if (!defFiles.length) problems.push('ids: no SPEC/FLOWS/DESIGN found');
@@ -194,12 +224,13 @@ function checkAgents() {
   if (lines.length > 100) problems.push(`agents: AGENTS.md has ${lines.length} lines (max 100)`);
   lines.forEach((l, i) => { if (/\b(TODO|TBD)\b/.test(l)) problems.push(`agents: line ${i + 1} has TODO/TBD`); });
   const pathRe = /^(?:[\w.-]+\/)+[\w.-]*$|^[\w-]+\.[A-Za-z0-9]+$|^\.[\w.-]+$/;
+  const ignorePaths = new Set(['.env', '.env.local', '.env.development', '.env.production', '.env.test']);
   const seen = new Set();
   for (const m of text.matchAll(/`([^`\n]+)`/g)) {
     const t = m[1].trim();
     if (seen.has(t)) continue;
     seen.add(t);
-    if (/[\s*<>{}$|]|^https?:|^-|^@/.test(t) || !pathRe.test(t)) continue;
+    if (ignorePaths.has(t) || /[\s*<>{}$|]|^https?:|^-|^@/.test(t) || !pathRe.test(t)) continue;
     if (!exists(t)) problems.push(`agents: path not found: ${t}`);
   }
   if (problems.length) fail(problems);

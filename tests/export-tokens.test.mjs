@@ -50,4 +50,22 @@ test('exports tailwind snippet', () => {
   const { r, text } = run(['--tailwind']);
   assert.equal(r.status, 0, r.stderr);
   assert.match(text, /'primary': 'var\(--color-primary\)'/);
+  assert.match(text, /borderRadius:/);
+  assert.match(text, /'md': 'var\(--radius-md\)'/);
+  assert.match(text, /spacing:/);
+  assert.match(text, /'sm': 'var\(--space-sm\)'/);
+  assert.match(text, /fontSize:/);
+});
+
+test('fails cleanly on circular token reference and missing file', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tok-err-'));
+  const missing = spawnSync(process.execPath, [script, path.join(dir, 'missing.md'), path.join(dir, 'out.css')], { encoding: 'utf8' });
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /input file not found/);
+
+  const circ = path.join(dir, 'DESIGN.md');
+  fs.writeFileSync(circ, '---\ncolors:\n  a: "{colors.b}"\n  b: "{colors.a}"\n---\n');
+  const cr = spawnSync(process.execPath, [script, circ, path.join(dir, 'out.css')], { encoding: 'utf8' });
+  assert.equal(cr.status, 1);
+  assert.match(cr.stderr, /circular token reference/);
 });

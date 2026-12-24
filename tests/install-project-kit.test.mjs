@@ -40,12 +40,21 @@ test('install-project-kit emits valid adapters for all harnesses', () => {
   }
   assert.match(fs.readFileSync(path.join(dir, '.codex', 'agents', 'reviewer.toml'), 'utf8'), /sandbox_mode = "read-only"/);
 
-  // OpenCode agents: valid frontmatter with mode: subagent
+  // OpenCode agents: valid V2 frontmatter with mode: subagent and permissions list for read-only
   for (const role of ['implementer', 'reviewer', 'e2e-qa', 'debugger']) {
     const md = fs.readFileSync(path.join(dir, '.opencode', 'agents', `${role}.md`), 'utf8');
     assert.match(md, /^---\ndescription: .+\nmode: subagent\n/s, `invalid opencode frontmatter for ${role}`);
   }
-  assert.match(fs.readFileSync(path.join(dir, '.opencode', 'agents', 'reviewer.md'), 'utf8'), /write: false/);
+  const ocReviewer = fs.readFileSync(path.join(dir, '.opencode', 'agents', 'reviewer.md'), 'utf8');
+  assert.match(ocReviewer, /permissions:\n  - action: edit\n    resource: "\*"\n    effect: deny/);
+});
+
+test('install-project-kit warns when existing CLAUDE.md lacks @AGENTS.md', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-warn-'));
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '# Custom instructions\n');
+  const r = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=claude'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /CLAUDE\.md does not reference @AGENTS\.md/);
 });
 
 test('install-project-kit --dry-run writes nothing', () => {

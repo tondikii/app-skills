@@ -44,6 +44,7 @@ function parseFrontmatter(text) {
 }
 
 const tomlStr = (s) => JSON.stringify(s);
+const yamlStr = (s) => (/[:#[\]{}&*!|>'"%@`\n]/.test(s) ? JSON.stringify(s) : s);
 const actions = [];
 function write(relPath, content) {
   actions.push(relPath);
@@ -67,7 +68,13 @@ copyDir(path.join(kitDir, 'skills'), '.agents/skills');
 copyDir(path.join(kitDir, 'subagents'), '.agents/subagents');
 
 const subagentFiles = fs.readdirSync(path.join(kitDir, 'subagents')).filter((f) => f.endsWith('.md')).sort();
-const agents = subagentFiles.map((f) => ({ file: f, ...parseFrontmatter(fs.readFileSync(path.join(kitDir, 'subagents', f), 'utf8')) }));
+const agents = subagentFiles.map((f) => {
+  const parsed = parseFrontmatter(fs.readFileSync(path.join(kitDir, 'subagents', f), 'utf8'));
+  const stem = path.basename(f, '.md');
+  if (parsed.meta.name !== stem) throw new Error(`subagent ${f}: frontmatter name "${parsed.meta.name}" != "${stem}"`);
+  if (!parsed.meta.description) throw new Error(`subagent ${f}: missing description`);
+  return { file: f, ...parsed };
+});
 
 // ROSTER index
 const roster = [
@@ -86,11 +93,15 @@ write('.agents/subagents/ROSTER.md', roster);
 if (harnesses.includes('claude')) {
   copyDir(path.join(kitDir, 'skills'), '.claude/skills');
   const claudeMd = path.join(target, 'CLAUDE.md');
-  if (!fs.existsSync(claudeMd)) write('CLAUDE.md', '@AGENTS.md\n');
+  if (!fs.existsSync(claudeMd)) {
+    write('CLAUDE.md', '@AGENTS.md\n');
+  } else if (!fs.readFileSync(claudeMd, 'utf8').includes('@AGENTS.md')) {
+    console.warn('WARNING: existing CLAUDE.md does not reference @AGENTS.md; add "@AGENTS.md" manually');
+  }
   for (const a of agents) {
     const ro = a.meta.mode === 'read-only';
     const tools = ro ? 'Read, Grep, Glob, Bash' : 'Read, Write, Edit, Grep, Glob, Bash';
-    const md = `---\nname: ${a.meta.name}\ndescription: ${a.meta.description}\ntools: ${tools}\n---\n\n${a.body}\n`;
+    const md = `---\nname: ${a.meta.name}\ndescription: ${yamlStr(a.meta.description)}\ntools: ${tools}\n---\n\n${a.body}\n`;
     write(`.claude/agents/${a.meta.name}.md`, md);
   }
 }
@@ -114,9 +125,9 @@ if (harnesses.includes('opencode')) {
     const ro = a.meta.mode === 'read-only';
     const md = [
       '---',
-      `description: ${a.meta.description}`,
+      `description: ${yamlStr(a.meta.description)}`,
       'mode: subagent',
-      ...(ro ? ['tools:', '  write: false', '  edit: false'] : []),
+      ...(ro ? ['permissions:', '  - action: edit', '    resource: "*"', '    effect: deny'] : []),
       '---',
       '',
       a.body,

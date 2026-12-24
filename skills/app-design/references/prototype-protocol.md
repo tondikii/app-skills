@@ -21,6 +21,7 @@ Use Playwright (install on demand, no project dependency needed yet):
 npx --yes playwright@1.66.1 install chromium
 npx --yes playwright@1.66.1 screenshot --viewport-size=1440,900 --color-scheme=light "file:///<abs>/docs/design/prototype/<SCR>.html?state=populated" docs/design/screens/<SCR>-desktop-light.png
 ```
+*(Use forward slashes in `<abs>` on Windows.)*
 Repeat for `390,844` (`-mobile-`) and `--color-scheme=dark` (`-dark`). Name: `docs/design/screens/<SCR>-<viewport>-<theme>.png` (open-state variants: `<SCR>-<state>-<viewport>-<theme>.png`). Script all combinations in one loop, not by hand. If a browser cannot be installed, say so and fall back to DOM/metric checks; do not claim visual verification.
 
 ## 5. Look at them yourself

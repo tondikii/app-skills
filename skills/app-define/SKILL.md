@@ -21,7 +21,7 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) and [h
 
 1. Read `AGENTS.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md` section headers only. Ask <= 4 blocking questions.
 2. Write `docs/changes/<NNN>-<slug>.md` from [feature-brief-template.md](references/feature-brief-template.md): problem, delta `FR-*` (Given/When/Then), impact on `SCR-*`/ADR, new UI yes/no.
-3. Gate (merged with plan): show brief summary, ask approve/edit. Route to `app-design` only if new UI, else `app-plan`. `SPEC.md` is back-synced when the milestone is verified.
+3. **Continue without a separate gate:** the feature track merges Brief + Plan into **1 approval gate** at `app-plan`. Set `app-define` -> `done` (drafted) and route to `app-design` (delta) only if `New UI? yes`, else straight to `app-plan`. `SPEC.md` is back-synced when the milestone is verified.
 
 ## Rules
 

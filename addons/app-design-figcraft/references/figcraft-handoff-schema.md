@@ -28,7 +28,7 @@
 ## 2. Export Naming
 `<SCR-ID>--<viewport>` (`--dark--` if dark) | `<SCR-ID>--<state>--<viewport>` | `<CMP-ID>-<Name>--<state>` (e.g., `CMP-02-Select--open`).
 
-## 3. 10-Point Craft Check *(Before Gate 1 and Final Sign-Off)*
+## 3. 10-Point Craft Check *(Before Architecture+Design Gate and Exit Gate)*
 1. **No overlap/clipping** (text, badges, fixed heights, parent-clipped shadows).
 2. **Spacing & alignment** (uniform padding, baselines, right-aligned `tabular-nums`).
 3. **Hierarchy** (CTA, title, KPIs, metadata separate instantly).
@@ -65,5 +65,5 @@
 }
 ```
 
-## 5. Phase C Parity
-UI writers inspect `design-manifest.json` + target `exports/*.png` before coding; `visual-qa-auditor` diffs live screenshots (incl. open controls) vs. `exports/*.png` before Exit Gate.
+## 5. Parity Handoff
+Copy or export canonical screen PNGs to `docs/design/screens/<SCR>-<viewport>-<theme>.png` (matching `app-design`'s contract). UI writers inspect `design-manifest.json` + target PNGs before coding; `e2e-qa` diffs live screenshots (incl. open controls) vs. `docs/design/screens/*.png` before Exit Gate.
