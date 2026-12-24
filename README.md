@@ -1,72 +1,78 @@
-# `app-skills`
+# app-skills (v2)
 
-A minimal, token-efficient **Agent Skills** suite that turns a short app idea into a verified codebase across **web, mobile, desktop, monorepos, and CLI/API apps**.
+Cross-harness workflow skills for building, extending, and fixing apps with AI coding agents (**Antigravity**, **Codex**, **Claude Code**, **OpenCode**).
 
-Inspired by [`obra/superpowers`](https://github.com/obra/superpowers), [`mattpocock/skills`](https://github.com/mattpocock/skills), and [`affaan-m/ecc`](https://github.com/affaan-m/ecc), with optional visual UI design via [`storytold/figcraft`](https://github.com/storytold/figcraft).
+v2 consolidates 11 skills into **6 core skills**, cuts approval gates before the first line of code from ~17 to **3**, adds **design-as-code** (`DESIGN.md` in Google format + HTML prototype + Playwright screenshots + Impeccable), and moves harness-dependent capabilities into repo scripts and artifacts.
 
-## Pipeline
+## Pipeline & Tracks
 
-```mermaid
-flowchart LR
-    W["0. app-workflow"] --> A1["1. app-prd"] --> A2["2. app-spec"] --> A3["3. app-architecture"] --> A4["4. app-flows"] --> A5["5. app-design"]
-    A5 --> B1["6. app-curate-skills"] --> B2["7. app-design-subagents"]
-    B2 -. "has_figcraft" .-> B3["8. app-figcraft-design"] --> B4["9. app-plan-milestones"]
-    B2 -- "skip" --> B4
-    B4 --> B5["10. app-agents-md"] --> C1["11. app-execute-milestone (M1→Mn)"]
-```
+| Track | When | Route |
+| --- | --- | --- |
+| `full` | Empty repo / new app | `app-define` -> *Gate 1 (Scope)* -> `app-architect` -> `app-design` -> *Gate 2 (Arch+Design)* -> `app-plan` -> *Gate 3 (Plan)* -> `app-execute` |
+| `feature` | Existing app + add/extend feature | `app-define` (feature brief) -> `app-design` (delta, if UI) -> `app-plan` (1 milestone) -> `app-execute` |
+| `quick` | Bugfix / small tweak | `app-execute` (task mode, no state file needed) |
 
-## Skills
+## Core Skills
 
-| # | Skill | Output (SSOT) | Purpose |
-| :- | :--- | :--- | :--- |
-| 0 | [`app-workflow`](./skills/app-workflow/SKILL.md) | `.agents/workflow-state.json` | Reconciles state, resumes, skips, handles upstream revisions |
-| 1 | [`app-prd`](./skills/app-prd/SKILL.md) | `docs/PRD.md` | Vision, personas, archetype (`has_ui`, `has_backend`), V1 scope & non-goals |
-| 2 | [`app-spec`](./skills/app-spec/SKILL.md) | `docs/SPEC.md` | Entities, `BR-*`, Given/When/Then `FR-*`, edge cases, `NFR-*` |
-| 3 | [`app-architecture`](./skills/app-architecture/SKILL.md) | `docs/ARCHITECTURE.md` | Diagrams, stack, UI primitives, Mock→Real repos, folders, Wave 0 gates, `ADR-*` |
-| 4 | [`app-flows`](./skills/app-flows/SKILL.md) | `docs/FLOWS.md` | `SCR-*` inventory & IA, nav map, `FLW-*` journeys, states, E2E matrix |
-| 5 | [`app-design`](./skills/app-design/SKILL.md) | `docs/DESIGN.md` | Light/dark tokens, layout archetypes, `CMP-*` matrix, controls, a11y, `has_figcraft` |
-| 6 | [`app-curate-skills`](./skills/app-curate-skills/SKILL.md) | `.agents/skills/` | Right-sized, audited project skills (`on-demand` default) |
-| 7 | [`app-design-subagents`](./skills/app-design-subagents/SKILL.md) | `.agents/subagents/` | Disjoint-ownership roster (`ROSTER.md` + `<role>.md`) & read-only auditors |
-| 8 | [`app-figcraft-design`](./skills/app-figcraft-design/SKILL.md) *(Opt.)* | `docs/design/` | Reference discovery, `app.figcraft`, `@2x` PNGs, `design-manifest.json` |
-| 9 | [`app-plan-milestones`](./skills/app-plan-milestones/SKILL.md) | `docs/tasks/` | User-testable `M1`..`Mn`, Pre-Flight, Wave 0, compact tasks, Exit Gates |
-| 10 | [`app-agents-md`](./skills/app-agents-md/SKILL.md) | `AGENTS.md` | Lean root command center (~50–80 lines) indexing SSOT & quiet commands |
-| 11 | [`app-execute-milestone`](./skills/app-execute-milestone/SKILL.md) | Verified `M<n>` | Token-saver wave execution, DOM-first E2E, diff-scoped audits, test script |
+| Skill | Purpose | Main Outputs |
+| --- | --- | --- |
+| [`app-workflow`](skills/app-workflow/SKILL.md) | Router, track detection, v1->v2 migration, `appctl.mjs` helper | `.agents/workflow-state.json`, `.agents/bin/appctl.mjs` |
+| [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/*.md`) |
+| [`app-architect`](skills/app-architect/SKILL.md) | Stack, DB seam, Wave 0 + CI, screen/flow map | `docs/ARCHITECTURE.md`, `docs/FLOWS.md` |
+| [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | `DESIGN.md`, `docs/design/prototype/`, `docs/design/screens/` |
+| [`app-plan`](skills/app-plan/SKILL.md) | Milestones, ready-made project kit, multi-harness adapters, `AGENTS.md`, `README.md` | `docs/tasks/`, `.agents/skills/`, `AGENTS.md`, `README.md` |
+| [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (test-first, Exit Gate) or quick task mode | Verified milestone or fix branch |
 
-## Guarantees
+### Optional Design Add-ons
 
-- **Hard-Stop Discovery**: Surfaces missing decisions via native interactive prompts (numbered fallback) and stops before drafting/advancing.
-- **Accessible Controls**: Locks primitive libraries in `ARCHITECTURE.md`, bans raw `<select>`/`<input type="date">`/`alert()`, checks open states live in E2E.
-- **DRY & Strict Standards**: `CMP-*` reuse, `Interfaces`, Rule of Two, unidirectional imports, Wave 0 `typecheck`/`lint`/`format`/`test`.
-- **Lean Continuous Execution**: Inline/reused roles default, hard Wave-0 barrier, silent-on-pass logs, diff-scoped blocking audits, Manual User Test Script per milestone.
+- [`addons/app-design-figcraft`](addons/app-design-figcraft/SKILL.md) — FigCraft artboards & PNG exports (`design_addon: "figcraft"`)
+- [`addons/app-design-opendesign`](addons/app-design-opendesign/SKILL.md) — Open Design canvas & pin-to-comment (`design_addon: "opendesign"`)
 
-## Install
+## Install per Harness
+
+Requires Node >= 18 for helper scripts (`appctl.mjs`, `export-tokens.mjs`, `install-project-kit.mjs`).
+
+| Harness | Skills directory | Project instructions | Optional setup |
+| --- | --- | --- | --- |
+| Antigravity | `.agents/skills` | `AGENTS.md` | Native `ask_question`, `update_steps`, `invoke_subagent` |
+| Claude Code | `.claude/skills` | `CLAUDE.md` (`@AGENTS.md`) | `install-project-kit.mjs --harness=claude` emits `.claude/agents/*.md` |
+| Codex | `.agents/skills` | `AGENTS.md` | `install-project-kit.mjs --harness=codex` emits `.codex/agents/*.toml` |
+| OpenCode | `.agents/skills` | `AGENTS.md` | `install-project-kit.mjs --harness=opencode` emits `.opencode/agents/*.md` |
+
+Using the `skills` CLI (run from this repo or GitHub URL):
 
 ```bash
-npx skills add tondikii/app-skills
+npx skills add . --list
 ```
 
-Or copy `skills/` to: `<project>/.agents/skills/` (Open Standard/Antigravity), `~/.gemini/config/skills/` or `~/.agents/skills/` (global), or `<project>/.claude/skills/` (Claude Code).
+### Codex optional experimental flag
 
-## Quickstart
+By default, Codex's `request_user_input` tool is only available in Plan mode, so `app-*` skills fall back cleanly to asking **one numbered text question per turn**. If you want interactive one-at-a-time prompts in Default mode, you can opt in to Codex's **experimental** flag (`stage: UnderDevelopment`, default `false`, verified 2026-12-24 in `openai/codex`):
 
-1. Say *"Start app-workflow for `<idea>`"* (or *"Continue"* to resume).
-2. Complete **Phase A** (`PRD` → `DESIGN`, incl. FigCraft opt-in).
-3. Complete **Phase B** (skills → subagents → optional FigCraft → milestones → `AGENTS.md`).
-4. Say *"Execute M1"* — runs continuously until verified, then gives you a **Manual User Test Script**.
-
-## Target Layout
-
-```text
-<project>/
-├── AGENTS.md                       # Lean root manual (+ optional CLAUDE.md pointer)
-├── docs/
-│   ├── PRD.md | SPEC.md | ARCHITECTURE.md | FLOWS.md | DESIGN.md
-│   ├── design/                     # Optional: references/, app.figcraft, design-manifest.json, exports/
-│   └── tasks/                      # INDEX.md, M1-<slug>.md ...
-└── .agents/
-    ├── workflow-state.json | skills-manifest.json
-    ├── skills/<name>/SKILL.md
-    └── subagents/                  # ROSTER.md, <role>.md
+```toml
+# ~/.codex/config.toml (optional, experimental)
+[features]
+default_mode_request_user_input = true
 ```
 
-Contracts & canonical IDs: [docs/WORKFLOW_CONTRACT.md](./docs/WORKFLOW_CONTRACT.md).
+Or: `codex features enable default_mode_request_user_input`. Skills never depend on this flag.
+
+## Validation & Tests (Repo)
+
+```bash
+node scripts/sync-shared.mjs --check
+node scripts/validate-skills.mjs
+node --test tests/
+```
+
+## Documentation
+
+- [docs/WORKFLOW_CONTRACT.md](docs/WORKFLOW_CONTRACT.md) — v2 contract (gates, state, authoring rules)
+- [docs/MIGRATION.md](docs/MIGRATION.md) — migrating from v1 to v2
+- [docs/UPSTREAM_PINS.md](docs/UPSTREAM_PINS.md) — verified upstream versions and licenses
+- [bench/README.md](bench/README.md) — cross-harness benchmark kit
+- [CHANGELOG.md](CHANGELOG.md) — release history
+
+## License
+
+See [LICENSE](LICENSE).

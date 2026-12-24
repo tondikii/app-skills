@@ -1,0 +1,21 @@
+name: Validate app-skills
+
+on:
+  push:
+    branches: [main, v2]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check shared files in sync
+        run: node scripts/sync-shared.mjs --check
+      - name: Validate skills and addons
+        run: node scripts/validate-skills.mjs
+      - name: Run unit tests
+        run: node --test tests/
