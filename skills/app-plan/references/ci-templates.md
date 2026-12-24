@@ -1,0 +1,51 @@
+# CI Templates (`.github/workflows/ci.yml`)
+
+Wave 0 of `M1` MUST create `.github/workflows/ci.yml` matching the project archetype. Pin action versions; keep steps fast with caching.
+
+## 1. Web / Fullstack Node (pnpm/npm)
+```yaml
+name: CI
+on:
+  push:
+    branches: [main, "m*"]
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm # or pnpm (add pnpm/action-setup@v4 first)
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+  e2e:
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e # includes @axe-core/playwright assertions
+      # Optional: Lighthouse CI + bundle-size check per NFR-*
+```
+
+## 2. Mobile (React Native / Expo)
+- `verify` job: install, typecheck, lint, unit tests, `npm audit --audit-level=high`.
+- E2E job: Maestro flows on Android emulator (`ubuntu-latest` with KVM) or note manual iOS gate (macOS required).
+
+## 3. Flutter
+- `verify` job: `subosito/flutter-action@v2`, `flutter pub get`, `flutter analyze`, `flutter test`.
+- Design lint job (if Node tooling is used): `npx --yes @google/design.md@0.5.0 lint DESIGN.md`.
+
+## 4. Python / Go / Rust CLI or API
+- Replace `verify` commands with the ecosystem equivalents (e.g., `ruff`, `mypy`, `pytest`; `go vet`, `go test ./...`; `cargo clippy`, `cargo test`), plus dependency audit (`pip-audit` / `govulncheck` / `cargo audit`).
