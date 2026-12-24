@@ -1,6 +1,6 @@
 ---
 name: app-design
-description: Design the UI system as code. Discovers visual references, writes root DESIGN.md in Google format, builds HTML prototypes with real screenshots, runs lint and critique, then stops at the Architecture+Design gate.
+description: Design UI as code. Discovers visual references, writes Google-format DESIGN.md, builds HTML prototypes with screenshots, runs lint and critique, then stops at Architecture+Design gate.
 ---
 
 # App Design (`DESIGN.md` + Prototype + Screenshots)
