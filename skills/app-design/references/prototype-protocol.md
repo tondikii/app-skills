@@ -7,10 +7,11 @@ Export tokens from `DESIGN.md` (front matter) to CSS variables:
 `node <skill-dir>/scripts/export-tokens.mjs DESIGN.md docs/design/prototype/tokens.css` (also `--tailwind` to emit a Tailwind theme snippet). Dark values go under `[data-theme="dark"]`. Wave 0 of `app-execute` reuses this file or the Tailwind snippet as the app's token source.
 
 ## 2. Directions (only when the user has not chosen a direction)
-After [visual-reference-discovery.md](visual-reference-discovery.md): build ONE `docs/design/prototype/directions.html` showing the same hero screen in 3 contrasting directions (own tokens per direction, real copy from `SPEC.md`). Screenshot it, view it, ask ONE question to choose (Recommended first). Skip this step if the user supplied a direction.
+After [visual-reference-discovery.md](visual-reference-discovery.md): build ONE `docs/design/prototype/directions.html` synthesized from `docs/design/references/shortlist.md` (3–5 references), showing the same hero screen in 3 contrasting directions using real copy from `SPEC.md`. Label each option with its source reference badges (`R1`–`R5`), Visual DNA summary, and trade-offs. Screenshot it, view it, and ask ONE question to choose (Recommended first; allow mixing traits from `R1`–`R5` or supplying own references). Skip this step if the user supplied a direction.
 
 ## 3. Prototype screens
 - One HTML file per hero `SCR-*` (2-3 heroes: the most-used screen, the densest form/table, one empty/first-run state) in `docs/design/prototype/<SCR>.html`, linking `tokens.css`. No frameworks, no build; inline small JS only to toggle open states.
+- **Token-only discipline**: every color, radius, spacing, and font value in prototype HTML must reference `tokens.css` variables — do not hardcode stray hex values that drift from `direction.md`.
 - Real content from `SPEC.md` (names, numbers, currency); never lorem.
 - States per hero: populated, empty, loading, error, plus every complex control OPEN (select, date picker, dialog, drawer) via `?state=<name>` or `data-state`.
 - Light AND dark if the theme includes both. Mobile-native apps: the prototype is the visual reference at 390x844; parity in the simulator is checked in `app-execute`.
@@ -30,5 +31,6 @@ Open every screenshot with your harness's image-view method before critique. Do 
 ## 6. Critique loop (max 3 rounds)
 1. `npx --yes @google/design.md@0.5.0 lint DESIGN.md` (contrast, broken refs). Fix errors.
 2. `npx --yes impeccable@4.13.20 detect docs/design/prototype/` (deterministic anti-slop detector; `detect` only, never `install`). Fix high findings. If unavailable, use the [quality bar](design-quality-bar.md) alone.
-3. Walk the 10-point [quality bar](design-quality-bar.md) against the screenshots; list defects, fix HTML/tokens, re-screenshot only changed screens.
-4. Still failing after round 3: show the remaining defects honestly at the gate.
+3. Walk the 10-point [quality bar](design-quality-bar.md) against the screenshots.
+4. **Reference Fidelity Audit (side-by-side)**: open each `docs/design/references/selected/<file>.png` beside `docs/design/screens/<SCR>-<viewport>-<theme>.png` and check 5 items: (a) shell/nav rhythm, (b) surface ladder & anti box-soup, (c) typography hierarchy, tracking & `tabular-nums`, (d) accent budget `<= 10%`, (e) all 3–5 signature patterns in `direction.md` and `Reference Realization Matrix` actually rendered. When a reference conflicts with accessibility, **WCAG AA + touch targets (`>= 44px`) + `FLOWS.md` complex controls always win**.
+5. List defects, fix HTML/tokens, re-screenshot only changed screens. Still failing after round 3: show remaining defects honestly at the gate.

@@ -79,6 +79,11 @@ components:
 | Control | Library | Open/search/empty/disabled/error behavior | Keyboard | Touch/overflow |
 |---|---|---|---|---|
 
+## Reference Realization Matrix
+| Ref ID | Trait / Pattern | `DESIGN.md` Token or Section | Target `SCR-*` / `CMP-*` | Fidelity Check |
+|---|---|---|---|---|
+| `R1` | `<e.g., borderless tonal KPI tiles>` | `{colors.surface}`, `## Elevation` | `SCR-01` / `CMP-02` | `<side-by-side visual check>` |
+
 ## Feedback & A11y
 <Toasts vs inline errors, destructive confirm vs undo, focus ring, focus order, reduced motion, touch target >= 44px, WCAG AA, microcopy tone.>
 ````

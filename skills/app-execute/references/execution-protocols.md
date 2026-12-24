@@ -26,7 +26,7 @@ Return (<= 10 lines): Status | Files | Verify (exit/counts) | Risks
 - Stop after **3 distinct failed attempts** on the same issue.
 
 ## 3. Visual QA Rule
-Before judging or reporting visual parity, open BOTH the reference PNG (`docs/design/screens/<SCR>-*.png`) and the real app screenshot with your harness's image-view method. If your harness cannot view images, state that explicitly and report DOM/metric checks only.
+Before judging or reporting visual parity, open BOTH the reference PNG (`docs/design/screens/<SCR>-*.png`) and the real app screenshot with your harness's image-view method. If your harness cannot view images, state that explicitly and report DOM/metric checks only. When visual drift is detected, also consult root `DESIGN.md` `## Reference Realization Matrix` and `docs/design/references/direction.md` so fixes preserve the selected design intent.
 
 ## 4. Completion Report Template
 
