@@ -25,7 +25,7 @@ File: `.agents/workflow-state.json`. Validate with `node .agents/bin/appctl.mjs 
 
 ## Rules
 
-- `status`: `pending | in_progress | done | skipped`. Never auto-promote `in_progress` to `done`; only the user's approval at a gate does.
+- `status`: `pending | in_progress | done | skipped`. A step with its own gate (`app-define`, `app-plan`) stays `in_progress` until approval. `app-architect` and `app-design` share one gate: `app-architect` is `done` when drafted; `app-design` and `gates.architecture_design` flip on approval.
 - `app-design` is `skipped` when `has_ui` is false.
 - `gates.scope` becomes true when the user approves the Scope gate (end of app-define). `architecture_design` at the end of app-design. `plan` at the end of app-plan.
 - `track: feature` keeps the same file; `app-define` writes `docs/changes/<NNN>-<slug>.md` instead of PRD/SPEC and `active_milestone` points to the feature milestone.

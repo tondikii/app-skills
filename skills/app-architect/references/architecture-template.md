@@ -67,7 +67,7 @@ erDiagram
 
 ## 8. DRY & Cross-Cutting Standards
 - **DRY**: Inspect before write; **Rule of Two**; single-source schemas (or OpenAPI/Proto codegen).
-- **Controls** *(if UI)*: Use locked `components/ui/` primitives. **Ban**: raw `<select>`, `<input type="date">`, `alert()`/`confirm()`, clipped non-portaled menus.
+- **Controls** *(if UI)*: Use locked `components/ui/` primitives. **Web ban**: raw `<select>`, `<input type="date">`, `alert()`/`confirm()`, clipped non-portaled menus (use accessible primitives). **Mobile**: native pickers/controls are allowed when an `ADR-*` states the reason; still ban `alert()`-style blocking dialogs for app flows.
 - **Conventions**: IDs `<UUIDv7/ULID>` | Time: UTC ISO-8601 stored, localized display | Money: minor units/`Decimal` | Nullability: `null` persisted, `undefined` omitted | Strict types (no unchecked `any`), separated async/UI/URL state, typed errors, no silent `catch {}`, structured logs (no stray `console.log`/`print`).
 
 ## 9. Env, Local Dev & Deployment
@@ -93,6 +93,8 @@ erDiagram
 | Unit / Integration | ... | `<cmd>` |
 | E2E | ... | `<cmd>` |
 | Build | ... | `<cmd>` |
+| **CI** | GitHub Actions (see app-plan `ci-templates.md`) | `.github/workflows/ci.yml` runs typecheck, lint, test, build on every push/PR; Wave 0 must create it |
+| Dependency audit | `npm/pnpm audit` or ecosystem equivalent | `<cmd>` |
 
 ## 12. ADRs (`ADR-*`)
 
