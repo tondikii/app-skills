@@ -12,7 +12,7 @@
     "sync": "node scripts/sync-shared.mjs",
     "sync:check": "node scripts/sync-shared.mjs --check",
     "validate": "node scripts/validate-skills.mjs",
-    "test": "node --test tests/",
+    "test": "node --test \"tests/*.test.mjs\"",
     "eval:offline": "node evals/eval-triggers.mjs --mode=offline",
     "bench:summarize": "node bench/summarize.mjs --input=bench/results.csv --out=bench/RESULTS.md",
     "release:check": "node scripts/prepare-release.mjs --check"

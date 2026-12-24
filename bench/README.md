@@ -11,7 +11,7 @@ Initialize the deterministic starting commit (`bench-base`) for `brownfield-feat
 node bench/init-brownfield-fixture.mjs --out=/tmp/pantry-bench
 ```
 
-This copies `bench/fixtures/pantry-base/`, initializes git on `main`, commits, tags `bench-base`, and verifies `node --test tests/` passes.
+This copies `bench/fixtures/pantry-base/`, initializes git on `main`, commits, tags `bench-base`, and verifies `node --test "tests/*.test.mjs"` passes.
 
 ## Comparison Procedure (`app-skills` vs `obra/superpowers`)
 1. Pin exact refs in `system_ref` (e.g., `app-skills@v2.0.0`, `obra/superpowers@<commit-sha>`).

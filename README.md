@@ -77,7 +77,7 @@ Or: `codex features enable default_mode_request_user_input`. Skills never depend
 ```bash
 node scripts/sync-shared.mjs --check
 node scripts/validate-skills.mjs
-node --test tests/
+node --test "tests/*.test.mjs"
 node evals/eval-triggers.mjs --mode=offline
 node scripts/prepare-release.mjs --check
 ```
