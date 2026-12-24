@@ -1,0 +1,7 @@
+{
+  "name": "app-skills",
+  "version": "2.0.0",
+  "description": "Cross-harness workflow skills for building, extending, and fixing apps with AI coding agents (Antigravity, Claude Code, Codex, OpenCode).",
+  "license": "MIT",
+  "skills": "./skills/"
+}

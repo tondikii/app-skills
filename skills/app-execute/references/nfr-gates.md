@@ -23,7 +23,7 @@ npx --yes impeccable@4.13.20 detect src/
 Gate: **0 high findings** (`detect` only, never `install`). If unavailable, walk the 10-point quality bar manually.
 
 ## 3. Performance & Bundle Size (web)
-- Lighthouse CI (`npx --yes @lhci/cli autorun` with `.lighthouserc.json`) against the thresholds in `docs/SPEC.md` `NFR-*`.
+- Lighthouse CI (`npx --yes @lhci/cli@0.18.0 autorun` with `.lighthouserc.json`) against the thresholds in `docs/SPEC.md` `NFR-*`.
 - Bundle size check (framework build output or `size-limit`) against `NFR-*` budget.
 
 ## 4. Dependency Audit (all archetypes)

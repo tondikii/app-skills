@@ -1,27 +1,50 @@
-# Benchmark kit
+# Benchmark Kit (`bench/`)
 
-Use this kit to compare app-skills versions (v1 vs v2) and harnesses (Antigravity, Codex, Claude Code, OpenCode) on identical briefs. You run it yourself, because it needs harness accounts.
+Open, reproducible benchmark comparing `app-skills` against pinned `obra/superpowers` (or previous `app-skills` versions) across harnesses (`Antigravity`, `Codex`, `Claude Code`, `OpenCode`) on identical briefs.
 
-## Procedure
-1. Start from an empty directory (or the fixture named in the scenario). Install the skill version under test.
-2. Paste the scenario brief **verbatim** as the first prompt. Do not add hints.
-3. Answer questions only with the scripted answers in the scenario. If the agent asks something else, answer "use your recommendation" and count it as an intervention.
-4. Stop when the agent claims completion. Then run the scenario's acceptance checks and fill one row in `results-template.csv`.
+> Live runs require harness accounts. Never fabricate numbers — `bench/RESULTS.md` starts honestly as awaiting live runs.
 
-## Metrics
-| Column | How to get it |
+## Brownfield Fixture Setup (`pantry-base`)
+Initialize the deterministic starting commit (`bench-base`) for `brownfield-feature`:
+
+```bash
+node bench/init-brownfield-fixture.mjs --out=/tmp/pantry-bench
+```
+
+This copies `bench/fixtures/pantry-base/`, initializes git on `main`, commits, tags `bench-base`, and verifies `node --test tests/` passes.
+
+## Comparison Procedure (`app-skills` vs `obra/superpowers`)
+1. Pin exact refs in `system_ref` (e.g., `app-skills@v2.0.0`, `obra/superpowers@<commit-sha>`).
+2. Start each run from an empty directory (or `/tmp/pantry-bench` reset to `bench-base` for `brownfield-feature`).
+3. Paste the scenario brief **verbatim** as the first prompt. Do not add hints.
+4. Answer questions only with the scripted answers in the scenario. Record any extra guidance as an intervention.
+5. Grade the output structurally with:
+   ```bash
+   node evals/grade-project.mjs --scenario=brownfield-feature --project=/tmp/pantry-bench --run-tests
+   ```
+6. Append one row per run to `bench/results.csv` (matching `bench/results-template.csv` header).
+7. Summarize medians and beat-`superpowers` criteria:
+   ```bash
+   node bench/summarize.mjs --input=bench/results.csv --out=bench/RESULTS.md
+   ```
+
+## Columns (`results-template.csv`)
+| Column | Meaning |
 |---|---|
-| `acceptance_passed` / `acceptance_total` | Scenario checklist, run by you |
-| `bugs_remaining` | Defects you find in 15 minutes of manual use |
-| `tokens_in` / `tokens_out` | See below |
-| `wall_minutes` | Prompt sent → completion claimed |
-| `interventions` | Every message you send beyond the brief and scripted answers |
-| `approval_stops` | Turns where the agent stopped for approval before the first code |
+| `system` / `system_ref` | `app-skills` or `superpowers`, plus exact version/SHA |
+| `acceptance_passed` / `acceptance_total` | Scenario acceptance checklist score |
+| `bugs_remaining` | Defects found in 15 min manual testing |
+| `e2e_committed` | `true`/`false` (or `1`/`0`) — E2E suite committed |
+| `nfr_passed` | `true`/`false` (or `1`/`0`) — NFR gates passed |
+| `tokens_in` / `tokens_out` | Reported by harness (or `NA`) |
+| `wall_minutes` | Prompt sent to completion claimed |
+| `interventions` | Extra user messages beyond brief + scripted answers |
+| `approval_stops` | Pre-code stops for user approval |
 
 ## Reading tokens per harness
 - **Claude Code**: `/cost` (or `/context`) at the end of the session.
-- **Codex**: the token summary printed on exit, or `/status` in the TUI.
-- **OpenCode**: session stats (`opencode stats`) or the usage shown in the TUI.
-- **Antigravity**: the usage or credits panel for the conversation. If it isn't shown, record `NA`.
+- **Codex**: token summary on exit, or `/status` in the TUI.
+- **OpenCode**: `opencode stats` or TUI usage panel.
+- **Antigravity**: usage/credits panel for the conversation (or `NA`).
 
-Run each scenario at least twice per configuration and compare medians. Single runs vary a lot.
+Run each scenario at least twice per configuration and compare medians.

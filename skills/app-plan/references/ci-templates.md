@@ -34,7 +34,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx --yes playwright@1.66.1 install --with-deps chromium
       - run: npm run test:e2e # includes @axe-core/playwright assertions
       # Optional: Lighthouse CI + bundle-size check per NFR-*
 ```

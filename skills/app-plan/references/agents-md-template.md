@@ -29,6 +29,7 @@ Target **50-80 lines** (hard max **100**), verified with `node .agents/bin/appct
 
 ## 4. Token & Skill Discipline
 - Load `.agents/skills/*` on demand (`app-debugging`, `app-verification`, `app-review`, `project-design-system`, `project-conventions`).
+- **Session start (Codex / fallback without hooks):** run `node .agents/bin/appctl.mjs status` once if workflow state exists.
 - Use quiet flags; temp-log verbose install/build output and read the tail only on failure.
 
 ## 5. Commands

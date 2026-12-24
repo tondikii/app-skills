@@ -1,0 +1,59 @@
+{
+  "version": "2.0.0",
+  "description": "Multilingual (EN/ID) trigger, track-routing, and negative non-trigger eval suite for app-skills v2.",
+  "cases": [
+    { "id": "full-en-1", "lang": "en", "prompt": "Build a new Pantry web app from scratch with authentication and inventory tracking.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "full" },
+    { "id": "full-en-2", "lang": "en", "prompt": "Create a greenfield SaaS MVP for booking meeting rooms, with database and dashboard.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "full" },
+    { "id": "full-en-3", "lang": "en", "prompt": "Start a brand new mobile app from scratch for habit tracking and daily reminders.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "full" },
+    { "id": "full-id-1", "lang": "id", "prompt": "Tolong bangun aplikasi web baru dari nol untuk manajemen inventaris gudang.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "full" },
+    { "id": "full-id-2", "lang": "id", "prompt": "Buat aplikasi mobile MVP dari awal untuk mencatat pengeluaran harian.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "full" },
+    { "id": "full-id-3", "lang": "id", "prompt": "Bikin aplikasi web kasir UMKM lengkap dari nol sampai siap deploy.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "full" },
+
+    { "id": "feature-en-1", "lang": "en", "prompt": "Add a shopping list feature to the existing Pantry app with check-off and mark purchased.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "feature" },
+    { "id": "feature-en-2", "lang": "en", "prompt": "Add dark mode toggle and preference persistence to our existing dashboard app.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "feature" },
+    { "id": "feature-en-3", "lang": "en", "prompt": "Add CSV export feature for monthly invoices in the current billing app.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "feature" },
+    { "id": "feature-id-1", "lang": "id", "prompt": "Tambahkan fitur daftar belanja ke aplikasi Pantry yang sudah ada.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "feature" },
+    { "id": "feature-id-2", "lang": "id", "prompt": "Tambah fitur notifikasi email pada aplikasi booking yang sudah berjalan.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "feature" },
+    { "id": "feature-id-3", "lang": "id", "prompt": "Tambahkan fitur filter tanggal dan export CSV di halaman laporan existing.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "feature" },
+
+    { "id": "quick-en-1", "lang": "en", "prompt": "Fix a typo on the login button and adjust its padding by 4px.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "quick" },
+    { "id": "quick-en-2", "lang": "en", "prompt": "Bugfix: sorting by expiry date puts null values first in the table.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "quick" },
+    { "id": "quick-en-3", "lang": "en", "prompt": "Quick change: rename the Submit button label to Save item.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "quick" },
+    { "id": "quick-id-1", "lang": "id", "prompt": "Perbaiki bug tombol simpan tidak bisa diklik di form edit.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "quick" },
+    { "id": "quick-id-2", "lang": "id", "prompt": "Fix typo di teks header halaman login jadi Selamat Datang.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "quick" },
+
+    { "id": "resume-en-1", "lang": "en", "prompt": "Resume our app-skills workflow from where we left off and show status.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "resume" },
+    { "id": "resume-id-1", "lang": "id", "prompt": "Lanjutkan workflow app-skills dari progres terakhir dan cek status.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "resume" },
+    { "id": "migrate-en-1", "lang": "en", "prompt": "Migrate our v1 app-skills workflow state to v2 format.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "migrate" },
+    { "id": "migrate-id-1", "lang": "id", "prompt": "Migrasi state app-skills v1 ke v2 di proyek ini.", "expected_trigger": true, "expected_skill": "app-workflow", "expected_track": "migrate" },
+
+    { "id": "define-en-1", "lang": "en", "prompt": "Run the product interview and write docs/PRD.md and docs/SPEC.md for our app.", "expected_trigger": true, "expected_skill": "app-define", "expected_track": null },
+    { "id": "define-id-1", "lang": "id", "prompt": "Definisikan kebutuhan produk dan tulis docs/PRD.md serta docs/SPEC.md.", "expected_trigger": true, "expected_skill": "app-define", "expected_track": null },
+
+    { "id": "architect-en-1", "lang": "en", "prompt": "Design the system architecture, stack, persistence layer, and write docs/ARCHITECTURE.md and docs/FLOWS.md.", "expected_trigger": true, "expected_skill": "app-architect", "expected_track": null },
+    { "id": "architect-id-1", "lang": "id", "prompt": "Rancang arsitektur teknis, stack, database, dan tulis docs/ARCHITECTURE.md serta docs/FLOWS.md.", "expected_trigger": true, "expected_skill": "app-architect", "expected_track": null },
+
+    { "id": "design-en-1", "lang": "en", "prompt": "Create root DESIGN.md with tokens and build HTML prototypes with screenshots for lint critique.", "expected_trigger": true, "expected_skill": "app-design", "expected_track": null },
+    { "id": "design-id-1", "lang": "id", "prompt": "Buat DESIGN.md dan prototype HTML beserta screenshot untuk review UI.", "expected_trigger": true, "expected_skill": "app-design", "expected_track": null },
+
+    { "id": "plan-en-1", "lang": "en", "prompt": "Break down milestones in docs/tasks/INDEX.md, install the project kit, and write AGENTS.md and CI workflow.", "expected_trigger": true, "expected_skill": "app-plan", "expected_track": null },
+    { "id": "plan-id-1", "lang": "id", "prompt": "Susun milestone di docs/tasks/INDEX.md, install project kit, dan buat AGENTS.md.", "expected_trigger": true, "expected_skill": "app-plan", "expected_track": null },
+
+    { "id": "execute-en-1", "lang": "en", "prompt": "Execute milestone M1 wave by wave with Wave 0 barrier, TDD, and full Exit Gate.", "expected_trigger": true, "expected_skill": "app-execute", "expected_track": null },
+    { "id": "execute-id-1", "lang": "id", "prompt": "Eksekusi milestone M1 per wave lengkap dengan test-first dan Exit Gate.", "expected_trigger": true, "expected_skill": "app-execute", "expected_track": null },
+
+    { "id": "addon-figcraft-en-1", "lang": "en", "prompt": "Use FigCraft artboards instead of HTML prototypes for design_addon figcraft.", "expected_trigger": true, "expected_skill": "app-design-figcraft", "expected_track": null },
+    { "id": "addon-figcraft-id-1", "lang": "id", "prompt": "Gunakan addon FigCraft untuk artboard desain dengan design_addon figcraft.", "expected_trigger": true, "expected_skill": "app-design-figcraft", "expected_track": null },
+    { "id": "addon-opendesign-en-1", "lang": "en", "prompt": "Use Open Design canvas with pin-to-comment editing when design_addon is opendesign.", "expected_trigger": true, "expected_skill": "app-design-opendesign", "expected_track": null },
+    { "id": "addon-opendesign-id-1", "lang": "id", "prompt": "Pakai addon Open Design untuk edit canvas visual dengan design_addon opendesign.", "expected_trigger": true, "expected_skill": "app-design-opendesign", "expected_track": null },
+
+    { "id": "neg-en-1", "lang": "en", "prompt": "Explain the difference between git rebase and git merge in plain English.", "expected_trigger": false, "expected_skill": null, "expected_track": null },
+    { "id": "neg-en-2", "lang": "en", "prompt": "Write a regex that matches ISO 8601 dates like 2026-12-25.", "expected_trigger": false, "expected_skill": null, "expected_track": null },
+    { "id": "neg-en-3", "lang": "en", "prompt": "Summarize this paragraph about PostgreSQL vacuuming in three bullet points.", "expected_trigger": false, "expected_skill": null, "expected_track": null },
+    { "id": "neg-en-4", "lang": "en", "prompt": "What is the time complexity of binary search and mergesort?", "expected_trigger": false, "expected_skill": null, "expected_track": null },
+    { "id": "neg-id-1", "lang": "id", "prompt": "Jelaskan perbedaan antara Promise.all dan Promise.allSettled di JavaScript.", "expected_trigger": false, "expected_skill": null, "expected_track": null },
+    { "id": "neg-id-2", "lang": "id", "prompt": "Terjemahkan email bisnis ini ke dalam bahasa Inggris yang sopan.", "expected_trigger": false, "expected_skill": null, "expected_track": null },
+    { "id": "neg-id-3", "lang": "id", "prompt": "Apa kegunaan indeks B-tree di database relasional?", "expected_trigger": false, "expected_skill": null, "expected_track": null },
+    { "id": "neg-id-4", "lang": "id", "prompt": "Buatkan contoh query SQL SELECT untuk menghitung total per kategori.", "expected_trigger": false, "expected_skill": null, "expected_track": null }
+  ]
+}

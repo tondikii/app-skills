@@ -64,3 +64,25 @@ test('install-project-kit --dry-run writes nothing', () => {
   assert.match(r.stdout, /\[dry-run\]/);
   assert.deepEqual(fs.readdirSync(dir), []);
 });
+
+test('install-project-kit --no-overwrite preserves local edits and --check detects drift', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-safe-'));
+  const first = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=antigravity'], { encoding: 'utf8' });
+  assert.equal(first.status, 0, first.stderr);
+
+  const okCheck = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=antigravity', '--check'], { encoding: 'utf8' });
+  assert.equal(okCheck.status, 0, okCheck.stderr);
+  assert.match(okCheck.stdout, /project-kit in sync/);
+
+  const skillFile = path.join(dir, '.agents', 'skills', 'app-review', 'SKILL.md');
+  fs.writeFileSync(skillFile, '# Local custom review skill\n');
+
+  const safe = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=antigravity', '--no-overwrite'], { encoding: 'utf8' });
+  assert.equal(safe.status, 0, safe.stderr);
+  assert.match(safe.stdout, /skipped:/);
+  assert.equal(fs.readFileSync(skillFile, 'utf8'), '# Local custom review skill\n');
+
+  const driftCheck = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=antigravity', '--check'], { encoding: 'utf8' });
+  assert.notEqual(driftCheck.status, 0);
+  assert.match(driftCheck.stderr, /drift: \.agents\/skills\/app-review\/SKILL\.md/);
+});

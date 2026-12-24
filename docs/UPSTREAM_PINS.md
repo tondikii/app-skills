@@ -28,7 +28,8 @@ Facts re-verified against primary sources on 2026-12-24, before writing the v2 c
 
 | Package | Version | License | Usage |
 | --- | --- | --- | --- |
-| `@google/design.md` | `0.5.0` | Check registry/repo before release | `npx --yes @google/design.md@0.5.0 lint DESIGN.md` |
+| `@google/design.md` | `0.5.0` | Omitted in npm metadata (repo: `google-labs-code/design.md`; verify repo license before commercial bundling) | `npx --yes @google/design.md@0.5.0 lint DESIGN.md` |
 | `playwright` | `1.66.1` | `Apache-2.0` | Prototype screenshots via `npx --yes playwright@1.66.1` |
 | `@playwright/test` | `1.66.1` | `Apache-2.0` | Committed web E2E test suite (`tests/e2e/*.spec.ts`) |
 | `@axe-core/playwright` | `4.14.1` | `MPL-2.0` | Automated WCAG a11y gate in web E2E tests |
+| `@lhci/cli` | `0.18.0` | `Apache-2.0` | Lighthouse CI NFR gate (`npx --yes @lhci/cli@0.18.0 autorun`) |

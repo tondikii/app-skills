@@ -45,6 +45,21 @@ Using the `skills` CLI (run from this repo or GitHub URL):
 npx skills add . --list
 ```
 
+Using the Claude Code plugin marketplace manifest (`.claude-plugin/marketplace.json`):
+
+```bash
+/plugin marketplace add tondikii/app-skills
+/plugin install app-skills@app-skills-marketplace
+```
+
+Optional read-only `SessionStart` hooks (Antigravity, Claude Code, OpenCode) can be installed with the project kit:
+
+```bash
+node skills/app-plan/scripts/install-project-kit.mjs --harness=all --with-hooks
+```
+
+To keep existing customized project-kit files untouched on update, pass `--no-overwrite`, or detect drift with `--check`.
+
 ### Codex optional experimental flag
 
 By default, Codex's `request_user_input` tool is only available in Plan mode, so `app-*` skills fall back cleanly to asking **one numbered text question per turn**. If you want interactive one-at-a-time prompts in Default mode, you can opt in to Codex's **experimental** flag (`stage: UnderDevelopment`, default `false`, verified 2026-12-24 in `openai/codex`):
@@ -63,14 +78,19 @@ Or: `codex features enable default_mode_request_user_input`. Skills never depend
 node scripts/sync-shared.mjs --check
 node scripts/validate-skills.mjs
 node --test tests/
+node evals/eval-triggers.mjs --mode=offline
+node scripts/prepare-release.mjs --check
 ```
 
 ## Documentation
 
 - [docs/WORKFLOW_CONTRACT.md](docs/WORKFLOW_CONTRACT.md) — v2 contract (gates, state, authoring rules)
+- [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) — honest harness compatibility matrix & promotion protocol
 - [docs/MIGRATION.md](docs/MIGRATION.md) — migrating from v1 to v2
 - [docs/UPSTREAM_PINS.md](docs/UPSTREAM_PINS.md) — verified upstream versions and licenses
-- [bench/README.md](bench/README.md) — cross-harness benchmark kit
+- [evals/README.md](evals/README.md) — 3-layer automated eval suite
+- [bench/README.md](bench/README.md) — open benchmark kit vs `obra/superpowers`
+- [examples/README.md](examples/README.md) — external real showcase index & grading guide
 - [CHANGELOG.md](CHANGELOG.md) — release history
 
 ## License

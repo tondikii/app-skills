@@ -1,1 +1,1 @@
-date,scenario,skills_version,harness,model,run,acceptance_passed,acceptance_total,bugs_remaining,tokens_in,tokens_out,wall_minutes,interventions,approval_stops,notes
+date,scenario,system,system_ref,harness,model,run,acceptance_passed,acceptance_total,bugs_remaining,e2e_committed,nfr_passed,tokens_in,tokens_out,wall_minutes,interventions,approval_stops,notes

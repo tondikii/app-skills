@@ -34,4 +34,5 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) and [h
 ## Rules
 
 - Do NOT rewrite the 4 kit skills or 4 subagents with the LLM; copy them via `install-project-kit.mjs`.
+- Any external skill installed into the project MUST follow [external-skills-audit.md](references/external-skills-audit.md): pin a 40-hex commit SHA, pass `audit-external-skill.mjs`, and log to `.agents/skills-lock.json` (`appctl.mjs check lock`).
 - Keep `AGENTS.md` <= 100 lines; every backticked path must exist on disk.

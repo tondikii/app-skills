@@ -8,6 +8,16 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_SKILL_LINES = 400;
 const LEAK = /\b(ask_question|AskUserQuestion|request_user_input|default_mode_request_user_input|invoke_subagent|update_steps|TodoWrite|update_plan|todowrite|view_image)\b/;
+const UNPINNED_LATEST = /@latest\b/i;
+const NPX_YES_RE = /\bnpx\s+(?:--yes|-y)\s+((?:@[a-z0-9._-]+\/)?[a-z0-9._-]+)(?:@([a-z0-9._-]+))?(?=[\s`'")\]}]|$)/gi;
+function hasUnpinnedNpx(text) {
+  NPX_YES_RE.lastIndex = 0;
+  let m;
+  while ((m = NPX_YES_RE.exec(text)) !== null) {
+    if (!m[2] || !/^\d/.test(m[2])) return true;
+  }
+  return false;
+}
 const problems = [];
 const bad = (m) => problems.push(m);
 const rel = (p) => path.relative(root, p).replace(/\\/g, '/');
@@ -83,7 +93,7 @@ function checkProjectKit() {
 }
 
 function checkScripts() {
-  for (const dirName of ['scripts', 'skills', 'addons', 'tests']) {
+  for (const dirName of ['scripts', 'skills', 'addons', 'tests', 'evals', 'bench']) {
     const d = path.join(root, dirName);
     if (!fs.existsSync(d)) continue;
     for (const f of walk(d)) {
@@ -113,15 +123,81 @@ for (const group of ['skills', 'addons']) {
     for (const f of walk(skillDir)) {
       if (!f.endsWith('.md')) continue;
       checkLinks(f);
+      const mdText = fs.readFileSync(f, 'utf8');
+      if (UNPINNED_LATEST.test(mdText)) bad(`${rel(f)}: unpinned package install (@latest)`);
+      if (hasUnpinnedNpx(mdText)) bad(`${rel(f)}: unpinned package install (npx --yes without @semver)`);
       if (path.basename(f).startsWith('_shared-')) continue;
-      if (LEAK.test(fs.readFileSync(f, 'utf8'))) bad(`${rel(f)}: harness-specific tool name outside shared adapters`);
+      if (LEAK.test(mdText)) bad(`${rel(f)}: harness-specific tool name outside shared adapters`);
     }
+  }
+}
+
+function checkManifests() {
+  const pkgPath = path.join(root, 'package.json');
+  const pluginPath = path.join(root, '.claude-plugin', 'plugin.json');
+  const marketPath = path.join(root, '.claude-plugin', 'marketplace.json');
+  const changelogPath = path.join(root, 'CHANGELOG.md');
+
+  let pkgVersion = null;
+  if (!fs.existsSync(pkgPath)) {
+    bad('package.json: missing');
+  } else {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      pkgVersion = pkg.version;
+      if (!pkgVersion) bad('package.json: missing version');
+    } catch (e) {
+      bad(`package.json: invalid JSON (${e.message})`);
+    }
+  }
+
+  if (fs.existsSync(pluginPath)) {
+    try {
+      const plugin = JSON.parse(fs.readFileSync(pluginPath, 'utf8'));
+      if (pkgVersion && plugin.version !== pkgVersion) {
+        bad(`.claude-plugin/plugin.json: version "${plugin.version}" != package.json "${pkgVersion}"`);
+      }
+    } catch (e) {
+      bad(`.claude-plugin/plugin.json: invalid JSON (${e.message})`);
+    }
+  } else {
+    bad('.claude-plugin/plugin.json: missing');
+  }
+
+  if (fs.existsSync(marketPath)) {
+    try {
+      const market = JSON.parse(fs.readFileSync(marketPath, 'utf8'));
+      if (!Array.isArray(market.plugins) || market.plugins.length === 0) {
+        bad('.claude-plugin/marketplace.json: missing plugins array');
+      } else {
+        for (const p of market.plugins) {
+          if (pkgVersion && p.version !== pkgVersion) {
+            bad(`.claude-plugin/marketplace.json: plugin "${p.name}" version "${p.version}" != package.json "${pkgVersion}"`);
+          }
+          if (!p.source || !fs.existsSync(path.resolve(root, p.source))) {
+            bad(`.claude-plugin/marketplace.json: plugin "${p.name}" source does not exist: ${p.source}`);
+          }
+        }
+      }
+    } catch (e) {
+      bad(`.claude-plugin/marketplace.json: invalid JSON (${e.message})`);
+    }
+  } else {
+    bad('.claude-plugin/marketplace.json: missing');
+  }
+
+  if (fs.existsSync(changelogPath) && pkgVersion) {
+    const chText = fs.readFileSync(changelogPath, 'utf8');
+    const m = chText.match(/^##\s+([^\s—-]+)/m);
+    if (!m) bad('CHANGELOG.md: missing top version heading (## X.Y.Z)');
+    else if (m[1] !== pkgVersion) bad(`CHANGELOG.md: top version "${m[1]}" != package.json "${pkgVersion}"`);
   }
 }
 
 if (!fs.existsSync(path.join(root, 'shared'))) bad('shared/: directory missing');
 checkProjectKit();
 checkScripts();
+checkManifests();
 
 const sync = spawnSync(process.execPath, [path.join(root, 'scripts', 'sync-shared.mjs'), '--check'], { encoding: 'utf8' });
 if (sync.status !== 0) (sync.stderr || sync.stdout).trim().split('\n').forEach((l) => bad(l));

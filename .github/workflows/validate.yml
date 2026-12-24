@@ -19,3 +19,5 @@ jobs:
         run: node scripts/validate-skills.mjs
       - name: Run unit tests
         run: node --test tests/
+      - name: Run offline trigger evals
+        run: node evals/eval-triggers.mjs --mode=offline

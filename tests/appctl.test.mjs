@@ -188,3 +188,161 @@ test('feature track uses docs/changes/ in status and check ids', () => {
   assert.match(st.out, /docs\/changes\//);
   assert.equal(run(dir, 'check', 'ids').code, 0);
 });
+
+function baseV2State(overrides = {}) {
+  return {
+    version: 2,
+    project_name: 'demo',
+    track: 'full',
+    app_archetype: 'fullstack-web',
+    has_ui: true,
+    has_backend: true,
+    design_addon: 'none',
+    steps: {
+      'app-define': { status: 'done', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
+      'app-architect': { status: 'done', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
+      'app-design': { status: 'done', artifacts: ['DESIGN.md', 'docs/design/screens/'] },
+      'app-plan': { status: 'done', artifacts: ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'] },
+    },
+    gates: { scope: true, architecture_design: true, plan: true },
+    active_milestone: null,
+    migrated_from: null,
+    ...overrides,
+  };
+}
+
+test('check state catches gate-vs-step and active_milestone inconsistencies', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'docs', 'tasks'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs', 'tasks', 'M1-init.md'), '# M1\n');
+  const bad = baseV2State({
+    has_ui: true,
+    active_milestone: 'M9',
+    steps: {
+      'app-define': { status: 'pending', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
+      'app-architect': { status: 'pending', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
+      'app-design': { status: 'pending', artifacts: ['DESIGN.md', 'docs/design/screens/'] },
+      'app-plan': { status: 'pending', artifacts: ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'] },
+    },
+  });
+  fs.writeFileSync(path.join(dir, '.agents', 'workflow-state.json'), JSON.stringify(bad));
+  const r = run(dir, 'check', 'state');
+  assert.notEqual(r.code, 0);
+  assert.match(r.err, /gates\.scope is true while steps\.app-define is pending/);
+  assert.match(r.err, /gates\.architecture_design is true while steps\.app-architect is pending/);
+  assert.match(r.err, /has_ui=true and steps\.app-design is pending/);
+  assert.match(r.err, /gates\.plan is true while steps\.app-plan is pending/);
+  assert.match(r.err, /active_milestone "M9" has no matching file/);
+
+  // has_ui=false does not require app-design for architecture_design gate
+  const noUi = baseV2State({
+    has_ui: false,
+    active_milestone: 'M1',
+    steps: {
+      ...baseV2State().steps,
+      'app-design': { status: 'pending', artifacts: [] },
+    },
+  });
+  fs.writeFileSync(path.join(dir, '.agents', 'workflow-state.json'), JSON.stringify(noUi));
+  assert.equal(run(dir, 'check', 'state').code, 0);
+});
+
+test('check ids validates INDEX.md links and ADR-* references', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, 'docs', 'tasks'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs', 'SPEC.md'), 'FR-001 login\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'ARCHITECTURE.md'), '## ADR-001\nUse Postgres.\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'tasks', 'INDEX.md'), '- [M1](./M1-core.md)\n- [Missing](./M2-missing.md)\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'tasks', 'M1-core.md'), 'Covers FR-001 per ADR-001 and ADR-099.\n');
+
+  const bad = run(dir, 'check', 'ids');
+  assert.notEqual(bad.code, 0);
+  assert.match(bad.err, /INDEX\.md broken link \.\/M2-missing\.md/);
+  assert.match(bad.err, /ADR-099 referenced in docs\/tasks but not defined in docs\/ARCHITECTURE\.md/);
+
+  fs.writeFileSync(path.join(dir, 'docs', 'tasks', 'INDEX.md'), '- [M1](./M1-core.md)\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'ARCHITECTURE.md'), '## ADR-001\n## ADR-099\n');
+  assert.equal(run(dir, 'check', 'ids').code, 0);
+});
+
+test('check lock validates .agents/skills-lock.json schema', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
+  const goodLock = {
+    version: 1,
+    skills: {
+      'example-skill': {
+        repo: 'owner/example-skill',
+        commit: 'a'.repeat(40),
+        sha256: 'b'.repeat(64),
+        license: 'MIT',
+        audited_at: '2026-12-25T00:00:00.000Z',
+      },
+    },
+  };
+  fs.writeFileSync(path.join(dir, '.agents', 'skills-lock.json'), JSON.stringify(goodLock, null, 2));
+  assert.equal(run(dir, 'check', 'lock').code, 0);
+
+  const badLock = {
+    version: 1,
+    skills: {
+      bad: { repo: 'not-a-repo', commit: 'main', sha256: 'short', license: '', audited_at: 'not-a-date' },
+    },
+  };
+  fs.writeFileSync(path.join(dir, '.agents', 'skills-lock.json'), JSON.stringify(badLock, null, 2));
+  const r = run(dir, 'check', 'lock');
+  assert.notEqual(r.code, 0);
+  assert.match(r.err, /repo must be owner\/repo/);
+  assert.match(r.err, /40-hex commit SHA/);
+  assert.match(r.err, /64-hex SHA-256/);
+});
+
+test('check all aggregates failures and passes when clean', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'docs', 'tasks'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.agents', 'workflow-state.json'), JSON.stringify(baseV2State({ active_milestone: 'M1' })));
+  fs.writeFileSync(path.join(dir, 'docs', 'SPEC.md'), 'FR-001\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'tasks', 'M1.md'), 'FR-001\n');
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\nSee `README.md`.\n');
+  fs.writeFileSync(path.join(dir, 'README.md'), GOOD_README);
+  fs.writeFileSync(path.join(dir, '.agents', 'skills-lock.json'), JSON.stringify({ version: 1, skills: {} }));
+  const ok = run(dir, 'check', 'all');
+  assert.equal(ok.code, 0, ok.err);
+  assert.match(ok.out, /all ok \(state, ids, agents, readme, lock\)/);
+
+  // Break multiple checks at once
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\nTODO fix\n');
+  fs.writeFileSync(path.join(dir, 'README.md'), '# Broken\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'tasks', 'M1.md'), 'FR-999\n');
+  const bad = run(dir, 'check', 'all');
+  assert.notEqual(bad.code, 0);
+  assert.match(bad.err, /ids:/);
+  assert.match(bad.err, /agents:/);
+  assert.match(bad.err, /readme:/);
+});
+
+test('decisions subcommand and status --json include decision summary', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.agents', 'workflow-state.json'), JSON.stringify(baseV2State()));
+  run(dir, 'decide', 'Use SQLite', 'Simple local app', 'Scaling later');
+  run(dir, 'decide', 'Use Node test', 'Zero deps', 'Less ecosystem');
+
+  const d1 = run(dir, 'decisions', '--limit=1');
+  assert.equal(d1.code, 0, d1.err);
+  assert.doesNotMatch(d1.out, /Use SQLite/);
+  assert.match(d1.out, /Use Node test/);
+
+  const st = run(dir, 'status');
+  assert.equal(st.code, 0, st.err);
+  assert.match(st.out, /decisions: 2 logged \(latest: Use Node test\)/);
+
+  const j = run(dir, 'status', '--json');
+  assert.equal(j.code, 0, j.err);
+  const parsed = JSON.parse(j.out);
+  assert.equal(parsed.version, 2);
+  assert.equal(parsed.decisions.count, 2);
+  assert.equal(parsed.decisions.latest, 'Use Node test');
+});

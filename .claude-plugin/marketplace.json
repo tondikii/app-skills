@@ -1,0 +1,26 @@
+{
+  "name": "app-skills-marketplace",
+  "owner": {
+    "name": "tondikii"
+  },
+  "plugins": [
+    {
+      "name": "app-skills",
+      "version": "2.0.0",
+      "source": "./",
+      "description": "Core 6-skill app workflow (app-workflow, app-define, app-architect, app-design, app-plan, app-execute)."
+    },
+    {
+      "name": "app-design-figcraft",
+      "version": "2.0.0",
+      "source": "./addons/app-design-figcraft",
+      "description": "Optional FigCraft artboard design add-on for app-design."
+    },
+    {
+      "name": "app-design-opendesign",
+      "version": "2.0.0",
+      "source": "./addons/app-design-opendesign",
+      "description": "Optional Open Design canvas add-on for app-design."
+    }
+  ]
+}
