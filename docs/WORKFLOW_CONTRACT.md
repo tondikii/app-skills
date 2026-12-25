@@ -15,6 +15,12 @@ Optional add-ons under `addons/` (`app-design-figcraft`, `app-design-opendesign`
 - `app-plan` links approved choices and rules from `AGENTS.md` and applicable task sections. It schedules baseline proofs and shared enforcement in Wave 0 and feature-specific evidence in the affected tasks. Existing projects can point to their established instructions, standards, and checks. Scoped architecture changes for an existing app go through the existing feature Plan gate.
 - `app-execute` uses the applicable task and repo rules in milestone and quick modes, records the automated check outcomes, and inspects the diff for rules that require judgment.
 
+## Milestone sequencing and execution
+
+Each milestone ships a runnable vertical slice with a reproducible User Test Script and observable outcomes. Use the approved prototype as the design handoff and include scoped real persistence and integrations. Use test fixtures and mocks for focused verification. Order cohesive tasks by prerequisites, early risk proofs, and user value. Give each task concrete acceptance evidence and clear ownership.
+
+At execution, apply available skills whose phases and triggers match and use active roster roles when they improve delivery or verification. Parallel writers require stable contracts, disjoint ownership, and separate worktrees from an integrated starting point. The lead integrates commits sequentially and verifies combined behavior before releasing dependents. Record task evidence and verify the final milestone commit before requesting user approval.
+
 ## Design handoff
 
 Reference selection is an explicit stop before HTML authoring. At Architecture+Design review the interactive prototype, representative captures and tested scope. UI tasks point to the root DESIGN.md handoff and link to prototype states. Execution compares matching PNGs and exercises the linked behavior.
