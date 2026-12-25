@@ -30,7 +30,7 @@
 
 ## 3. Review
 
-Use the [app-design prototype protocol](../../../skills/app-design/references/prototype-protocol.md) to review selected artboards.
+Use `references/prototype-protocol.md` in the installed `app-design` skill to review selected artboards.
 
 ## 4. `docs/design/design-manifest.json`
 

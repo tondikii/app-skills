@@ -1,0 +1,17 @@
+# Starting recipes by product
+
+Treat each row as a shortlist. Select only layers tied to requirements and compare viable alternatives against the project constraints.
+
+| Product shape | Starting combination | Add when required |
+| --- | --- | --- |
+| B2B SaaS, CRM, portal | Next.js App Router + Tailwind/shadcn + PostgreSQL (Supabase or Neon) + Drizzle. Consider Actions for colocated forms or tRPC for shared TS clients. | Clerk or Better Auth, Stripe or Midtrans, Resend/React Email, Trigger.dev, Sentry or PostHog, Vercel. |
+| Consumer web + iOS/Android | Next.js web + Expo mobile, Tailwind/NativeWind. Evaluate Expo Web before committing to a second web app. | pnpm/Turborepo for shared contracts, Hono or tRPC + Supabase/Drizzle for shared data, RevenueCat for purchases, Maestro and EAS for mobile, Vercel for web. |
+| Mobile-first, custom or performance-sensitive | Compare Flutter, Expo, or native development against device and interaction budgets. Reuse or choose a backend independently if shared data is needed. | Redis/Upstash for measured needs, Midtrans/Xendit for eligible local payments or RevenueCat for store purchases, Railway/Fly.io for containers, Maestro and Sentry to verify and monitor critical journeys. |
+| AI-native, copilot, or RAG | TS: Next.js + Vercel AI SDK, Mastra for orchestration, PostgreSQL/pgvector for retrieval. Python: web client + FastAPI, Pydantic AI or LangGraph, uv/Ruff/Pytest, Qdrant if a dedicated vector store is needed. | Trigger.dev for durable work, Langfuse for traces and eval, MCP for external tools. |
+| Realtime chat or collaboration | Next.js or React/Vite + Tailwind/shadcn. Compare Convex when reactive persistence covers the feature. | Clerk and Vercel if they fit. Verify access, reconnect, and concurrent writes with independent clients. |
+| Internal tools and analytics | React/Vite + Tailwind/shadcn, Tremor or Recharts for charts. Reuse the existing API or compare Hono/Drizzle with FastAPI/SQLModel on PostgreSQL. | Better Auth if needed, Vercel for a web surface, Railway for a server service. |
+| Landing, blog, and docs | Static HTML or Astro on an approved static host. | Tailwind for shared styling and PostHog for defined events. Verify static output, indexable routes, and any interactive island. |
+| Micro-SaaS or edge API | Next.js or React/Vite for UI, Hono for separate edge API, Drizzle with D1 or Turso. Consider Workers/Pages for compatible components. | Better Auth if the adapter supports the runtime, Polar or Lemon Squeezy for applicable billing. Smoke-test the driver and callbacks on the target. |
+| Device-only offline app | Expo or Flutter + local SQLite behind the mock-to-real repository seam. | Sync and accounts require a cross-device or shared-data requirement. Verify airplane-mode reads/writes and on-device upgrades from an older DB. |
+| Desktop utility | Tauri or Electron + packaged renderer. Consider native OS tooling if the product targets one OS or needs platform-specific integration. | Local files or SQLite for durable state, typed IPC, signed installers and updates. Verify the installed build on each supported OS. |
+| CLI, API, or worker | Reuse the repo runtime. For greenfield, compare a script, a distributable binary, a small HTTP service, or a durable job runner against how the feature is invoked. | Versioned contracts, structured output, persistence and retry controls for externally triggered work. |

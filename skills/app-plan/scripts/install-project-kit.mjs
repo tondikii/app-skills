@@ -109,21 +109,16 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
 export const AppSkillsSessionPlugin = async ({ directory }) => {
-  const cache = new Map();
   return {
-    'experimental.chat.system.transform': async (input, output) => {
+    'experimental.chat.system.transform': async (_input, output) => {
       try {
-        const sid = input?.sessionID || 'default';
-        let summary = cache.get(sid);
-        if (summary === undefined) {
           const script = path.join(directory || process.cwd(), '.agents', 'bin', 'session-start.mjs');
           const r = spawnSync(process.execPath, [script, '--harness=plain', \`--root=\${directory || process.cwd()}\`], {
             encoding: 'utf8',
-            timeout: 2000,
+            timeout: 10000,
+            windowsHide: true,
           });
-          summary = r.status === 0 ? (r.stdout || '').trim() : '';
-          cache.set(sid, summary);
-        }
+        const summary = r.status === 0 ? (r.stdout || '').trim() : '';
         if (summary && output && Array.isArray(output.system)) {
           output.system.push(summary);
         }

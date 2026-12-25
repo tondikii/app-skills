@@ -19,5 +19,5 @@ Load [figcraft-handoff-schema.md](references/figcraft-handoff-schema.md) before 
    - Active MCP: use it. `figcraft-cli` found (Recommended): headless `figcraft-cli run`. Live Canvas requested: show checklist 1B and stop. CLI missing: ask once: install with consent / manual download / skip (then `design_addon: none`).
    - Verify `--help` (or MCP ping) and run `figcraft-cli commands --filter <area>` before authoring.
 1. **Author selected artboards**. Use approved references and shared tokens. Build the artboards and overlay states needed for design review, using one writer for `app.figcraft`. View renders, fix defects and export requested frames. Check missing fonts via `figcraft-cli info docs/design/app.figcraft --json`.
-2. **Hand off**. Index artboards, states and export paths in `design-manifest.json`. Apply relevant decisions to root `DESIGN.md` and the complete `index.html` prototype under the [prototype protocol](../../skills/app-design/references/prototype-protocol.md).
-3. **Return to app-design**. Run the shared check script for canonical parity PNGs and complete the Architecture+Design gate.
+2. **Hand off**. Index artboards, states and export paths in `design-manifest.json`. Apply relevant decisions to root `DESIGN.md` and the complete `index.html` prototype. Use `references/prototype-protocol.md` from the installed `app-design` skill.
+3. **Return to app-design**. Run the shared check script for canonical parity PNGs and hand off to the gate for the current track.

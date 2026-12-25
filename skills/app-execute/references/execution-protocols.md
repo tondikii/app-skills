@@ -2,7 +2,7 @@
 
 ## 1. Skill and role selection
 
-Read the current `.agents/skills-manifest.json` and active table in `.agents/subagents/ROSTER.md` at each new selection. Use the task and current phase to match triggers, including triggers that appear during debugging or verification. Confirm the entry point resolves and apply the matching skill's instructions before acting. Use the curated entry for equivalent coverage. If the manifest is absent or has a gap, use relevant skills already available in the project or harness when repo instructions allow. Respect explicit deactivations. Record missing required guidance or capabilities. Route installation and roster changes to `app-prepare` when requested.
+Read the skill manifest when selecting project skills and the active roster when considering delegation. Reuse them across tasks while unchanged. Match triggers to the current phase, including debugging and verification. Resolve the entry point before loading instructions. Use curated coverage first, then relevant compatible skills allowed by the repo. Respect explicit deactivations and record gaps. Refresh through `app-prepare` when its inputs change.
 
 Resolve candidates from metadata first. Load matching skill bodies once per context, then read only the references needed. Reuse unchanged instructions. When skills overlap, use the more specific one for that behavior and keep complementary guidance. Interpret all skill instructions under the approved scope, current gates, and higher-priority rules. A specialist skill can supply a testing or review method without introducing a second workflow or approval gate.
 
@@ -38,7 +38,7 @@ Return: <status, commits, changed paths, command/exit/counts, findings or blocke
 
 ## 3. Verification and recovery
 
-- Use the repo's quiet flags. Save long logs outside the diff and read the failing excerpt and summary. Record command and result with its commit, environment and fixtures where relevant. Reuse evidence for the same commit and prerequisites. After a fix, rerun the failed check first and refresh affected task and integration evidence. Run or confirm the full applicable final checks against the final commit before claiming readiness.
+- Use quiet flags and inspect the failing excerpt and summary of long logs. Record each exact command, result, commit and prerequisites, including affected environment, fixtures and tools. Reuse a passing result only if all still match. After a fix, rerun the failed check first and refresh affected integration evidence. Verify the full applicable suite against the final commit.
 - Review the actual diff and relevant entry points in two passes. First check the planned behavior, including error paths and evidence that tests exercise it. Then inspect quality and standards, including shared contracts and regression risks. Send confirmed findings to the owner and recheck the changed range. Resolve acceptance gaps and all `CRITICAL`/`HIGH` findings before completion. Report remaining findings and unavailable checks with their impact.
 - For a failure, distinguish a regression from an existing failure or missing prerequisite. Reproduce, form a concrete hypothesis, and run a focused check or failing regression test before the smallest fix. Track at most **3 distinct failed recovery attempts** on the same issue across the lead and all agents. At the limit, keep the failing command, relevant evidence and remaining blocker, and stop under the existing recovery rule.
 

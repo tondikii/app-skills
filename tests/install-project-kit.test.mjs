@@ -4,10 +4,63 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const installer = path.resolve(here, '..', 'skills', 'app-plan', 'scripts', 'install-project-kit.mjs');
+
+test('installed skills resolve bundled references, helpers, add-ons and adapters outside the checkout', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-package-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const project = path.join(dir, 'project with spaces');
+  const bundle = path.join(dir, 'installed skills');
+  const root = path.resolve(here, '..');
+  fs.mkdirSync(project);
+  for (const group of ['skills', 'addons']) fs.cpSync(path.join(root, group), bundle, { recursive: true });
+  const run = (file, ...args) => spawnSync(process.execPath, [file, ...args], { cwd: project, encoding: 'utf8' });
+  const installed = run(path.join(bundle, 'app-plan/scripts/install-project-kit.mjs'), '--harness=all', '--with-hooks');
+  assert.equal(installed.status, 0, installed.stderr);
+
+  function checkLinks(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) checkLinks(file);
+      if (!entry.name.endsWith('.md')) continue;
+      const text = fs.readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]+`/g, '');
+      for (const [, destination] of text.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)) {
+        if (/^[a-z]+:/i.test(destination)) continue;
+        assert.ok(fs.existsSync(path.resolve(path.dirname(file), destination)), `${file}: ${destination}`);
+      }
+    }
+  }
+  checkLinks(bundle);
+
+  const appctl = path.join(project, '.agents/bin/appctl.mjs');
+  const hook = path.join(project, '.agents/bin/session-start.mjs');
+  assert.equal(run(appctl, 'bootstrap').status, 0);
+  assert.equal(run(appctl, 'check', 'state').status, 0);
+  for (const harness of ['antigravity', 'claude', 'plain']) {
+    const result = run(hook, `--harness=${harness}`);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /next: app-define/);
+  }
+
+  const url = pathToFileURL(path.join(project, '.opencode/plugins/app-skills-session.mjs'));
+  const { AppSkillsSessionPlugin } = await import(url.href);
+  const adapter = await AppSkillsSessionPlugin({ directory: project });
+  const transform = adapter['experimental.chat.system.transform'];
+  const input = { sessionID: 'same-session' };
+  const before = { system: [] };
+  await transform(input, before);
+  assert.match(before.system[0], /next: app-define/);
+  const stateFile = path.join(project, '.agents/workflow-state.json');
+  const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  state.track = 'quick';
+  fs.writeFileSync(stateFile, JSON.stringify(state));
+  const after = { system: [] };
+  await transform(input, after);
+  assert.match(after.system[0], /next: app-execute \(task mode\)/);
+});
 
 test('selective kit refreshes active adapters and keeps custom files', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-selective-'));

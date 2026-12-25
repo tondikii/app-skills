@@ -82,21 +82,25 @@ async function scan(page, view) {
   }
 }
 
-async function checkControls(browser, view) {
-  const cases = controls.filter((item) => {
+function controlCases(view) {
+  return controls.filter((item) => {
     const start = captureCase(item.start);
     return start.url.href === view.url.href && start.viewport === view.viewport;
   });
-  await openView(browser, view, async (page) => {
-    const active = page.locator('button, a[href]');
-    for (let i = 0; i < await active.count(); i++) {
-      const control = active.nth(i);
-      if (!await control.isVisible() || !await control.isEnabled() || await control.evaluate((el) => !!el.closest('[inert], [aria-hidden="true"], [aria-disabled="true"]'))) continue;
-      let covered = false;
-      for (const item of cases) if (await control.evaluate((el, selector) => el.matches(selector), item.selector)) covered = true;
-      assert.ok(covered, `Untested active control in ${view.file}: ${await control.evaluate((el) => el.outerHTML)}`);
-    }
-  });
+}
+
+async function checkControlCoverage(page, view, cases) {
+  const active = page.locator('button, a[href]');
+  for (let i = 0; i < await active.count(); i++) {
+    const control = active.nth(i);
+    if (!await control.isVisible() || !await control.isEnabled() || await control.evaluate((el) => !!el.closest('[inert], [aria-hidden="true"], [aria-disabled="true"]'))) continue;
+    let covered = false;
+    for (const item of cases) if (await control.evaluate((el, selector) => el.matches(selector), item.selector)) covered = true;
+    assert.ok(covered, `Untested active control in ${view.file}: ${await control.evaluate((el) => el.outerHTML)}`);
+  }
+}
+
+async function checkControls(browser, view, cases) {
   for (const item of cases) {
     await openView(browser, view, async (page) => {
       assert.equal(typeof item.effect, 'function', `Missing effect assertion for ${item.selector}`);
@@ -160,13 +164,15 @@ try {
     }
   }
   for (const view of checked) {
-    if (!extra) await checkControls(browser, view);
+    const cases = extra ? [] : controlCases(view);
     await openView(browser, view, async (page) => {
+      if (!extra) await checkControlCoverage(page, view, cases);
       await scan(page, view);
       if (!only || only.includes(view.file)) {
         await page.screenshot({ path: path.join('docs/design/screens', view.file), animations: 'disabled' });
       }
     });
+    await checkControls(browser, view, cases);
     console.log(`PASS ${view.file}`);
   }
 } finally {

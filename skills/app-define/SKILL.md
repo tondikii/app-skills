@@ -1,18 +1,18 @@
 ---
 name: app-define
-description: Define what to build. Runs one short interview, then writes docs/PRD.md and docs/SPEC.md (or a feature brief in the feature track) and stops at the Scope gate.
+description: Define product requirements and acceptance criteria in a PRD and spec, or draft a scoped feature brief.
 ---
 
 # App Define (`docs/PRD.md` + `docs/SPEC.md`)
 
-Follow [interaction protocol](references/_shared-interaction-protocol.md) and [harness adapters](references/_shared-harness-adapters.md). Reply in the user's language.
+Follow the [interaction protocol](references/_shared-interaction-protocol.md).
 
 **Owns**: vision, personas, archetype (`has_ui`, `has_backend`, persistence/auth/offline), 3-7 V1 capabilities, non-goals, constraints, success bar, logical entities, `BR-*`, Given/When/Then `FR-*`, access matrix, domain edge cases, `NFR-*`.
 **Excludes**: tech stack and DDL (`app-architect`), screens (`app-architect`), visuals (`app-design`).
 
 ## Direct invocation and state
 
-Before any state transition, find or copy the bundled [appctl helper](../app-workflow/scripts/appctl.mjs) to `.agents/bin/appctl.mjs`. For v1 run `migrate`; for a new project or incomplete v2 run `node .agents/bin/appctl.mjs bootstrap` and review provisional defaults against the [schema](../app-workflow/references/state-schema.md). Bootstrap preserves existing gate values. Do not treat malformed or unknown-version state as v1. Run `node .agents/bin/appctl.mjs check state` before every transition; resolve errors without inventing approvals. If Node is unavailable perform these checks manually and report it.
+For direct invocation, follow [router setup](../app-workflow/SKILL.md#procedure) before running `appctl.mjs bootstrap` or `migrate`. Reuse current inputs and run `appctl.mjs check state` before transitioning.
 
 ## Procedure (full track)
 
