@@ -10,15 +10,15 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) and [h
 
 ## Pipeline
 
-`app-define` -> `app-architect` -> `app-design` -> `app-plan` -> `app-execute` (one milestone at a time).
+`app-define` -> `app-architect` -> preparation -> `app-design` -> `app-plan` -> `app-execute` (one milestone at a time).
 Gates: Scope (end of define), Architecture+Design (end of design), Plan (end of plan), Milestone Exit (end of each execute).
 
 ## Tracks
 
 | Track | When | Route |
 |---|---|---|
-| `full` | Empty repo, or "build a new app" | define -> architect -> design (if UI) -> plan -> execute |
-| `feature` | Existing app (has state or code) + "add/extend feature" | define (feature brief) -> design delta (only if new UI) -> plan (1 milestone) -> execute |
+| `full` | Empty repo, or "build a new app" | define -> architect -> preparation -> design (if UI) -> plan -> execute |
+| `feature` | Existing app (has state or code) + "add/extend feature" | define (feature brief) -> preparation -> design delta (only if new UI) -> plan (1 milestone) -> execute |
 | `quick` | "bug", "fix", small tweak | `app-execute` in task mode, no state needed |
 
 Unclear which track: ask ONE question (Recommended option first), then stop.
@@ -36,6 +36,7 @@ Unclear which track: ask ONE question (Recommended option first), then stop.
 5. **Route** to the `next:` skill and follow its `SKILL.md`:
    - Start/resume: first non-done step. If a step is `in_progress` with its artifact present and not yet approved: ask approve/revise at its gate, then stop.
    - `has_ui: false`: `app-design` is skipped automatically.
+   - Before entering design or, if design is skipped, before entering plan, follow [app-prepare](../app-prepare/SKILL.md#prepare-project-skills-and-subagents). Use the active feature brief's new UI decision for the delta design route. Preparation checks the manifest and roster and refreshes either when its inputs change. The existing gates and state steps cover this route.
    - `design_addon` is `figcraft` or `opendesign`: `app-design` uses the selected add-on for canvas or artboard authoring and keeps the interactive prototype handoff.
    - Upstream revision requested: re-run that skill in update mode. For stack or standards changes, identify affected task references, check commands and CI steps for the replanning handoff.
    - Skip request for a mandatory step: warn once, then stop for the answer.
@@ -46,4 +47,4 @@ Unclear which track: ask ONE question (Recommended option first), then stop.
 
 - Every autonomous decision goes to `.agents/decisions.md` via `appctl decide`.
 - Never edit `gates` without explicit user approval.
-- `appctl` output is the source of truth for what to read next; do not re-list directories.
+- Use `appctl` for state and artifact status, and apply the preparation and feature routing rules above.

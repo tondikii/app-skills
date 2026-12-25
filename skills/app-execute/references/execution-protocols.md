@@ -5,17 +5,18 @@
 | Case | Strategy |
 | --- | --- |
 | Wave 0 (scaffold, lockfile, CI, installs) | Inline sequential (blocking barrier) |
-| Cohesive wave tasks | Inline (batched edits) or 1 reused `implementer` |
-| Noisy logs (`e2e-qa`, stubborn debug) | Dedicated `e2e-qa` / `debugger` subagent (context quarantine) |
-| Exit Gate review | Read-only `reviewer` subagent |
-| Parallel tasks (explicitly disjoint `Files:`) | Parallel writers; no concurrent installs |
+| Small or cohesive tasks | Inline by default. Reuse an agent already handling related work when useful. |
+| Specialist verification or debugging | Use a matching role when its expertise helps the task. |
+| Exit Gate review | Use a matching independent read-only role when available. |
+| Parallel tasks | Dispatch only when the specialist outcomes justify it and `Files:` are disjoint. Keep installs sequential. |
 
-Use the subagent mechanism for your harness from [harness adapters](_shared-harness-adapters.md). If subagents are unavailable or fail, run inline; never stall.
+Read the active roster table and manifest again at each selection. Use task hints if still applicable, including on older plans. If a role or skill was removed, resolve an active match or work inline with the task's existing evidence requirements. Load only selected skills whose phase and trigger apply. Pass the current canonical definition, even after a mid-project update, and reset or retire an existing agent when its role changes. Use your harness's [dispatch mechanism](_shared-harness-adapters.md). If the adapter conflicts with the definition or dispatch is unavailable or fails, run inline. Report actual dispatch count and reuse in the completion report.
 
 ```markdown
 # Delta Subagent Brief (do not restate AGENTS.md)
 Role: .agents/subagents/<role>.md | Task(s): <IDs> in docs/tasks/M<n>-<slug>.md
 Owned: <paths> | Deltas: <changed exports|"none"> | Ref: <prototype deep link and matching PNG if UI>
+Skills: <applicable manifest entries with paths, or none>
 Standards: <applicable Code Standards or existing repo rule links> | Review: <criteria to inspect in the diff>
 Verify: <quiet cmd>; temp-log long output, tail on fail.
 Return (<= 10 lines): Status | Files | Verify (exit/counts) | Risks
@@ -23,7 +24,7 @@ Return (<= 10 lines): Status | Files | Verify (exit/counts) | Risks
 
 ## 2. Quiet Flags & Self-Healing
 - Quiet flags: `pnpm install --reporter=silent`, `eslint --quiet`, `vitest --reporter=dot`, `turbo --output-logs=errors-only`. Re-run **only the failed check** after a fix.
-- `1-file` type/lint/format -> inline | multi-file/build -> focused fix | test/runtime/E2E -> `app-debugging` protocol (reproduce, hypothesis, RED test, minimal fix, GREEN) | `CRITICAL`/`HIGH` -> owning writer.
+- `1-file` type/lint/format -> inline | multi-file/build -> focused fix | test/runtime/E2E -> reproduce, hypothesize, RED test, minimal fix, GREEN | `CRITICAL`/`HIGH` -> owning writer.
 - Stop after **3 distinct failed attempts** on the same issue.
 
 ## 3. Visual QA Rule

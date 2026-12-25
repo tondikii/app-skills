@@ -50,7 +50,7 @@ Append post-milestone tweaks as `M<n>-FIX-01` inside `M<n>-<slug>.md`, verify, b
 ## Wave 0 — Tooling *(HARD Blocking Sequential Gate — `M1` only)*
 
 ### [ ] `M1-T01`: <Scaffold, Tooling & CI>
-`Role: implementer | Skills: none | Refs: architecture, Code Standards, and Wave 0 checks | Depends: None | Risk: none`
+`Role: inline | Skills: <matching skills or none> | Refs: architecture, Code Standards, and Wave 0 checks | Depends: None | Risk: none`
 **Files:** Create: `<configs>`, `.github/workflows/ci.yml` | Modify: `<package.json>`
 **Interfaces:** Produces: `<project check commands and CI workflow>`
 **Steps:**
@@ -61,7 +61,7 @@ Append post-milestone tweaks as `M<n>-FIX-01` inside `M<n>-<slug>.md`, verify, b
 ## Wave 1+ — Implementation *(Cohesive per Role; Disjoint Files if Parallel)*
 
 ### [ ] `M1-T02`: <Title>
-`Role: <implementer|e2e-qa> | Skills: <on-demand or none> | Refs: <FR/SCR/FLW/CMP + PNG> | Depends: <IDs> | Risk: <none|auth|money|migration|sync|security>`
+`Role: <active role or inline> | Skills: <matching skills or none> | Refs: <FR/SCR/FLW/CMP + PNG> | Depends: <IDs> | Risk: <none|auth|money|migration|sync|security>`
 **Standards:** <Links to applicable Code Standards sections or rows, and existing repo rules where applicable>
 `States: populated, loading, empty, filtered-empty, error` *(UI only)*
 **Files:** Create: `<paths>` | Modify: `<paths>` | Test: `<paths>`

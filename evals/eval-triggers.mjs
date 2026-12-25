@@ -189,6 +189,9 @@ function classifyPrompt(prompt) {
   }
 
   // Direct core skill intents
+  if (/\bapp-prepare\b|\b(subagent roster|roster subagent)\b|\b(curate|kurasi|ganti|replace)\b[^.!?]*\b(project skills|skill proyek)\b/.test(p)) {
+    return { trigger: true, skill: 'app-prepare', track: null };
+  }
   if (/\b(docs\/prd\.md|docs\/spec\.md|product interview|kebutuhan produk)\b/.test(p)) {
     return { trigger: true, skill: 'app-define', track: null };
   }

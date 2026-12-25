@@ -9,6 +9,49 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const installer = path.resolve(here, '..', 'skills', 'app-plan', 'scripts', 'install-project-kit.mjs');
 
+test('selective kit refreshes active adapters and keeps custom files', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-selective-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const run = (...args) => spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=codex', ...args], {
+    encoding: 'utf8',
+  });
+  const resolve = (rel) => path.join(dir, rel);
+  const read = (rel) => fs.readFileSync(resolve(rel), 'utf8');
+  const roster = '.agents/subagents/ROSTER.md';
+  const role = '.agents/subagents/reviewer.md';
+  const adapter = '.codex/agents/reviewer.toml';
+
+  assert.equal(run('--skills=app-review').status, 0);
+  assert.deepEqual(fs.readdirSync(resolve('.agents/skills')), ['app-review']);
+  assert.equal(fs.existsSync(resolve(roster)), false);
+  assert.equal(run('--roles=').status, 0);
+  assert.equal(fs.existsSync(resolve('.codex/agents')), false);
+
+  assert.equal(run('--roles=reviewer,implementer,e2e-qa').status, 0);
+  assert.deepEqual(fs.readdirSync(resolve('.codex/agents')), ['e2e-qa.toml', 'implementer.toml', 'reviewer.toml']);
+  fs.appendFileSync(resolve(roster), '\nLocal roster notes.\n');
+  fs.appendFileSync(resolve(role), '\nReview the export contract.\n');
+  const customized = '.codex/agents/e2e-qa.toml';
+  fs.appendFileSync(resolve(customized), '\n# Local adapter settings\n');
+  const unrelated = '.codex/agents/release.toml';
+  fs.writeFileSync(resolve(unrelated), '# Local role\n');
+
+  const preview = run('--roles=reviewer', '--dry-run');
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.match(preview.stdout, /would remove.*implementer/);
+  assert.doesNotMatch(read(adapter), /export contract/);
+  assert.equal(run('--roles=reviewer').status, 0);
+  assert.match(read(adapter), /export contract/);
+  assert.match(read(roster), /Local roster notes/);
+  assert.doesNotMatch(read(roster), /implementer|e2e-qa/);
+  assert.equal(fs.existsSync(resolve('.codex/agents/implementer.toml')), false);
+  assert.equal(fs.existsSync(resolve('.agents/subagents/implementer.md')), true);
+  assert.match(read(customized), /Local adapter settings/);
+  assert.equal(read(unrelated), '# Local role\n');
+  assert.equal(run('--roles=reviewer', '--check').status, 0);
+  assert.notEqual(run('--roles=../reviewer').status, 0);
+});
+
 test('install-project-kit emits valid adapters for all harnesses', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-'));
   const r = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=all'], { encoding: 'utf8' });

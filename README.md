@@ -10,7 +10,7 @@ Compatible with **Antigravity**, **Claude Code**, **Codex**, **OpenCode**, and a
 
 AI coding agents often either rush straight into unarchitected code or stall with endless approval prompts. **app-skills v2** gives them a tight, repeatable engineering pipeline:
 
-- **6 focused core skills** (consolidated from 11 in v1) covering product definition, architecture, UI design, milestone planning, and verified execution.
+- **7 core skills** covering product definition, architecture, project preparation, UI design, milestone planning, and verified execution.
 - **3 tracks (`full`, `feature`, `quick`)** so a bugfix does not drag you through a full product spec.
 - **3 approval gates before code** (down from ~17 in v1): Scope, Architecture + Design, and Plan — plus a Milestone Exit Gate after tests and visual checks pass.
 - **Design-as-code**: root `DESIGN.md` (Google format), exported CSS/Tailwind tokens, one interactive HTML prototype, Playwright screenshots, and accessibility checks.
@@ -71,16 +71,19 @@ flowchart LR
     W["app-workflow<br/>(track router)"] --> D["app-define<br/>PRD + SPEC"]
     D --> G1{{"Gate 1<br/>Scope"}}
     G1 --> A["app-architect<br/>ARCH + FLOWS"]
-    A --> U["app-design<br/>DESIGN.md + prototype"]
+    A --> R["app-prepare<br/>skills + roster"]
+    R --> U["app-design<br/>DESIGN.md + prototype"]
+    R -. "headless" .-> G2
     U --> G2{{"Gate 2<br/>Arch + Design"}}
-    G2 --> P["app-plan<br/>milestones + kit + CI"]
+    G2 --> P["app-plan<br/>milestones + CI"]
     P --> G3{{"Gate 3<br/>Plan"}}
     G3 --> E["app-execute<br/>waves + tests + review"]
     E --> GE{{"Exit Gate<br/>Verified build"}}
 
     W -. "feature" .-> FB["app-define<br/>(feature brief)"]
-    FB -. "if UI" .-> UD["app-design<br/>(delta)"]
-    FB -. "no UI" .-> PF["app-plan<br/>(1 milestone)"]
+    FB -.-> RF["app-prepare<br/>skills + roster"]
+    RF -. "if UI" .-> UD["app-design<br/>(delta)"]
+    RF -. "no UI" .-> PF["app-plan<br/>(1 milestone)"]
     UD -.-> PF
     PF -. "Brief + Plan" .-> G3
 
@@ -89,8 +92,8 @@ flowchart LR
 
 | Track | When to use | Route | Pre-code gates | State file |
 | --- | --- | --- | --- | --- |
-| `full` | Empty repo / new app | `app-define` → *Gate 1* → `app-architect` → `app-design` *(if UI)* → *Gate 2* → `app-plan` → *Gate 3* → `app-execute` | Adaptive | `.agents/workflow-state.json` |
-| `feature` | Existing app + add/extend feature | `app-define` (feature brief) → `app-design` *(delta, if UI)* → `app-plan` (1 milestone) → *Gate 3 (Brief + Plan)* → `app-execute` | 1 | `.agents/workflow-state.json` |
+| `full` | Empty repo / new app | `app-define` → *Gate 1* → `app-architect` → preparation → `app-design` *(if UI)* → *Gate 2* → `app-plan` → *Gate 3* → `app-execute` | Adaptive | `.agents/workflow-state.json` |
+| `feature` | Existing app + add/extend feature | `app-define` (feature brief) → preparation → `app-design` *(delta, if UI)* → `app-plan` (1 milestone) → *Gate 3 (Brief + Plan)* → `app-execute` | 1 | `.agents/workflow-state.json` |
 | `quick` | Bugfix / small tweak | `app-execute` (task mode on `fix/<slug>`) | 0 *(unless risky)* | Not required |
 
 Between gates, agents work autonomously and pause for needed decisions, destructive operations, secrets/credentials, effects outside the repo, or 3 failed recovery attempts.
@@ -107,7 +110,8 @@ Between gates, agents work autonomously and pause for needed decisions, destruct
 | [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | Adaptive | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/<NNN>-<slug>.md`) |
 | [`app-architect`](skills/app-architect/SKILL.md) | Stack, Code Standards, persistence seam, Wave 0 + CI, flow map | Adaptive | `docs/ARCHITECTURE.md`, `docs/FLOWS.md` |
 | [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | Adaptive | `DESIGN.md`, `docs/design/references/`, `docs/design/prototype/`, `docs/design/screens/` |
-| [`app-plan`](skills/app-plan/SKILL.md) | Milestones, project kit, per-harness adapters, `AGENTS.md`, `README.md`, CI | — | `docs/tasks/`, `.agents/skills/`, `AGENTS.md`, `README.md`, `.github/workflows/ci.yml` |
+| [`app-prepare`](skills/app-prepare/SKILL.md) | Curate and audit skills, define active roles, and generate harness adapters | — | `.agents/skills-manifest.json`, `.agents/subagents/ROSTER.md`, role definitions |
+| [`app-plan`](skills/app-plan/SKILL.md) | Milestones, task handoffs, `AGENTS.md`, `README.md`, CI | — | `docs/tasks/`, `AGENTS.md`, `README.md`, `.github/workflows/ci.yml` |
 | [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (RED→GREEN→commit, review, Exit Gate) or quick task mode | Adaptive | Verified milestone branch or fix branch |
 
 ### Stack and Code Standards
@@ -115,6 +119,8 @@ Between gates, agents work autonomously and pause for needed decisions, destruct
 `app-architect` uses the guides to choose a stack and define project rules. The selected decisions, compatibility checks, and rules live in the target app's `docs/ARCHITECTURE.md`. [Tech Stack Guide](skills/app-architect/references/tech-stack-guide.md) · [Code Standard Guide](skills/app-architect/references/code-standard-guide.md)
 
 `app-plan` links the project's active stack and standards from `AGENTS.md` and puts the relevant checks in task plans. `app-execute` reads the rules for the affected paths and flows before each change. Existing apps can keep their convention files and check commands and link to them from their instructions.
+
+Preparation runs when the selection or roster is missing or its inputs changed. Call `app-prepare` directly to update skills, roles, or both during a project. Design and execution use the current roster and load selected skills on demand.
 
 ### Optional Design Add-ons (`addons/`)
 
@@ -144,7 +150,8 @@ your-app/
 │   ├── bin/appctl.mjs               # Local copy of zero-dep workflow CLI
 │   ├── skills/                      # Project kit: app-debugging, app-verification, app-review,
 │   │                                #   project-design-system
-│   └── subagents/                   # Canonical roles: implementer, reviewer, debugger, e2e-qa
+│   ├── skills-manifest.json         # Selected skills, phases, and triggers
+│   └── subagents/                   # Active roster and project role definitions
 ├── .claude/agents/*.md              # Generated when Claude Code adapter enabled
 ├── .codex/agents/*.toml             # Generated when Codex adapter enabled
 ├── .opencode/agents/*.md            # Generated when OpenCode adapter enabled
@@ -167,7 +174,7 @@ All scripts run on Node.js >= 18 using built-in modules only:
 | Script | Key commands / flags | What it does |
 | --- | --- | --- |
 | [`skills/app-workflow/scripts/appctl.mjs`](skills/app-workflow/scripts/appctl.mjs) | `status [--json]`, `migrate`, `check <all\|ids\|state\|agents\|readme\|lock>`, `decide "<what>" "<why>" "<risk>"`, `decisions [--limit=N]` | Reconciles state with disk, migrates v1→v2 (with `.v1.bak`), validates ID/link/ADR/lockfile integrity, logs decisions. |
-| [`skills/app-plan/scripts/install-project-kit.mjs`](skills/app-plan/scripts/install-project-kit.mjs) | `--target=<dir>`, `--harness=auto\|all\|antigravity,claude,codex,opencode`, `--dry-run`, `--no-overwrite`, `--check`, `--with-hooks`, `--remove-hooks` | Installs ready-made kit skills, emits per-harness subagent adapters and `CLAUDE.md`, optionally installs read-only `SessionStart` hooks. |
+| [`skills/app-plan/scripts/install-project-kit.mjs`](skills/app-plan/scripts/install-project-kit.mjs) | `--target=<dir>`, `--harness=auto\|all\|antigravity,claude,codex,opencode`, `--skills=<names>`, `--roles=<names>`, `--dry-run`, `--no-overwrite`, `--check`, `--with-hooks`, `--remove-hooks` | Installs kit skills, updates the active roster and harness adapters, and optionally installs `SessionStart` hooks. |
 | [`skills/app-design/scripts/export-tokens.mjs`](skills/app-design/scripts/export-tokens.mjs) | `export-tokens.mjs DESIGN.md out/tokens.css [--tailwind]` | Exports design tokens from `DESIGN.md` to CSS variables (and optional Tailwind config). |
 | [`skills/app-design/scripts/fetch-references.mjs`](skills/app-design/scripts/fetch-references.mjs) | `catalog --archetype=<archetype>`, `promote` | Gathers and manages visual reference candidates in `docs/design/references/`. |
 | [`skills/app-plan/scripts/audit-external-skill.mjs`](skills/app-plan/scripts/audit-external-skill.mjs) | Audits external skills with SHA-256 hashing & lockfile checks | Verifies third-party skills before bringing them into a project. |
@@ -191,7 +198,12 @@ Status reflects current verified evidence in [`docs/COMPATIBILITY.md`](docs/COMP
 
 Install or check project-kit files (including optional hooks) in a target project:
 
+Pass `--skills`, `--roles`, or both for a selective install. An empty `--roles=` clears the active roster. Omit both flags for the full kit install.
+
 ```bash
+# Install a selected kit skill and activate two roles for Codex
+node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --harness=codex --skills=app-review --roles=implementer,reviewer
+
 # Install for all harnesses with read-only SessionStart hooks
 node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --harness=all --with-hooks
 
@@ -234,8 +246,7 @@ Revised interaction compliance has not yet been established by comparable live h
 
 ```text
 app-skills/
-├── skills/            # 6 core skills (app-workflow, app-define, app-architect,
-│                      #   app-design, app-plan, app-execute)
+├── skills/            # 7 core skills including app-prepare
 ├── addons/            # Optional design add-ons (figcraft, opendesign)
 ├── shared/            # Source-of-truth interaction protocol & harness adapters
 ├── scripts/           # sync-shared.mjs, validate-skills.mjs, prepare-release.mjs

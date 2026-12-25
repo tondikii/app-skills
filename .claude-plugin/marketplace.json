@@ -8,7 +8,7 @@
       "name": "app-skills",
       "version": "2.0.0",
       "source": "./",
-      "description": "Core 6-skill app workflow (app-workflow, app-define, app-architect, app-design, app-plan, app-execute)."
+      "description": "App workflow with app-prepare for skill curation and subagent roster design."
     },
     {
       "name": "app-design-figcraft",

@@ -33,6 +33,11 @@
     { "id": "architect-en-1", "lang": "en", "prompt": "Design the system architecture, stack, persistence layer, and write docs/ARCHITECTURE.md and docs/FLOWS.md.", "expected_trigger": true, "expected_skill": "app-architect", "expected_track": null },
     { "id": "architect-id-1", "lang": "id", "prompt": "Rancang arsitektur teknis, stack, database, dan tulis docs/ARCHITECTURE.md serta docs/FLOWS.md.", "expected_trigger": true, "expected_skill": "app-architect", "expected_track": null },
 
+    { "id": "curate-en-1", "lang": "en", "prompt": "Curate the project skills for our existing app and replace the obsolete accessibility skill.", "expected_trigger": true, "expected_skill": "app-prepare" },
+    { "id": "curate-id-1", "lang": "id", "prompt": "Kurasi skill proyek ini dan ganti yang sudah tidak cocok dengan stack.", "expected_trigger": true, "expected_skill": "app-prepare" },
+    { "id": "roster-en-1", "lang": "en", "prompt": "Update the subagent roster with an independent accessibility reviewer for the current prototype.", "expected_trigger": true, "expected_skill": "app-prepare" },
+    { "id": "roster-id-1", "lang": "id", "prompt": "Ubah roster subagent proyek ini untuk menggabungkan dua role implementasi.", "expected_trigger": true, "expected_skill": "app-prepare" },
+    { "id": "prepare-id-1", "lang": "id", "prompt": "Pakai app-prepare untuk kurasi skill proyek dan susun roster subagent dari hasil kurasi itu.", "expected_trigger": true, "expected_skill": "app-prepare" },
     { "id": "design-en-1", "lang": "en", "prompt": "Create root DESIGN.md with tokens and build HTML prototypes with screenshots for lint critique.", "expected_trigger": true, "expected_skill": "app-design", "expected_track": null },
     { "id": "design-id-1", "lang": "id", "prompt": "Buat DESIGN.md dan prototype HTML beserta screenshot untuk review UI.", "expected_trigger": true, "expected_skill": "app-design", "expected_track": null },
 

@@ -2,9 +2,11 @@
 
 Authoritative contract for `app-skills` v2. Shared fragments live in `shared/` and are synced into every skill and add-on via `node scripts/sync-shared.mjs`.
 
-## 1. Core Skills (6)
+## 1. Core Skills (7)
 
-`app-workflow` -> `app-define` -> `app-architect` -> `app-design` -> `app-plan` -> `app-execute`.
+`app-workflow` -> `app-define` -> `app-architect` -> preparation -> `app-design` -> `app-plan` -> `app-execute`.
+
+`app-prepare` curates project skills and designs the subagent roster when their artifacts are missing or their inputs changed. Feature preparation uses the active brief and existing architecture. Headless preparation precedes `app-plan`. The same skill can update either selection on request. The manifest and active roster table guide design and execution, and the plan carries `Role` and `Skills` hints per task.
 Optional add-ons under `addons/` (`app-design-figcraft`, `app-design-opendesign`) support canvas or artboard authoring within `app-design`. The handoff still includes a complete interactive prototype.
 
 ## Stack and standards handoff

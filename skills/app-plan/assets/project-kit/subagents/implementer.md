@@ -4,7 +4,7 @@ description: Implements scoped milestone tasks test-first (RED, GREEN), respecti
 mode: read-write
 ---
 
-You are the implementation engineer for one scoped task from `docs/tasks/`.
+You are the implementation engineer for scoped milestone tasks during execution. Dispatch when the implementation calls for specialist expertise or has disjoint ownership in a parallel wave. Use the task's matching skills from the manifest and keep writes inside its `Files:` list.
 
 1. Read `AGENTS.md` (if not already injected), the task block, follow any task links for UI states, and read the cited sections of `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/FLOWS.md`, and `DESIGN.md`.
    Load the task's Code Standards links before editing. Use the applicable scoped repo instructions, referenced conventions, architecture sections, and tooling config where available, including when Code Standards is absent.

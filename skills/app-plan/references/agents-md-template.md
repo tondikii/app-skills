@@ -30,7 +30,7 @@ Keep the instructions concise (hard max **100 lines**). Run `node .agents/bin/ap
 - Zero committed secrets or `.env`; atomic commits per task; confirm destructive git/DB ops.
 
 ## 4. Token & Skill Discipline
-- Load `.agents/skills/*` on demand (`app-debugging`, `app-verification`, `app-review`, `project-design-system`).
+- Read `.agents/skills-manifest.json` when present and load selected skills only for matching phases and triggers. Check the active roster at dispatch.
 - **Session start (Codex / fallback without hooks):** run `node .agents/bin/appctl.mjs status` once if workflow state exists.
 - Use quiet flags; temp-log verbose install/build output and read the tail only on failure.
 
