@@ -1,0 +1,25 @@
+{
+  "startup_metadata_max_bytes": 1600,
+  "skill_md_max_bytes": {
+    "default": 3600,
+    "app-architect": 4400,
+    "app-workflow": 2800,
+    "app-prepare": 1400,
+    "project-kit": 2300
+  },
+  "shared_max_bytes": {
+    "interaction-protocol.md": 2300,
+    "harness-adapters.md": 2200
+  },
+  "track_max_bytes": {
+    "quick": 12000,
+    "quick_recovery": 22200,
+    "feature_no_ui": 44500,
+    "full_nextjs_ui": 156000
+  },
+  "gates": {
+    "require_sdo_use_when": false,
+    "require_ref_toc": false,
+    "max_ref_lines_without_toc": 100
+  }
+}

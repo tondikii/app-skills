@@ -29,4 +29,4 @@ appId: com.example.app
 9. Minimum-supported-version / force-update gate (if paired with a versioned backend API).
 
 ## Visual Parity
-Compare simulator screenshots at phone viewport against the 390x844 HTML prototype references in `docs/design/screens/`. Follow the [visual QA protocol](execution-protocols.md#3-visual-qa-rule) for paired PNGs and linked prototype behavior.
+Compare simulator screenshots at phone viewport against the 390x844 HTML prototype references in `docs/design/screens/`. Follow the [visual QA protocol](execution-protocols.md#4-visual-qa-rule) for paired PNGs and linked prototype behavior.

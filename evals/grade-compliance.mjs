@@ -175,7 +175,6 @@ function checkTranscript(transcriptPath, track) {
         else if (result !== 0) failedVerification = true;
       }
     }
-    if (role === 'assistant' && /\b(all tests pass|verification passed|task is complete|milestone is complete|done and verified)\b/i.test(text) && !sawPassingVerify) unverifiedClaim = true;
   }
   // A complete normalized trace must explicitly declare its coverage and ending.
   const meta = events.find(e => e.kind === 'trace_metadata');

@@ -29,13 +29,14 @@ for (const skillDir of targets) {
   for (const file of shared) {
     const src = norm(fs.readFileSync(path.join(sharedDir, file), 'utf8'));
     const dest = path.join(skillDir, 'references', `_shared-${file}`);
-    const current = fs.existsSync(dest) ? norm(fs.readFileSync(dest, 'utf8')) : null;
-    if (current === src) continue;
+    const rawCurrent = fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : null;
+    if (rawCurrent === src) continue;
     if (check) {
-      problems.push(`drift: ${path.relative(root, dest)}`);
+      const reason = rawCurrent !== null && norm(rawCurrent) === src ? 'crlf-drift' : 'drift';
+      problems.push(`${reason}: ${path.relative(root, dest)}`);
     } else {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, src);
+      fs.writeFileSync(dest, src, 'utf8');
       console.log(`synced ${path.relative(root, dest)}`);
     }
   }
