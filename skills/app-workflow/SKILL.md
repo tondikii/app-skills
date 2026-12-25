@@ -27,10 +27,10 @@ Unclear which track: ask ONE question (Recommended option first), then stop.
 
 1. **Quick track short-circuit:** if `track` is `quick`, skip `appctl` and state setup and go straight to `app-execute` in task mode.
 2. **Install helper (first run on `full`/`feature`, no questions).** Copy [appctl.mjs](scripts/appctl.mjs) to `<project>/.agents/bin/appctl.mjs`. All later skills call `node .agents/bin/appctl.mjs ...`. No Node: do the same checks by hand and say so.
-3. **Inspect in ONE command:** `node .agents/bin/appctl.mjs status`. It prints state vs disk, the next step, and the files to read. Do not explore the repo beyond that.
+3. **Inspect:** if state is missing, first run `node .agents/bin/appctl.mjs bootstrap` and review its provisional values; otherwise migrate explicit v1 or recover incomplete v2 as needed. Then run `node .agents/bin/appctl.mjs status`. It prints state vs disk, the next step, and the files to read. Do not explore the repo beyond that.
    - State is v1 (`version: 1`): run `node .agents/bin/appctl.mjs migrate`, report what moved, then continue.
    - No state file + code present, no app-skills docs (brownfield): do a **light bootstrap**, not the whole pipeline: scan manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pubspec.yaml`, ...), write a short `docs/ARCHITECTURE.md` and `AGENTS.md`, create state with `track` set by the request.
-   - No state file + empty repo: create state per [state schema](references/state-schema.md) (`track: full`).
+   - No state file + empty repo: run `node .agents/bin/appctl.mjs bootstrap` and review provisional defaults against the [state schema](references/state-schema.md). For incomplete v2 run `bootstrap`; preserve gate values and validate before transitions.
    - MISMATCH lines: ask once: trust disk vs re-run the step. Then stop.
 4. **Show status table** (5 lines max): step, status, artifact. Add `active_milestone` once planning is done.
 5. **Route** to the `next:` skill and follow its `SKILL.md`:

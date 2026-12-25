@@ -346,3 +346,25 @@ test('decisions subcommand and status --json include decision summary', () => {
   assert.equal(parsed.decisions.count, 2);
   assert.equal(parsed.decisions.latest, 'Use Node test');
 });
+
+ test('bootstrap preserves approvals, validates resume, and refuses unknown versions', () => {
+  const dir = sandbox();
+  assert.equal(run(dir, 'bootstrap').code, 0);
+  const file = path.join(dir, '.agents', 'workflow-state.json');
+  const state = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(state.steps['app-define'].status, 'pending');
+  assert.deepEqual(state.gates, { scope: false, architecture_design: false, plan: false });
+  fs.writeFileSync(file, JSON.stringify({ version: 2, gates: { scope: true, architecture_design: false, plan: false } }));
+  assert.notEqual(run(dir, 'status').code, 0);
+  assert.equal(run(dir, 'bootstrap').code, 0);
+  const repaired = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(repaired.gates.scope, true);
+  assert.equal(run(dir, 'status').code, 0);
+  fs.writeFileSync(file, JSON.stringify({ version: 3 }));
+  assert.notEqual(run(dir, 'migrate').code, 0);
+  assert.notEqual(run(dir, 'bootstrap').code, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { version: 3 });
+  fs.writeFileSync(file, '{broken');
+  assert.notEqual(run(dir, 'migrate').code, 0);
+  assert.equal(fs.readFileSync(file, 'utf8'), '{broken');
+});

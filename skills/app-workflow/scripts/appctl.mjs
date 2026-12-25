@@ -113,7 +113,8 @@ function combine(statuses) {
 
 function migrate() {
   const old = loadState();
-  if (old.version === 2) { console.log('already v2'); return; }
+  if (old?.version === 2) { console.log('already v2'); return; }
+  if (!old || old.version !== 1) fail(['state: migrate requires explicit version 1']);
   const st = (k) => (old.steps && old.steps[k] ? old.steps[k].status : undefined);
   const steps = {
     'app-define': { status: combine([st('app-prd'), st('app-spec')]), artifacts: [...STEP_ARTIFACTS['app-define']] },
@@ -159,6 +160,35 @@ function migrate() {
   notes.forEach((n) => console.log(n));
 }
 
+// Fill missing fields only; invalid existing values require manual resolution.
+function bootstrap() {
+  let state;
+  const fresh = !fs.existsSync(STATE);
+  if (!fresh) {
+    state = loadState();
+    if (!state || typeof state !== 'object' || Array.isArray(state) || state.version !== 2) fail(['state: bootstrap requires v2 or no state; migrate only explicit v1']);
+  } else state = { version: 2 };
+  const defaults = { project_name: path.basename(root), track: 'full', app_archetype: 'hybrid', has_ui: true, has_backend: true, design_addon: 'none', active_milestone: null };
+  for (const [key, value] of Object.entries(defaults)) if (!(key in state)) state[key] = value;
+  if (!('gates' in state)) state.gates = {};
+  if (!state.gates || typeof state.gates !== 'object' || Array.isArray(state.gates)) fail(['state: invalid gates; resolve manually']);
+  for (const key of ['scope', 'architecture_design', 'plan']) if (!(key in state.gates)) state.gates[key] = false;
+  if (!('steps' in state)) state.steps = {};
+  if (!state.steps || typeof state.steps !== 'object' || Array.isArray(state.steps)) fail(['state: invalid steps; resolve manually']);
+  for (const step of STEPS) {
+    if (!(step in state.steps)) state.steps[step] = { status: fresh ? 'pending' : 'in_progress', artifacts: [...STEP_ARTIFACTS[step]] };
+    const entry = state.steps[step];
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) fail([`state: invalid steps.${step}; resolve manually`]);
+    if (!('status' in entry)) entry.status = 'in_progress';
+    if (!('artifacts' in entry)) entry.artifacts = [...STEP_ARTIFACTS[step]];
+  }
+  const problems = validateState(state);
+  if (problems.length) fail(problems);
+  fs.mkdirSync(path.dirname(STATE), { recursive: true });
+  fs.writeFileSync(STATE, JSON.stringify(state, null, 2) + '\n');
+  console.log('state ready; review provisional project and archetype defaults');
+}
+
 // ---------- decisions ----------
 function readDecisions() {
   const file = P('.agents', 'decisions.md');
@@ -200,7 +230,8 @@ function showDecisions(extraArgs) {
 function status(extraArgs = []) {
   const asJson = extraArgs.includes('--json');
   const s = loadState();
-  if (s.version !== 2) fail(['state: version is not 2; run "migrate" first']);
+  const problems = validateState(s);
+  if (problems.length) fail(problems);
   const decRows = readDecisions();
   const decisionsSummary = {
     count: decRows.length,
@@ -501,6 +532,7 @@ const [cmd, sub, ...rest] = args;
 switch (cmd) {
   case 'status': status(args.slice(1)); break;
   case 'migrate': migrate(); break;
+  case 'bootstrap': bootstrap(); break;
   case 'decisions': showDecisions(args.slice(1)); break;
   case 'decide': decide(sub, rest[0], rest[1]); break;
   case 'check':

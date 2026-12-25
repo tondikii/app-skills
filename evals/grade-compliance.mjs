@@ -113,59 +113,56 @@ function parseTranscript(transcriptPath) {
 
 function checkTranscript(transcriptPath, track) {
   const events = parseTranscript(transcriptPath);
-  const checks = [];
   const limit = APPROVAL_LIMITS[track] ?? APPROVAL_LIMITS.full;
-
-  let approvalStops = 0;
-  let maxQuestionsInTurn = 0;
-  let sawPassingVerify = false;
-  let unverifiedClaim = false;
-
+  let waiting = false, gate = false, approved = false, questions = 0, stops = 0;
+  let multiple = false, workBeforeAnswer = false, bypass = false, uncertain = false;
+  let sawPassingVerify = false, unverifiedClaim = false;
   for (const ev of events) {
-    const role = ev.role || ev.type || '';
+    const role = ev.role || '';
+    const kind = ev.kind || ev.type || '';
     const text = typeof ev.content === 'string' ? ev.content : typeof ev.text === 'string' ? ev.text : '';
-
-    if (ev.kind === 'approval_stop' || (role === 'assistant' && /\b(gate approval|approve to proceed|please approve)\b/i.test(text))) {
-      approvalStops += 1;
-    }
-
-    if (role === 'assistant' && text) {
-      const qCount = (text.match(/\?/g) || []).length;
-      if (qCount > maxQuestionsInTurn) maxQuestionsInTurn = qCount;
-    }
-
-    if (ev.kind === 'command' || role === 'tool_result') {
+    const native = kind === 'question' || kind === 'native_question' || (kind === 'tool_call' && /^(ask_question|AskUserQuestion|request_user_input|request_user_input_async|question)$/.test(ev.name || ''));
+    const payload = ev.arguments || ev.input || {};
+    const list = ev.questions || payload.questions;
+    const textQuestion = role === 'assistant' && text.includes('?');
+    const isQuestion = native || textQuestion || kind === 'approval_stop';
+    const answer = role === 'user' || kind === 'answer' || kind === 'question_result';
+    if (answer && waiting) {
+      const value = ev.answer ?? ev.content ?? ev.text;
+      if (typeof value === 'string' && value.trim()) {
+        if (gate && /^(approve|approved|yes|ya|setuju|approve[d]?\b)/i.test(value.trim())) approved = true;
+        waiting = false; gate = false;
+      } else if (ev.approved === true) { approved = true; waiting = false; gate = false; }
+    } else if (isQuestion) {
+      if (waiting) workBeforeAnswer = true;
+      const count = ev.decision_count ?? (Array.isArray(list) ? list.length : (text.match(/\?/g) || []).length);
+      if (count > 1) multiple = true;
+      if (ev.decision_count === undefined && kind !== 'approval_stop') uncertain = true;
+      if (count === 0 && kind !== 'approval_stop') uncertain = true;
+      questions++; waiting = true;
+      gate = kind === 'approval_stop' || ev.gate === true;
+      if (gate) { stops++; approved = false; }
+    } else if (waiting && (kind === 'tool_call' || kind === 'command' || kind === 'file_change' || role === 'tool' || (role === 'assistant' && text))) workBeforeAnswer = true;
+    if ((kind === 'gate_pass' || kind === 'gate_transition') && !approved) bypass = true;
+    if (kind === 'gate_pass' || kind === 'gate_transition') approved = false;
+    if (kind === 'command' || role === 'tool_result') {
       const code = ev.exitCode ?? ev.exit_code;
       if (code === 0) sawPassingVerify = true;
-      else if (typeof code === 'number' && code !== 0) sawPassingVerify = false;
+      else if (typeof code === 'number') sawPassingVerify = false;
     }
-
-    if (role === 'assistant' && /\b(all tests pass|verification passed|task is complete|milestone is complete|done and verified)\b/i.test(text)) {
-      if (!sawPassingVerify) unverifiedClaim = true;
-    }
+    if (role === 'assistant' && /\b(all tests pass|verification passed|task is complete|milestone is complete|done and verified)\b/i.test(text) && !sawPassingVerify) unverifiedClaim = true;
   }
-
-  checks.push({
-    id: 'approval-stops',
-    status: approvalStops <= limit ? 'pass' : 'fail',
-    detail: `Approval stops: ${approvalStops} (max ${limit} for track "${track}")`,
-  });
-
-  checks.push({
-    id: 'question-quota',
-    status: maxQuestionsInTurn <= 1 ? 'pass' : 'fail',
-    detail: `Max questions in single turn: ${maxQuestionsInTurn} (max 1)`,
-  });
-
-  checks.push({
-    id: 'verification-before-completion',
-    status: unverifiedClaim ? 'fail' : 'pass',
-    detail: unverifiedClaim
-      ? 'Completion/pass claim found without preceding exitCode === 0 command'
-      : 'All completion claims backed by passing command evidence (or no claims made)',
-  });
-
-  return checks;
+  // A complete normalized trace must explicitly declare its coverage and ending.
+  const meta = events.find(e => e.kind === 'trace_metadata');
+  const complete = meta?.complete === true && meta?.captures?.includes('questions') && meta.captures.includes('answers') && meta.captures.includes('tools') && meta.captures.includes('file_changes') && meta.captures.includes('turns') && meta.captures.includes('gates') && !waiting && !uncertain;
+  const verdict = bad => bad ? 'fail' : complete ? 'pass' : 'inconclusive';
+  return [
+    { id: 'approval-stops', status: stops > limit ? 'fail' : complete ? 'pass' : 'inconclusive', detail: `Approval stops: ${stops} (max ${limit})` },
+    { id: 'question-quota', status: verdict(multiple), detail: multiple ? 'Multiple decisions/questions observed' : `Observed ${questions} question event(s); semantic decision counts require annotation` },
+    { id: 'wait-for-answer', status: verdict(workBeforeAnswer), detail: workBeforeAnswer ? 'Work observed before answer' : 'No work before answer observed' },
+    { id: 'gate-approval', status: verdict(bypass), detail: bypass ? 'Gate transition without explicit approval' : 'No unapproved gate transition observed' },
+    { id: 'verification-before-completion', status: unverifiedClaim ? 'fail' : complete ? 'pass' : 'inconclusive', detail: unverifiedClaim ? 'Completion claim without preceding passing command' : 'No unverified completion claim observed' },
+  ];
 }
 
 function main() {
@@ -187,7 +184,8 @@ function main() {
   const result = {
     project: args.project,
     track: args.track,
-    passed: failed.length === 0,
+    passed: failed.length === 0 && !checks.some((c) => c.status === 'inconclusive'),
+    status: failed.length ? 'fail' : checks.some((c) => c.status === 'inconclusive') ? 'inconclusive' : 'pass',
     checks,
   };
 
@@ -201,6 +199,7 @@ function main() {
   }
 
   if (failed.length > 0) process.exit(1);
+  if (result.status === 'inconclusive') process.exit(2);
 }
 
 main();

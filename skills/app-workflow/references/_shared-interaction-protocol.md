@@ -5,14 +5,10 @@ Reply to the user in the user's language. These rules keep behavior identical ac
 
 ## Asking
 
-1. Ask only decisions that block drafting AND cannot be inferred from the prompt, repo, docs or `.agents/decisions.md`. Put the (Recommended) option first.
-2. Native question tool available: send ALL pending questions (max 4) in ONE call. The UI shows them one at a time. Tool names per harness are in `_shared-harness-adapters.md`.
-3. No native tool, or the call errors: ask plain text, EXACTLY ONE question, numbered options, then END THE TURN.
-   Footer: `Reply 1/2/3, or "defaults" to accept every remaining recommendation.`
-4. Never re-ask anything already answered.
-5. Quota per stage: define <= 6, architect <= 5, design <= 3, feature track <= 4, quick track <= 2.
-   Past the quota, take the recommendation and log it: `node .agents/bin/appctl.mjs decide "<what>" "<why>" "<risk if wrong>"`.
-6. "defaults" (or equivalent) means accept the recommendation for every remaining question and log each one.
+1. Ask only a decision that cannot be inferred and is needed to proceed. Ask exactly one decision per question and one question per native call or text turn. Put the (Recommended) option first when applicable.
+2. After asking, stop all work: no drafting, state changes, or other tool calls until a real answer arrives. For a nonblocking tool or text, end the turn. For a blocking tool, continue only after receiving an answer. An empty answer, timeout, interruption, or refusal is not approval; resolve it before dependent work. If higher-priority host instructions prevent stopping, report the limitation honestly.
+3. Never re-ask an answered decision. Interview adaptively; no quota forces an assumption. Record safe, reversible defaults and their risks with `node .agents/bin/appctl.mjs decide "<what>" "<why>" "<risk if wrong>"`.
+4. Never infer consent from silence or a quota for money, permissions, security, or data loss. An explicit "defaults" accepts only clearly presented recommendations; it does not approve gates or undisclosed consequential decisions.
 
 ## Gates
 
@@ -22,7 +18,7 @@ Never mark a gate passed without explicit approval. Record it in `.agents/workfl
 
 ## Autonomy
 
-Between gates, never stop for confirmation. Stop only for: destructive operations, secrets or credentials, effects outside the repo, or 3 failed recovery attempts on the same problem.
+Between gates, work autonomously except when a needed decision requires an answer. Also stop for: destructive operations, secrets or credentials, effects outside the repo, or 3 failed recovery attempts on the same problem.
 
 ## Seeing images
 

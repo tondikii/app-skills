@@ -41,7 +41,9 @@ test('grade-compliance passes clean decisions table and compliant transcript', (
     dir,
     'transcript.jsonl',
     [
-      JSON.stringify({ role: 'assistant', content: 'Shall we proceed?' }),
+      JSON.stringify({ kind: 'trace_metadata', complete: true, captures: ['questions', 'answers', 'tools', 'file_changes', 'turns', 'gates'] }),
+      JSON.stringify({ role: 'assistant', content: 'Shall we proceed?', decision_count: 1 }),
+      JSON.stringify({ role: 'user', content: 'yes' }),
       JSON.stringify({ kind: 'command', exitCode: 0 }),
       JSON.stringify({ role: 'assistant', content: 'All tests pass and task is complete.' }),
     ].join('\n')
@@ -117,4 +119,42 @@ test('grade-project scores web-mvp pass and fail fixtures accurately', () => {
 
   fs.rmSync(good, { recursive: true, force: true });
   fs.rmSync(bad, { recursive: true, force: true });
+});
+
+test('compliance replay distinguishes waiting, native questions, approvals and incomplete traces', () => {
+  const dir = mkTmp('eval-replay-');
+  const meta = { kind: 'trace_metadata', complete: true, captures: ['questions', 'answers', 'tools', 'file_changes', 'turns', 'gates'] };
+  const q = { kind: 'native_question', questions: [{ title: 'Choose?' }], decision_count: 1 };
+  const run = (events) => {
+    const file = path.join(dir, 'trace.json');
+    fs.writeFileSync(file, JSON.stringify(events));
+    const res = spawnSync(process.execPath, [path.join(ROOT, 'evals/grade-compliance.mjs'), `--project=${dir}`, `--transcript=${file}`, '--json'], { encoding: 'utf8' });
+    return { code: res.status, result: JSON.parse(res.stdout) };
+  };
+  assert.equal(run([meta, q, { kind: 'turn_end' }, { role: 'user', content: 'defaults' }, { kind: 'file_change' }]).code, 0);
+  assert.equal(run([meta, q, { kind: 'question_result', answer: 'selected' }, { kind: 'tool_call', name: 'write' }]).code, 0);
+  assert.equal(run([meta, q, { role: 'user', content: '' }, { kind: 'file_change' }]).code, 1);
+  assert.equal(run([meta, q, { kind: 'interruption' }]).code, 2);
+  assert.equal(run([meta, { ...q, decision_count: 2 }, { role: 'user', content: 'no' }]).code, 1);
+  assert.equal(run([meta, { kind: 'approval_stop' }, { role: 'user', content: 'no' }, { kind: 'gate_pass' }]).code, 1);
+  assert.equal(run([meta, { kind: 'approval_stop' }, { role: 'user', content: 'approved' }, { kind: 'gate_pass' }]).code, 0);
+  assert.equal(run([q, { role: 'user', content: 'yes' }]).code, 2);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('replay of reported multi-question and premature draft pattern fails', () => {
+  const dir = mkTmp('eval-incident-');
+  const file = path.join(dir, 'trace.json');
+  fs.writeFileSync(file, JSON.stringify([
+    { kind: 'trace_metadata', complete: true, captures: ['questions', 'answers', 'tools', 'file_changes', 'turns', 'gates'] },
+    { kind: 'native_question', decision_count: 4, questions: [{}, {}, {}, {}] },
+    { kind: 'file_change', path: 'docs/SPEC.md' },
+    { kind: 'turn_end' },
+  ]));
+  const res = spawnSync(process.execPath, [path.join(ROOT, 'evals/grade-compliance.mjs'), `--project=${dir}`, `--transcript=${file}`, '--json'], { encoding: 'utf8' });
+  const result = JSON.parse(res.stdout);
+  assert.equal(res.status, 1);
+  assert.equal(result.checks.find(c => c.id === 'question-quota').status, 'fail');
+  assert.equal(result.checks.find(c => c.id === 'wait-for-answer').status, 'fail');
+  fs.rmSync(dir, { recursive: true, force: true });
 });

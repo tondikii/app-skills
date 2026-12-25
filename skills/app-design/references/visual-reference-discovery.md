@@ -32,11 +32,11 @@ node <skill-dir>/scripts/fetch-references.mjs register --file=<path> --source-id
 ## 3. Discovery Protocol (Pool → Shortlist 3–5 → Direction)
 
 1. **Query catalog** for the project's archetype and sub-needs (`landing`, `flows`, `components`, `email`, `cli-tui`).
-2. **Build candidate pool (6–10 refs)**: fetch real UI screenshots into `docs/design/references/candidates/` (`itunes` for mobile/tablet, public-browse captures, or optional user uploads registered with `register`). Inspect all candidate images visually before scoring — reject promo frames, paywall placeholders, and blurry thumbnails.
+2. **Build candidate pool (6–10 refs)**: fetch real UI screenshots into `docs/design/references/candidates/` (`itunes` for mobile/tablet, public-browse captures, or optional user uploads registered with `register`). Inspect all candidate images visually before scoring — assess UI inside promotional frames separately from surrounding marketing; reject unreadable or irrelevant UI, paywall placeholders, and blurry thumbnails. Prioritize task and domain relevance.
 3. **Score & shortlist 3–5 best references** using the 100-point rubric below:
    - Adaptive count: **3** for a simple single-surface app; **4–5** when the project adds landing, transactional email, heavy complex controls, or monorepo surfaces.
 4. **Write `docs/design/references/shortlist.md`** (format in §5).
-5. **Synthesize 3 contrasting directions** in `docs/design/prototype/directions.html` from the shortlist (see [prototype-protocol.md](prototype-protocol.md)), screenshot and inspect it, then ask **ONE** question (keeping `app-design` within `<= 3` questions) offering: pick a direction, mix traits from `R1`–`R5`, or supply your own reference. **STOP** until answered.
+5. **Synthesize 3 contrasting directions** in `docs/design/prototype/directions.html` from the shortlist (see [prototype-protocol.md](prototype-protocol.md)), screenshot and inspect it, then ask **ONE** question offering: pick a direction, mix traits from `R1`–`R5`, or supply your own reference. **STOP** until answered.
 6. **Promote winner(s) & write DNA**: run `fetch-references.mjs promote --id=<id> --slot=<R1..R5> --out=docs/design/references` to copy winners to `docs/design/references/selected/` and update `manifest.json`. Write `docs/design/references/direction.md` (§6) and back-sync tokens/matrix into root `DESIGN.md`.
 
 ## 4. 100-Point Shortlist Rubric

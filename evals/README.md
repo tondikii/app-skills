@@ -27,3 +27,7 @@ Runs `appctl.mjs check all`, verifies scenario-specific artifacts (`web-mvp`, `m
 node evals/grade-project.mjs --scenario=web-mvp --project=/path/to/app --run-tests
 node evals/grade-project.mjs --scenario=brownfield-feature --project=/path/to/app --json
 ```
+
+## Transcript evidence contract
+
+`grade-compliance.mjs` accepts JSON arrays or JSONL normalized events in chronological order. A complete recording begins with `{"kind":"trace_metadata","complete":true,"captures":["questions","answers","tools","file_changes","turns","gates"]}`. Record `native_question` (or `tool_call` with a question tool name and its `arguments.questions`), assistant text, user answers, `question_result`, `tool_call`, `command`, `file_change`, `turn_end`, `approval_stop`, and `gate_pass`. Annotate each question with `decision_count` after human review: punctuation and array length cannot reliably establish semantic independence. Mark gate questions with `gate:true` or `approval_stop`; record a separate explicit user approval before `gate_pass`. Blank responses, interruptions, and unrecognized approval do not establish approval. A trace missing coverage, an answer, or semantic annotations is inconclusive, never a pass. Exit codes: 0 pass, 1 observed failure, 2 inconclusive. This normalized format requires an adapter for each actual harness; raw logs are not assumed complete.

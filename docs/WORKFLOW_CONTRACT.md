@@ -22,14 +22,13 @@ Optional add-ons under `addons/` (`app-design-figcraft`, `app-design-opendesign`
 | Plan | `app-plan` | `gates.plan` |
 | Milestone Exit | `app-execute` (per milestone) | `verified_ready_for_user` -> `user_approved` |
 
-Between gates, agents work autonomously and stop only for destructive ops, secrets/credentials, effects outside the repo, or 3 failed recovery attempts.
+Between gates, agents work autonomously and pause for required decisions, destructive ops, secrets/credentials, effects outside the repo, or 3 failed recovery attempts.
 
 ## 4. Interaction Rules
 
 - Follow `shared/interaction-protocol.md` and `shared/harness-adapters.md`.
-- Native question tool available: batch pending questions (max 4) in ONE call.
-- No native tool / call errors: plain text, **exactly 1 question per turn**, numbered options, `(Recommended)` first, end turn.
-- Question quotas: define <= 6, architect <= 5, design <= 3, feature <= 4, quick <= 2. Beyond quota, take the recommendation and log it via `appctl decide`.
+- Ask one decision per question in every harness; wait for a real answer before any further work. End the turn for nonblocking tools and text.
+- Interview adaptively without quotas. Only explicit, presented defaults may be accepted; never infer approval for gates or consequential decisions.
 - Skill content is English; agent replies match the user's language.
 
 ## 5. State Schema (v2)

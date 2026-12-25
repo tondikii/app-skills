@@ -198,6 +198,15 @@ if (!fs.existsSync(path.join(root, 'shared'))) bad('shared/: directory missing')
 checkProjectKit();
 checkScripts();
 checkManifests();
+// Guard against reintroducing contradictory interview and bootstrap instructions.
+for (const name of ['app-define', 'app-architect', 'app-design']) {
+  const file = path.join(root, 'skills', name, 'SKILL.md');
+  const text = fs.readFileSync(file, 'utf8');
+  if (!text.includes('appctl.mjs bootstrap') || !text.includes('check state')) bad(`skills/${name}: missing direct bootstrap or validation`);
+  if (/quota:|<=\s*\d+\s*(?:total here|questions)|draft both docs in the same turn/i.test(text)) bad(`skills/${name}: obsolete interview constraint`);
+}
+const protocol = fs.readFileSync(path.join(root, 'shared', 'interaction-protocol.md'), 'utf8');
+if (!/one decision per question/i.test(protocol) || !/stop all work/i.test(protocol)) bad('shared protocol: missing question or waiting rule');
 
 const sync = spawnSync(process.execPath, [path.join(root, 'scripts', 'sync-shared.mjs'), '--check'], { encoding: 'utf8' });
 if (sync.status !== 0) (sync.stderr || sync.stdout).trim().split('\n').forEach((l) => bad(l));

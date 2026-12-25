@@ -55,7 +55,7 @@ If you are an AI agent reading this repository:
 
 1. **Entry point:** start at [`skills/app-workflow/SKILL.md`](skills/app-workflow/SKILL.md). It detects `full` / `feature` / `quick`, reconciles state with disk via `appctl.mjs status`, migrates v1 state if needed, and routes you to the next skill.
 2. **Authoritative rules:** follow [`docs/WORKFLOW_CONTRACT.md`](docs/WORKFLOW_CONTRACT.md) and [`shared/interaction-protocol.md`](shared/interaction-protocol.md).
-3. **Interaction rule:** batch pending questions in one call if your harness provides a native question tool; otherwise ask **exactly 1 numbered text question per turn** with `(Recommended)` first and end your turn. Reply in the user's language (skill files remain English).
+3. **Interaction rule:** ask one decision at a time in every harness and wait for an answer before further work. End the turn for nonblocking tools and text. Reply in the user's language (skill files remain English).
 4. **Hard guardrails:**
    - Never edit `gates` in `.agents/workflow-state.json` without explicit user approval.
    - Never auto-run `curl | sh` installers or `impeccable install` (use pinned deterministic checks only — see [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md)).
@@ -89,11 +89,11 @@ flowchart LR
 
 | Track | When to use | Route | Pre-code gates | State file |
 | --- | --- | --- | --- | --- |
-| `full` | Empty repo / new app | `app-define` → *Gate 1* → `app-architect` → `app-design` *(if UI)* → *Gate 2* → `app-plan` → *Gate 3* → `app-execute` | 3 | `.agents/workflow-state.json` |
+| `full` | Empty repo / new app | `app-define` → *Gate 1* → `app-architect` → `app-design` *(if UI)* → *Gate 2* → `app-plan` → *Gate 3* → `app-execute` | Adaptive | `.agents/workflow-state.json` |
 | `feature` | Existing app + add/extend feature | `app-define` (feature brief) → `app-design` *(delta, if UI)* → `app-plan` (1 milestone) → *Gate 3 (Brief + Plan)* → `app-execute` | 1 | `.agents/workflow-state.json` |
 | `quick` | Bugfix / small tweak | `app-execute` (task mode on `fix/<slug>`) | 0 *(unless risky)* | Not required |
 
-Between gates, agents work autonomously and pause only for destructive operations, secrets/credentials, effects outside the repo, or 3 failed recovery attempts.
+Between gates, agents work autonomously and pause for needed decisions, destructive operations, secrets/credentials, effects outside the repo, or 3 failed recovery attempts.
 
 ---
 
@@ -101,14 +101,14 @@ Between gates, agents work autonomously and pause only for destructive operation
 
 ### Core Skills (`skills/`)
 
-| Skill | Role | Question quota | Main outputs |
+| Skill | Role | Interview | Main outputs |
 | --- | --- | --- | --- |
 | [`app-workflow`](skills/app-workflow/SKILL.md) | Router, track detection, v1→v2 migration, `appctl.mjs` setup | 1 if ambiguous | `.agents/workflow-state.json`, `.agents/bin/appctl.mjs` |
-| [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | ≤ 6 (`feature`: ≤ 4) | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/<NNN>-<slug>.md`) |
-| [`app-architect`](skills/app-architect/SKILL.md) | Stack, DB/Mock-to-Real seam, Wave 0 + CI, screen/flow map | ≤ 5 | `docs/ARCHITECTURE.md`, `docs/FLOWS.md` |
-| [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | ≤ 3 | `DESIGN.md`, `docs/design/references/`, `docs/design/prototype/`, `docs/design/screens/` |
+| [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | Adaptive | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/<NNN>-<slug>.md`) |
+| [`app-architect`](skills/app-architect/SKILL.md) | Stack, DB/Mock-to-Real seam, Wave 0 + CI, screen/flow map | Adaptive | `docs/ARCHITECTURE.md`, `docs/FLOWS.md` |
+| [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | Adaptive | `DESIGN.md`, `docs/design/references/`, `docs/design/prototype/`, `docs/design/screens/` |
 | [`app-plan`](skills/app-plan/SKILL.md) | Milestones, project kit, per-harness adapters, `AGENTS.md`, `README.md`, CI | — | `docs/tasks/`, `.agents/skills/`, `AGENTS.md`, `README.md`, `.github/workflows/ci.yml` |
-| [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (RED→GREEN→commit, review, Exit Gate) or quick task mode | ≤ 2 (`quick`) | Verified milestone branch or fix branch |
+| [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (RED→GREEN→commit, review, Exit Gate) or quick task mode | Adaptive | Verified milestone branch or fix branch |
 
 ### Optional Design Add-ons (`addons/`)
 
@@ -212,6 +212,8 @@ default_mode_request_user_input = true
 Or run `codex features enable default_mode_request_user_input`. Skills never depend on this flag.
 
 ---
+
+Revised interaction compliance has not yet been established by comparable live harness runs; adapter tests alone do not establish it.
 
 ## Design-as-Code & Quality Gates
 
