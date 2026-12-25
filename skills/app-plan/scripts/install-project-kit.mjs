@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Installs the ready-made project-kit into a target project and emits per-harness adapters.
-// Usage: node install-project-kit.mjs --target=<dir> [--harness=auto|all|antigravity,claude,codex,opencode] [--dry-run] [--no-overwrite] [--check] [--with-hooks] [--remove-hooks]
+// Usage: node install-project-kit.mjs --target=<dir> [--harness=auto|all|antigravity,claude,codex,opencode] [--skills=<names>] [--roles=<names>] [--dry-run] [--no-overwrite] [--check] [--with-hooks] [--remove-hooks] [--help]
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -20,6 +20,10 @@ const noOverwrite = process.argv.includes('--no-overwrite');
 const checkOnly = process.argv.includes('--check');
 const withHooks = process.argv.includes('--with-hooks');
 const removeHooks = process.argv.includes('--remove-hooks');
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log('Usage: node install-project-kit.mjs --target=<dir> [--harness=auto|all|antigravity,claude,codex,opencode] [--skills=<names>] [--roles=<names>] [--dry-run] [--no-overwrite] [--check] [--with-hooks] [--remove-hooks]');
+  process.exit(0);
+}
 for (const a of process.argv.slice(2)) {
   if (a.startsWith('--target=')) target = path.resolve(a.slice(9));
   else if (a.startsWith('--harness=')) harnessArg = a.slice(10);

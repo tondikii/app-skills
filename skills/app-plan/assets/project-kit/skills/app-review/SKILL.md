@@ -1,26 +1,23 @@
 ---
 name: app-review
-description: Two-stage diff-scoped code review. Checks spec compliance first, then code quality and security, by reading the actual git diff instead of trusting implementer claims.
+description: Use when reviewing a risky task diff, pull request, or milestone branch for spec compliance, architecture boundaries, UI rules, and security.
 ---
 
 # Diff-Scoped Review
 
-**Never trust the implementer's summary.** Read `git diff` (and newly created files) yourself.
+**Never trust the implementer's summary.** Read `git diff` and new files directly.
 
-Read applicable Code Standards in `docs/ARCHITECTURE.md` and the task's standards links. Use root and scoped repo instructions, referenced conventions, architecture sections, and tool config where available. These sources also cover legacy projects without Code Standards.
-
-Trace changed paths through their entry points and boundary owners. For each applicable Review rule inspect the cited diff and behavioral evidence. Use actual command outcomes for Automated rules and report missing evidence as unverified.
+Load applicable Code Standards from `docs/ARCHITECTURE.md`, task links, and repo instructions. Trace changed paths through entry points and boundary owners. Cite actual command outcomes for Automated rules (mark missing evidence unverified).
 
 ## Stage 1 — Spec & Contract Compliance
-- Does the diff satisfy every cited `FR-*`, `BR-*`, `NFR-*`, `SCR-*`, `CMP-*`, and task acceptance check?
-- Are tests actually exercising the behavior (not mocking away the unit under test)?
-- Any unrequested behavior, leftover dead code, or missing error/empty/loading state?
+- Every cited `FR-*`, `BR-*`, `NFR-*`, `SCR-*`, `CMP-*`, and acceptance check satisfied?
+- Tests exercise real behavior (not mocking away the unit under test)?
+- Any unrequested behavior, dead code, or missing error/empty/loading state?
 
 ## Stage 2 — Quality, Boundaries & Security
-- Inspect each applicable Review rule against the actual diff and new files. Check file responsibilities, allowed dependencies, and the chosen UI controls where relevant.
-- Inspect changed trust boundaries for input validation, safe outputs, access to the affected resources, and secret exposure. Where the diff changes migrations, writes, or caching, check the documented upgrade, consistency, and invalidation policies.
-- Inspect modified resource lifecycle and I/O for leaks or unbounded work.
-- Cite the applicable rule and the changed line when reporting a standards finding. Scope findings to the reviewed changes.
+- File responsibilities, allowed dependencies, and locked UI controls respected?
+- Trust boundaries validated (input parsing, output encoding, resource authz, secrets, migrations, concurrency, caching)?
+- Resource lifecycles and I/O bounded (no leaks/unbounded loops)?
 
 ## Output
-List findings grouped by severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) with `file:line`, problem, and concrete fix. Exit gate requires **0 CRITICAL, 0 HIGH**. If none, say `0 CRITICAL, 0 HIGH` with the exact diff scope reviewed.
+Group findings by severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) with `file:line`, rule/problem, and concrete fix. Exit gate requires **0 CRITICAL, 0 HIGH** (or report `0 CRITICAL, 0 HIGH` with the exact reviewed range).

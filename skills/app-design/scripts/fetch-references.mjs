@@ -4,6 +4,7 @@
 // Usage:
 //   node fetch-references.mjs catalog --need=<id> --surfaces=<ids> --platform=<id> [--stage=primary|secondary|general]
 //   node fetch-references.mjs capture --source-id=<id> [--url=<public example>] [--selector=<css>] [--viewport=desktop|mobile]
+//   node fetch-references.mjs capture --batch=<json-file|-> [--contact-sheet] [--out=docs/design/references]
 //   node fetch-references.mjs contact-sheet [--ids=<ids>]
 //   node fetch-references.mjs catalog --archetype=<name> [--surfaces=a,b] [--include-user-upload] [--format=table|json]
 //   node fetch-references.mjs itunes --term="<query>" --country=<SPEC region> [--limit=5] [--device=iphone|ipad] [--max-images=2] [--out=docs/design/references]
@@ -419,6 +420,20 @@ export function itunesSearchUrl(term, country, limit) {
   });
 }
 
+async function runPool(items, concurrency, fn) {
+  const results = new Array(items.length);
+  const limit = Math.max(1, Math.min(concurrency, items.length || 1));
+  let idx = 0;
+  const workers = Array.from({ length: limit }, async () => {
+    while (idx < items.length) {
+      const cur = idx++;
+      results[cur] = await fn(items[cur], cur);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
 async function cmdItunes(flags) {
   const term = typeof flags.term === 'string' ? flags.term.trim() : '';
   if (!term) throw new Error('itunes requires --term="<query>"');
@@ -432,20 +447,30 @@ async function cmdItunes(flags) {
   const payload = JSON.parse(buf.toString('utf8'));
   const items = filterAndNormalizeItunes(payload, { device, maxImages, maxTotal: MAX_IMAGES_PER_RUN });
 
-  const downloaded = [];
-  for (const item of items) {
+  const fetched = await runPool(items, 4, async (item) => {
     try {
       const img = await fetchWithLimits(item.imageUrl, { accept: 'image/*' });
       const dims = parseImageDimensions(img.buf);
       if (!dims) throw new Error('Response is not a supported screenshot');
+      return { item, buf: img.buf, dims };
+    } catch (err) {
+      console.error(`warning: skipped ${item.id}: ${err.message}`);
+      return null;
+    }
+  });
+
+  const downloaded = [];
+  for (const res of fetched) {
+    if (!res) continue;
+    try {
       const entry = await saveCandidate(outDir, {
-        baseId: item.id, buf: img.buf, dims, device,
-        metadata: { name: item.name, source_id: 'itunes-search-api', access_tier: 'auto',
-          role: 'candidate', url: item.appUrl || item.imageUrl, country },
+        baseId: res.item.id, buf: res.buf, dims: res.dims, device,
+        metadata: { name: res.item.name, source_id: 'itunes-search-api', access_tier: 'auto',
+          role: 'candidate', url: res.item.appUrl || res.item.imageUrl, country },
       });
       downloaded.push(entry);
     } catch (err) {
-      console.error(`warning: skipped ${item.id}: ${err.message}`);
+      console.error(`warning: skipped ${res.item.id}: ${err.message}`);
     }
   }
   console.log(`downloaded ${downloaded.length}/${items.length} screenshot(s) to ${outDir}`);
@@ -555,11 +580,72 @@ function browserUrl(rawUrl, catalog) {
 async function cmdBrowser(flags, command) {
   const outDir = path.resolve(typeof flags.out === 'string' ? flags.out : DEFAULT_OUT_DIR);
   const catalog = loadCatalog(flags.catalog || DEFAULT_CATALOG_PATH);
-  const source = catalog.sources.find((entry) => entry.id === flags['source-id']);
   const sheets = command === 'contact-sheet';
+  const isBatch = !sheets && typeof flags.batch === 'string';
+  const validateUrl = (url) => browserUrl(url, catalog);
+
+  if (isBatch) {
+    const raw = flags.batch === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(path.resolve(flags.batch), 'utf8');
+    const items = JSON.parse(raw);
+    if (!Array.isArray(items) || !items.length || items.length > 10) {
+      throw new Error('capture --batch expects a JSON array of 1–10 items');
+    }
+    const jobs = items.map((item, idx) => {
+      const src = catalog.sources.find((entry) => entry.id === item.source_id);
+      if (src?.access_tier !== 'public-browse') {
+        throw new Error(`batch[${idx}]: requires a public-browse source_id (got "${item.source_id}")`);
+      }
+      const vp = item.viewport || flags.viewport || 'desktop';
+      if (!['desktop', 'mobile'].includes(vp)) throw new Error(`batch[${idx}]: invalid viewport "${vp}"`);
+      const targetUrl = validateUrl(item.url || src.url).href;
+      if (item.id !== undefined && (typeof item.id !== 'string' || !item.id.trim())) {
+        throw new Error(`batch[${idx}]: id must be a non-empty string`);
+      }
+      return { src, vp, targetUrl, selector: item.selector, name: item.name || src.name, id: item.id };
+    });
+
+    const { openBrowser, capturePublicPage, makeContactSheets } = await import('./reference-browser.mjs');
+    const browser = await openBrowser();
+    try {
+      const results = await runPool(jobs, 3, async (job) => {
+        const page = await browser.newPage(job.vp === 'mobile'
+          ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+          : { viewport: { width: 1440, height: 900 } });
+        try {
+          const captured = await capturePublicPage(page, job.targetUrl, { validateUrl, selector: job.selector });
+          if (captured.buf.length > MAX_FILE_BYTES) throw new Error('Screenshot exceeds the maximum file size');
+          const dims = parsePngDimensions(captured.buf);
+          return { job, captured, dims };
+        } finally {
+          await page.close();
+        }
+      });
+      const entries = [];
+      for (const res of results) {
+        const entry = await saveCandidate(outDir, {
+          baseId: slugify(res.job.id || res.job.name), explicit: res.job.id !== undefined, buf: res.captured.buf, dims: res.dims,
+          metadata: { name: res.job.name, source_id: res.job.src.id, access_tier: res.job.src.access_tier, role: 'candidate', url: res.captured.url },
+        });
+        entries.push(entry);
+        console.log(`captured ${entry.id} -> ${path.join(outDir, entry.file)}`);
+      }
+      if (flags['contact-sheet']) {
+        const sheetPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        try {
+          await makeContactSheets(sheetPage, outDir, entries);
+        } finally {
+          await sheetPage.close();
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+    return;
+  }
+
+  const source = catalog.sources.find((entry) => entry.id === flags['source-id']);
   const viewport = flags.viewport || 'desktop';
   if (!['desktop', 'mobile'].includes(viewport)) throw new Error('Choose --viewport=desktop or mobile');
-  const validateUrl = (url) => browserUrl(url, catalog);
   let url;
   let entries;
   if (sheets) {
@@ -597,6 +683,9 @@ async function cmdBrowser(flags, command) {
       metadata: { name, source_id: source.id, access_tier: source.access_tier, role: 'candidate', url: captured.url },
     });
     console.log(`captured ${entry.id} -> ${path.join(outDir, entry.file)}`);
+    if (flags['contact-sheet']) {
+      await makeContactSheets(page, outDir, [entry]);
+    }
   } finally {
     await browser.close();
   }

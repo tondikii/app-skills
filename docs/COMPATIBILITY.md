@@ -12,6 +12,10 @@ Honest capability and verification status for `app-skills` v2.0.0. No harness is
 | **OpenCode** | Adapter-Tested | `tests/session-start.test.mjs`, `tests/install-project-kit.test.mjs` | Emits `.opencode/agents/*.md` and optional `.opencode/plugins/app-skills-session.mjs`. |
 | **Any other agent CLI** | Fallback | `shared/interaction-protocol.md` | Uses `AGENTS.md`, `appctl.mjs`, and 1 numbered text question/turn with no harness-specific dependencies. |
 
+### Codex Experimental Flag Note
+Codex flag `default_mode_request_user_input` is **experimental** (stage `UnderDevelopment`, off by default; verified 2026-12-24 in `openai/codex`). Never depend on it: if `request_user_input` is missing or errors, use the one-question-per-turn text fallback.
+Optional opt-in: `codex features enable default_mode_request_user_input`, or set `default_mode_request_user_input = true` under `[features]` in `~/.codex/config.toml`.
+
 ## Verified E2E Status
 - **Verified E2E:** *None yet.* Promote a harness only after completing the Promotion Protocol below.
 

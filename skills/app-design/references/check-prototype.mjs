@@ -1,6 +1,7 @@
 // Copy beside index.html. Run from the project root.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -74,6 +75,18 @@ async function openView(browser, view, run, { reducedMotion = 'no-preference' } 
   }
 }
 
+async function runPool(items, concurrency, fn) {
+  const limit = Math.max(1, Math.min(concurrency, items.length || 1));
+  let idx = 0;
+  const workers = Array.from({ length: limit }, async () => {
+    while (idx < items.length) {
+      const cur = idx++;
+      await fn(items[cur], cur);
+    }
+  });
+  await Promise.all(workers);
+}
+
 async function scan(page, view) {
   const { violations } = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
   assert.deepEqual(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })),
@@ -89,6 +102,42 @@ async function scan(page, view) {
       .map((img) => img.getAttribute('src') || img.outerHTML),
   );
   assert.deepEqual(brokenImages, [], `Broken images in ${view.file}`);
+  const craft = await page.evaluate((isMobile) => {
+    const nativeControls = [];
+    for (const el of document.querySelectorAll('select, input[type="date"]')) {
+      if (el.closest('[inert], [aria-hidden="true"]') || !el.checkVisibility() || el.hasAttribute('data-native-allowed')) continue;
+      nativeControls.push(el.tagName.toLowerCase() + (el.id ? `#${el.id}` : ''));
+    }
+    const smallInputs = [];
+    if (isMobile) {
+      for (const el of document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea')) {
+        if (el.closest('[inert], [aria-hidden="true"]') || !el.checkVisibility()) continue;
+        const size = parseFloat(getComputedStyle(el).fontSize) || 0;
+        if (size < 16) smallInputs.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''} (${size}px)`);
+      }
+    }
+    const bodyText = (document.body?.innerText || '').trim();
+    const slopMatches = [];
+    for (const pattern of [
+      { label: 'lorem ipsum', re: /\blorem ipsum\b/i },
+      { label: 'placeholder marker', re: /\b(?:TODO|TBD|FIXME)\b/ },
+      { label: 'AI filler copy', re: /\b(?:empower your workflow|unlock seamless|effortlessly manage|supercharge your)\b/i },
+    ]) {
+      const m = bodyText.match(pattern.re);
+      if (m) slopMatches.push(`${pattern.label}: "${m[0]}"`);
+    }
+    const hasTokensLink = [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /(?:^|\/)tokens\.css(?:\?|$)/i.test(l.getAttribute('href') || ''));
+    let missingTokens = false;
+    if (hasTokensLink) {
+      const cs = getComputedStyle(document.documentElement);
+      missingTokens = !cs.getPropertyValue('--color-primary').trim() && !cs.getPropertyValue('--color-surface').trim();
+    }
+    return { nativeControls, smallInputs, slopMatches, missingTokens };
+  }, view.viewport === 'mobile');
+  assert.deepEqual(craft.nativeControls, [], `Raw native control in ${view.file} (use accessible custom primitive or mark data-native-allowed)`);
+  assert.deepEqual(craft.smallInputs, [], `Mobile input font-size below 16px (triggers iOS zoom) in ${view.file}`);
+  assert.deepEqual(craft.slopMatches, [], `Placeholder or cliché copy in ${view.file}`);
+  assert.equal(craft.missingTokens, false, `tokens.css linked in ${view.file} but neither --color-primary nor --color-surface is defined on :root`);
   if (view.viewport === 'mobile') {
     const small = await page.locator('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=switch], [role=radio]').evaluateAll(
       (controls) => controls.filter((control) => {
@@ -101,29 +150,28 @@ async function scan(page, view) {
   }
 }
 
-async function checkReducedMotion(browser, view) {
-  await openView(browser, view, async (page) => {
-    const offending = await page.evaluate((maxAllowed) => {
-      const parse = (value) => Math.max(0, ...String(value || '0s').split(',').map((part) => {
-        const s = part.trim();
-        if (s.endsWith('ms')) return parseFloat(s) / 1000 || 0;
-        if (s.endsWith('s')) return parseFloat(s) || 0;
-        return 0;
-      }));
-      const bad = [];
-      for (const el of document.querySelectorAll('*')) {
-        if (!el.checkVisibility() || el.closest('[data-motion="essential"], [role="progressbar"], [aria-hidden="true"]')) continue;
-        const cs = getComputedStyle(el);
-        const tDur = parse(cs.transitionDuration);
-        const aDur = cs.animationName && cs.animationName !== 'none' ? parse(cs.animationDuration) : 0;
-        if (tDur > maxAllowed || aDur > maxAllowed) {
-          bad.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} (transition=${cs.transitionDuration}, animation=${cs.animationName} ${cs.animationDuration})`);
-        }
+async function checkReducedMotion(page, view) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const offending = await page.evaluate((maxAllowed) => {
+    const parse = (value) => Math.max(0, ...String(value || '0s').split(',').map((part) => {
+      const s = part.trim();
+      if (s.endsWith('ms')) return parseFloat(s) / 1000 || 0;
+      if (s.endsWith('s')) return parseFloat(s) || 0;
+      return 0;
+    }));
+    const bad = [];
+    for (const el of document.querySelectorAll('*')) {
+      if (!el.checkVisibility() || el.closest('[data-motion="essential"], [role="progressbar"], [aria-hidden="true"]')) continue;
+      const cs = getComputedStyle(el);
+      const tDur = parse(cs.transitionDuration);
+      const aDur = cs.animationName && cs.animationName !== 'none' ? parse(cs.animationDuration) : 0;
+      if (tDur > maxAllowed || aDur > maxAllowed) {
+        bad.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} (transition=${cs.transitionDuration}, animation=${cs.animationName} ${cs.animationDuration})`);
       }
-      return bad;
-    }, 0.01);
-    assert.deepEqual(offending, [], `Unguarded motion under prefers-reduced-motion: reduce in ${view.file} (add @media (prefers-reduced-motion: reduce) guard)`);
-  }, { reducedMotion: 'reduce' });
+    }
+    return bad;
+  }, 0.01);
+  assert.deepEqual(offending, [], `Unguarded motion under prefers-reduced-motion: reduce in ${view.file} (add @media (prefers-reduced-motion: reduce) guard)`);
 }
 
 function controlCases(view) {
@@ -144,8 +192,8 @@ async function checkControlCoverage(page, view, cases) {
   }
 }
 
-async function checkControls(browser, view, cases) {
-  for (const item of cases) {
+async function checkControls(browser, view, cases, concurrency) {
+  await runPool(cases, concurrency, async (item) => {
     await openView(browser, view, async (page) => {
       assert.equal(typeof item.effect, 'function', `Missing effect assertion for ${item.selector}`);
       const control = page.locator(item.selector);
@@ -156,25 +204,30 @@ async function checkControls(browser, view, cases) {
       page.on('download', () => { event = true; });
       await control.click();
       await item.effect(page);
+      const beforeJson = JSON.stringify(before);
+      const snapshot = () => page.evaluate(() => ({ url: location.href.replace(/#$/, ''), html: document.documentElement.outerHTML, storage: JSON.stringify(localStorage) }));
+      let changed = event || beforeJson !== JSON.stringify(await snapshot());
       const deadline = Date.now() + 2000;
-      let changed = event;
       while (!changed && Date.now() < deadline) {
-        const after = await page.evaluate(() => ({ url: location.href.replace(/#$/, ''), html: document.documentElement.outerHTML, storage: JSON.stringify(localStorage) }));
-        changed = event || JSON.stringify(before) !== JSON.stringify(after);
-        if (!changed) await page.waitForTimeout(100);
+        await page.waitForTimeout(100);
+        changed = event || beforeJson !== JSON.stringify(await snapshot());
       }
       assert.ok(changed, `No observable effect for ${item.selector} in ${view.file}`);
     });
-  }
+  });
 }
 
 const flags = new Map(process.argv.slice(2).map((arg) => {
   const equal = arg.indexOf('=');
   assert.ok(equal > 0, `Expected --name=value, got ${arg}`);
   const flag = arg.slice(0, equal);
-  assert.ok(['--link', '--viewport', '--only'].includes(flag), `Unknown flag ${flag}`);
+  assert.ok(['--link', '--viewport', '--only', '--concurrency'].includes(flag), `Unknown flag ${flag}`);
   return [flag, arg.slice(equal + 1)];
 }));
+const concurrency = flags.has('--concurrency')
+  ? Math.max(1, Number(flags.get('--concurrency')))
+  : Math.min(4, os.availableParallelism?.() || 4);
+assert.ok(Number.isInteger(concurrency) && concurrency >= 1, '--concurrency must be a positive integer');
 const extra = flags.has('--link');
 assert.ok(extra === flags.has('--viewport') && !(extra && flags.has('--only')), 'Use --link with --viewport, or use --only');
 const allViews = captures.map(captureCase);
@@ -202,24 +255,24 @@ const checked = extra ? [captureCase({ link: flags.get('--link'), viewport: flag
 try {
   await fs.mkdir('docs/design/screens', { recursive: true });
   if (!extra) {
-    for (const flow of flows) {
+    await runPool(flows, concurrency, async (flow) => {
       await openView(browser, captureCase(flow.start), (page) => flow.run(page));
       console.log(`PASS ${flow.id}`);
-    }
+    });
   }
-  for (const view of checked) {
+  await runPool(checked, concurrency, async (view) => {
     const cases = extra ? [] : controlCases(view);
-    await checkReducedMotion(browser, view);
     await openView(browser, view, async (page) => {
       if (!extra) await checkControlCoverage(page, view, cases);
       await scan(page, view);
       if (!only || only.includes(view.file)) {
         await page.screenshot({ path: path.join('docs/design/screens', view.file), animations: 'disabled' });
       }
+      await checkReducedMotion(page, view);
     });
-    await checkControls(browser, view, cases);
+    await checkControls(browser, view, cases, concurrency);
     console.log(`PASS ${view.file}`);
-  }
+  });
 } finally {
   await browser.close();
 }

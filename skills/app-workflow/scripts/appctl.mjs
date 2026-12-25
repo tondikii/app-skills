@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // appctl: workflow helper for app-skills v2. Node >= 18, no dependencies.
 // Usage: node .agents/bin/appctl.mjs [--root=<dir>] <command> [args]
-//   status [--json] | migrate | check <all|ids|state|agents|readme|lock> | decisions [--limit=N] | decide "<what>" "<why>" "<risk>"
+//   status [--json] | inspect [--json] | bootstrap [--track=full|feature|quick] | migrate |
+//   transition [flags] | next-ids [--json] | mark-verified <sha> |
+//   check <all|ids|state|agents|readme|lock|links|brief> | decisions [--limit=N] | decide "<what>" "<why>" "<risk>"
 // Exit code 0 = ok; non-zero = problems (one line per problem on stderr).
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const argv = process.argv.slice(2);
@@ -600,16 +603,353 @@ function checkLock() {
   console.log(`lock ok (${count} skills)`);
 }
 
+// ---------- check links ----------
+function gfmSlug(heading) {
+  return heading
+    .replace(/<[^>]+>/g, '')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*_~]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\s/g, '-');
+}
+function getAnchors(absFile, cache) {
+  if (cache.has(absFile)) return cache.get(absFile);
+  const text = fs.readFileSync(absFile, 'utf8').replace(/\r\n/g, '\n');
+  const slugs = new Set();
+  const counts = new Map();
+  let inFence = false;
+  for (const line of text.split('\n')) {
+    if (/^```/.test(line.trim())) { inFence = !inFence; continue; }
+    if (inFence) continue;
+    const m = line.match(/^#{1,6}\s+(.+?)(?:\s+#+)?\s*$/);
+    if (!m) continue;
+    const base = gfmSlug(m[1]);
+    if (!base) continue;
+    const n = counts.get(base) || 0;
+    counts.set(base, n + 1);
+    slugs.add(n === 0 ? base : `${base}-${n}`);
+  }
+  cache.set(absFile, slugs);
+  return slugs;
+}
+function checkLinksProblems() {
+  const files = [
+    ...(exists('AGENTS.md') ? [P('AGENTS.md')] : []),
+    ...listFiles(P('docs'), (f) => f.toLowerCase().endsWith('.md')),
+  ];
+  const problems = [];
+  const cache = new Map();
+  for (const file of files) {
+    const clean = fs.readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]+`/g, '');
+    for (const m of clean.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const raw = m[1];
+      if (/^(?:https?:|mailto:|data:)/i.test(raw)) continue;
+      const hashIdx = raw.indexOf('#');
+      let filePart = hashIdx >= 0 ? raw.slice(0, hashIdx) : raw;
+      let anchor = hashIdx >= 0 ? raw.slice(hashIdx + 1) : '';
+      try { filePart = decodeURIComponent(filePart); } catch { /* keep raw */ }
+      try { anchor = decodeURIComponent(anchor); } catch { /* keep raw */ }
+      const target = filePart ? path.resolve(path.dirname(file), filePart) : path.resolve(file);
+      if (!fs.existsSync(target)) {
+        problems.push(`links: ${relative(file)} broken link ${raw}`);
+        continue;
+      }
+      if (anchor && target.toLowerCase().endsWith('.md')) {
+        const want = anchor.toLowerCase();
+        if (!getAnchors(target, cache).has(want)) {
+          problems.push(`links: ${relative(file)} broken anchor ${raw}`);
+        }
+      }
+    }
+  }
+  return { problems, count: files.length };
+}
+function checkLinks() {
+  const { problems, count } = checkLinksProblems();
+  if (problems.length) fail(problems);
+  console.log(`links ok (${count} files)`);
+}
+
+// ---------- check brief ----------
+function checkBriefProblems(explicitFile) {
+  let targetRel = explicitFile || null;
+  if (!targetRel && fs.existsSync(STATE)) {
+    try {
+      const s = JSON.parse(fs.readFileSync(STATE, 'utf8').replace(/^\uFEFF/, ''));
+      if (s.track === 'feature') targetRel = featureChange(s).file;
+    } catch { /* reported by check state */ }
+  }
+  if (!targetRel) return { problems: ['brief: no active change brief found'], file: null };
+  if (!exists(targetRel)) return { problems: [`brief: file not found: ${targetRel}`], file: targetRel };
+  const text = read(targetRel);
+  const problems = [];
+  if (!/^\s*(?:-\s*)?(?:\*\*)?New UI\?(?:\*\*)?:\s*(yes|no)\b/im.test(text)) {
+    problems.push(`brief: ${targetRel} missing "New UI?: yes|no"`);
+  }
+  const ids = idsIn([P(targetRel)]);
+  if (ids.size === 0) problems.push(`brief: ${targetRel} missing at least one requirement ID (FR/BR/NFR/SCR/FLW/CMP-*)`);
+  if (!/^##\s+Non-goals\b/im.test(text)) problems.push(`brief: ${targetRel} missing "## Non-goals" section`);
+  if (!/^##\s+Acceptance\b/im.test(text)) problems.push(`brief: ${targetRel} missing "## Acceptance" section`);
+  return { problems, file: targetRel };
+}
+function checkBrief(fileArg) {
+  const { problems, file } = checkBriefProblems(fileArg);
+  if (problems.length) fail(problems);
+  console.log(`brief ok (${file})`);
+}
+
+// ---------- inspect ----------
+function computePrepInfo() {
+  const manifestPath = P('.agents', 'skills-manifest.json');
+  const rosterPath = P('.agents', 'subagents', 'ROSTER.md');
+  const manifestExists = fs.existsSync(manifestPath);
+  const rosterExists = fs.existsSync(rosterPath);
+  let activeRoles = [];
+  if (rosterExists) {
+    const text = fs.readFileSync(rosterPath, 'utf8');
+    activeRoles = [...text.matchAll(/^-\s+`?([a-z0-9-]+)`?/gm)].map((m) => m[1]);
+  }
+  const trackedInputs = [
+    'docs/SPEC.md', 'docs/ARCHITECTURE.md', 'docs/FLOWS.md', 'package.json',
+    'pyproject.toml', 'go.mod', 'Cargo.toml', 'pubspec.yaml', 'DESIGN.md',
+  ];
+  const hash = createHash('sha256');
+  let sawAny = false;
+  for (const rel of trackedInputs) {
+    const full = P(rel);
+    if (!fs.existsSync(full)) continue;
+    sawAny = true;
+    hash.update(rel + '\0');
+    hash.update(fs.readFileSync(full));
+    hash.update('\0');
+  }
+  const changesDir = P('docs', 'changes');
+  if (fs.existsSync(changesDir)) {
+    for (const f of fs.readdirSync(changesDir).filter((x) => x.endsWith('.md')).sort()) {
+      sawAny = true;
+      hash.update('docs/changes/' + f + '\0');
+      hash.update(fs.readFileSync(path.join(changesDir, f)));
+      hash.update('\0');
+    }
+  }
+  const fingerprint = sawAny ? hash.digest('hex').slice(0, 16) : null;
+  let recordedFingerprint = null;
+  if (manifestExists) {
+    try {
+      const m = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      if (typeof m.inputs_fingerprint === 'string') recordedFingerprint = m.inputs_fingerprint;
+    } catch { /* ignore invalid manifest */ }
+  }
+  const status = (!manifestExists && !rosterExists)
+    ? 'missing'
+    : (recordedFingerprint && fingerprint && recordedFingerprint === fingerprint) ? 'current'
+      : (manifestExists && rosterExists && !recordedFingerprint) ? 'present' : 'stale';
+  return {
+    manifest_exists: manifestExists,
+    roster_exists: rosterExists,
+    active_roles: activeRoles,
+    inputs_fingerprint: fingerprint,
+    status,
+  };
+}
+
+function detectManifests() {
+  const candidates = [
+    'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lockb', 'bun.lock',
+    'pyproject.toml', 'go.mod', 'Cargo.toml', 'pubspec.yaml', 'composer.json', 'src-tauri/Cargo.toml',
+  ];
+  const files = candidates.filter((f) => exists(f));
+  let packageManager = null;
+  if (exists('pnpm-lock.yaml') || exists('pnpm-workspace.yaml')) packageManager = 'pnpm';
+  else if (exists('bun.lockb') || exists('bun.lock')) packageManager = 'bun';
+  else if (exists('yarn.lock')) packageManager = 'yarn';
+  else if (exists('package.json')) packageManager = 'npm';
+  let scripts = [];
+  if (exists('package.json')) {
+    try {
+      const pkg = JSON.parse(read('package.json'));
+      if (pkg && typeof pkg.scripts === 'object' && pkg.scripts) scripts = Object.keys(pkg.scripts);
+    } catch { /* ignore invalid package.json */ }
+  }
+  return { files, package_manager: packageManager, scripts };
+}
+
+function listDocHeaders() {
+  const baseDocs = [
+    'AGENTS.md', 'CLAUDE.md', 'README.md', 'DESIGN.md',
+    'docs/PRD.md', 'docs/SPEC.md', 'docs/ARCHITECTURE.md', 'docs/FLOWS.md', 'docs/tasks/INDEX.md',
+  ];
+  const changesDir = P('docs', 'changes');
+  const changeDocs = fs.existsSync(changesDir)
+    ? fs.readdirSync(changesDir).filter((f) => f.endsWith('.md')).sort().map((f) => `docs/changes/${f}`)
+    : [];
+  const out = {};
+  for (const rel of [...baseDocs, ...changeDocs]) {
+    if (!exists(rel)) continue;
+    const h2 = [...read(rel).matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1]);
+    out[rel] = h2;
+  }
+  return out;
+}
+
+function inspect(extraArgs = []) {
+  const hasState = fs.existsSync(STATE);
+  let workflow;
+  if (hasState) {
+    const s = loadState();
+    const problems = validateState(s);
+    const { rows, ...route } = problems.length ? { rows: [], next: 'fix state', gate: null, active_change: null, read: [], mismatches: problems } : workflowRoute(s);
+    const decRows = readDecisions();
+    workflow = { exists: true, valid: problems.length === 0, ...s, ...route, decisions: { count: decRows.length, latest: decRows.at(-1)?.what || null } };
+  } else {
+    const hasAppFiles = exists('package.json') || exists('pyproject.toml') || exists('go.mod') || exists('Cargo.toml') || exists('pubspec.yaml');
+    workflow = { exists: false, track_hint: hasAppFiles ? 'feature' : 'full' };
+  }
+  const gitBranch = git('branch', '--show-current');
+  const gitHead = git('rev-parse', '--short', 'HEAD');
+  const gitStatus = git('status', '--porcelain');
+  const gitInfo = {
+    is_repo: gitHead !== null || gitBranch !== null,
+    branch: gitBranch,
+    head_short: gitHead,
+    clean: gitStatus === '' ? true : gitStatus === null ? null : false,
+  };
+  const info = {
+    root,
+    workflow,
+    git: gitInfo,
+    manifests: detectManifests(),
+    docs: listDocHeaders(),
+    prepare: computePrepInfo(),
+  };
+  if (extraArgs.includes('--json')) {
+    console.log(JSON.stringify(info, null, 2));
+    return;
+  }
+  console.log(`root=${root}`);
+  console.log(workflow.exists
+    ? `workflow: track=${workflow.track} next="${workflow.next}"${workflow.gate ? ` gate=${workflow.gate}` : ''}`
+    : `workflow: none (track_hint=${workflow.track_hint})`);
+  console.log(`git: ${gitInfo.is_repo ? `${gitInfo.branch || 'detached'}@${gitInfo.head_short || '?'} (${gitInfo.clean ? 'clean' : 'dirty'})` : 'no'}`);
+  console.log(`manifests: ${info.manifests.files.join(', ') || 'none'}${info.manifests.package_manager ? ` (pm=${info.manifests.package_manager})` : ''}`);
+  if (info.manifests.scripts.length) console.log(`scripts: ${info.manifests.scripts.join(', ')}`);
+  console.log(`docs: ${Object.keys(info.docs).join(', ') || 'none'}`);
+  console.log(`prepare: status=${info.prepare.status} roles=${info.prepare.active_roles.join(',') || 'none'} fp=${info.prepare.inputs_fingerprint || 'none'}`);
+}
+
+// ---------- transition ----------
+function parseBoolFlag(name, raw) {
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  fail([`transition: --${name} expects true|false (got "${raw}")`]);
+}
+
+function transition(flagArgs) {
+  const s = loadState();
+  const next = JSON.parse(JSON.stringify(s));
+  for (const a of flagArgs) {
+    if (a.startsWith('--step=')) {
+      const spec = a.slice(7);
+      const eq = spec.indexOf('=');
+      if (eq <= 0) fail([`transition: --step expects <name>=<status> (got "${spec}")`]);
+      const stepName = spec.slice(0, eq);
+      const stepStatus = spec.slice(eq + 1);
+      if (!STEPS.includes(stepName)) fail([`transition: unknown step "${stepName}"`]);
+      if (!VALID_STATUS.includes(stepStatus)) fail([`transition: invalid status "${stepStatus}"`]);
+      next.steps[stepName] = next.steps[stepName] || { artifacts: [...STEP_ARTIFACTS[stepName]] };
+      next.steps[stepName].status = stepStatus;
+    } else if (a.startsWith('--gate=')) {
+      const spec = a.slice(7);
+      const eq = spec.indexOf('=');
+      if (eq <= 0) fail([`transition: --gate expects <name>=<true|false> (got "${spec}")`]);
+      const gName = spec.slice(0, eq);
+      if (!['scope', 'architecture_design', 'plan'].includes(gName)) fail([`transition: unknown gate "${gName}"`]);
+      next.gates[gName] = parseBoolFlag('gate', spec.slice(eq + 1));
+    } else if (a.startsWith('--reopen=')) {
+      for (const gName of a.slice(9).split(',').map((x) => x.trim()).filter(Boolean)) {
+        if (!['scope', 'architecture_design', 'plan'].includes(gName)) fail([`transition: unknown gate "${gName}"`]);
+        next.gates[gName] = false;
+      }
+    } else if (a.startsWith('--active-change=')) {
+      const v = a.slice(16);
+      next.active_change = v === 'null' || v === '' ? null : v;
+    } else if (a.startsWith('--active-milestone=')) {
+      const v = a.slice(19);
+      next.active_milestone = v === 'null' || v === '' ? null : v;
+    } else if (a.startsWith('--project-name=')) {
+      next.project_name = a.slice(15);
+    } else if (a.startsWith('--track=')) {
+      next.track = a.slice(8);
+    } else if (a.startsWith('--archetype=')) {
+      next.app_archetype = a.slice(12);
+    } else if (a.startsWith('--has-ui=')) {
+      next.has_ui = parseBoolFlag('has-ui', a.slice(9));
+    } else if (a.startsWith('--has-backend=')) {
+      next.has_backend = parseBoolFlag('has-backend', a.slice(14));
+    } else if (a.startsWith('--design-addon=')) {
+      next.design_addon = a.slice(15);
+    } else {
+      fail([`transition: unknown flag "${a}"`]);
+    }
+  }
+  const problems = validateState(next);
+  if (problems.length) fail(problems);
+  writeState(next);
+  const route = workflowRoute(next);
+  console.log(`transition ok; next: ${route.next}${route.gate ? ` (gate: ${route.gate})` : ''}`);
+}
+
+// ---------- next-ids ----------
+function nextIds(extraArgs = []) {
+  const prefixes = ['FR', 'BR', 'NFR', 'SCR', 'FLW', 'CMP', 'ADR'];
+  const scanFiles = [
+    'docs/SPEC.md', 'docs/FLOWS.md', 'docs/ARCHITECTURE.md', 'DESIGN.md',
+  ].filter((f) => exists(f)).map((f) => P(f));
+  const changesDir = P('docs', 'changes');
+  const changeFiles = fs.existsSync(changesDir)
+    ? fs.readdirSync(changesDir).filter((f) => f.endsWith('.md')).sort()
+    : [];
+  for (const cf of changeFiles) scanFiles.push(path.join(changesDir, cf));
+
+  const maxByPrefix = Object.fromEntries(prefixes.map((p) => [p, 0]));
+  const idNumRe = /\b(FR|BR|NFR|SCR|FLW|CMP|ADR)-(\d+)\b/g;
+  for (const f of scanFiles) {
+    const text = fs.readFileSync(f, 'utf8');
+    for (const m of text.matchAll(idNumRe)) {
+      const n = Number(m[2]);
+      if (n > maxByPrefix[m[1]]) maxByPrefix[m[1]] = n;
+    }
+  }
+  let maxChange = 0;
+  for (const cf of changeFiles) {
+    const m = cf.match(/^(\d+)-/);
+    if (m && Number(m[1]) > maxChange) maxChange = Number(m[1]);
+  }
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+  const out = {};
+  for (const p of prefixes) out[p] = `${p}-${pad(maxByPrefix[p] + 1)}`;
+  out.CHANGE = pad(maxChange + 1, 3);
+  if (extraArgs.includes('--json')) {
+    console.log(JSON.stringify(out, null, 2));
+    return;
+  }
+  console.log(Object.entries(out).map(([k, v]) => `${k}=${v}`).join(' '));
+}
+
 // ---------- check all ----------
 function checkAll() {
   const problems = [];
   const ran = ['state'];
+  let stateObj = null;
   if (!fs.existsSync(STATE)) {
     problems.push('state: .agents/workflow-state.json not found');
   } else {
     try {
-      const s = JSON.parse(fs.readFileSync(STATE, 'utf8').replace(/^\uFEFF/, ''));
-      problems.push(...validateState(s));
+      stateObj = JSON.parse(fs.readFileSync(STATE, 'utf8').replace(/^\uFEFF/, ''));
+      problems.push(...validateState(stateObj));
     } catch (e) {
       problems.push(`state: invalid JSON (${e.message})`);
     }
@@ -618,6 +958,11 @@ function checkAll() {
   if (exists('AGENTS.md')) { ran.push('agents'); problems.push(...checkAgentsProblems()); }
   if (exists('README.md')) { ran.push('readme'); problems.push(...checkReadmeProblems()); }
   if (exists('.agents', 'skills-lock.json')) { ran.push('lock'); problems.push(...checkLockProblems().problems); }
+  if (exists('docs') || exists('AGENTS.md')) { ran.push('links'); problems.push(...checkLinksProblems().problems); }
+  if (stateObj?.track === 'feature' && featureChange(stateObj).file) {
+    ran.push('brief');
+    problems.push(...checkBriefProblems().problems);
+  }
   if (problems.length) fail(problems);
   console.log(`all ok (${ran.join(', ')})`);
 }
@@ -638,8 +983,11 @@ function decide(what, why, risk) {
 const [cmd, sub, ...rest] = args;
 switch (cmd) {
   case 'status': status(args.slice(1)); break;
+  case 'inspect': inspect(args.slice(1)); break;
   case 'migrate': migrate(); break;
   case 'bootstrap': bootstrap(args.find(arg => arg.startsWith('--track='))?.slice(8)); break;
+  case 'transition': transition(args.slice(1)); break;
+  case 'next-ids': nextIds(args.slice(1)); break;
   case 'mark-verified': markVerified(sub); break;
   case 'decisions': showDecisions(args.slice(1)); break;
   case 'decide': decide(sub, rest[0], rest[1]); break;
@@ -653,8 +1001,10 @@ switch (cmd) {
     } else if (sub === 'agents') checkAgents();
     else if (sub === 'readme') checkReadme();
     else if (sub === 'lock') checkLock();
-    else fail(['usage: check <all|ids|state|agents|readme|lock>']);
+    else if (sub === 'links') checkLinks();
+    else if (sub === 'brief') checkBrief(rest[0]);
+    else fail(['usage: check <all|ids|state|agents|readme|lock|links|brief>']);
     break;
   default:
-    fail(['usage: appctl.mjs [--root=<dir>] status [--json] | migrate | check <all|ids|state|agents|readme|lock> | decisions [--limit=N] | decide "<what>" "<why>" "<risk>"']);
+    fail(['usage: appctl.mjs [--root=<dir>] status [--json] | inspect [--json] | bootstrap [--track=full|feature|quick] | migrate | transition [flags] | next-ids [--json] | mark-verified <sha> | check <all|ids|state|agents|readme|lock|links|brief> | decisions [--limit=N] | decide "<what>" "<why>" "<risk>"']);
 }

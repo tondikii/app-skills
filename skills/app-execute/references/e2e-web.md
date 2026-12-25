@@ -10,7 +10,7 @@
 5. Accessibility scan on key screens via `@axe-core/playwright` (see [nfr-gates.md](nfr-gates.md)). For visual regression baselines, contract tests, load checks, or property-based tests, see [advanced-testing.md](advanced-testing.md).
 
 ## Visual Parity Screenshots
-Save screenshots to `tests/e2e/screenshots/<SCR>-<viewport>-<theme>.png` at `1440x900` (desktop) and `390x844` (mobile), light and dark if scoped. Follow the [visual QA protocol](execution-protocols.md#4-visual-qa-rule) for paired PNGs and linked prototype behavior.
+Save screenshots to `tests/e2e/screenshots/<SCR>-<viewport>-<theme>.png` at `1440x900` (desktop) and `390x844` (mobile), light and dark if scoped. Follow the [visual QA protocol](exit-gate-report.md#visual-qa-rule) for paired PNGs and linked prototype behavior.
 
 ## Running
 - Start the app via Playwright `webServer` config (preferred) so CI runs identically.

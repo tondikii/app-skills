@@ -1,25 +1,27 @@
 <!-- SHARED FILE: edit in /shared, then run `node scripts/sync-shared.mjs`. Do not edit copies. -->
-# Interaction Protocol (all app-* skills)
+# Interaction Protocol
 
-Reply to the user in the user's language. These rules keep behavior identical across harnesses.
+Read this file and your column of `_shared-harness-adapters.md` once per session (re-read only after compaction). Batch independent reads and checks in parallel. Keep generated docs tabular and concise. Reply in the user's language.
 
-## Asking
+## Asking & Waiting
 
-1. Ask only a decision that cannot be inferred and is needed to proceed. Ask exactly one decision per question and one question per native call or text turn. Put the (Recommended) option first when applicable.
-2. After asking, stop all work: no drafting, state changes, or other tool calls until a real answer arrives. For a nonblocking tool or text, end the turn. For a blocking tool, continue only after receiving an answer. An empty answer, timeout, interruption, or refusal is not approval; resolve it before dependent work. If higher-priority host instructions prevent stopping, report the limitation honestly.
-3. Never re-ask an answered decision. Interview adaptively; no quota forces an assumption. Record safe, reversible defaults and their risks with `node .agents/bin/appctl.mjs decide "<what>" "<why>" "<risk if wrong>"`.
-4. Never infer consent from silence or a quota for money, permissions, security, or data loss. An explicit "defaults" accepts only clearly presented recommendations; it does not approve gates or undisclosed consequential decisions.
+1. Ask only decisions needed to proceed that cannot be inferred: **one decision per question**, one question per native call or text turn, `(Recommended)` first.
+2. After asking, **stop all work** until a real answer arrives — no drafting, edits, or tool calls. Empty answer, timeout, interruption, or refusal is not approval.
+3. Never re-ask answered decisions. Log safe reversible defaults with `node .agents/bin/appctl.mjs decide "<what>" "<why>" "<risk>"`.
+4. Never infer consent from silence for money, permissions, security, or data loss. Saying `"defaults"` accepts only shown recommendations — not gates or undisclosed consequential choices.
 
-## Gates
+## Gates & Autonomy
 
-Full uses Scope, Architecture+Design (architecture only for headless), Plan, and Milestone Exit. Feature uses Brief + Plan and Milestone Exit. Task mode stops for approval before risky changes.
-A gate is a short summary plus one approve/edit question. Wait for explicit approval of that gate. A refusal keeps it open. A revision reopens affected approvals and preserves matching evidence.
-For full and feature, record preimplementation approval in `.agents/workflow-state.json` `gates`.
+- **Full:** Scope -> Architecture+Design *(architecture-only if headless)* -> Plan -> Milestone Exit. **Feature:** Brief + Plan -> Milestone Exit. **Task:** stop before risky changes.
+- A gate is a brief summary + one approve/edit question. Record pre-implementation approvals in `.agents/workflow-state.json` `gates` only after explicit approval. Revisions reopen affected gates and preserve matching evidence.
+- Between gates, work autonomously except for needed decisions, destructive actions, secrets/credentials, external effects, or 3 failed recovery attempts.
+- Before showing screenshots, open them with your harness image-view method (otherwise state you cannot view images and cite DOM/metric checks only).
 
-## Autonomy
+## Red Flags — STOP
 
-Between gates, work autonomously except when a needed decision requires an answer. Also stop for: destructive operations, secrets or credentials, effects outside the repo, or 3 failed recovery attempts on the same problem.
-
-## Seeing images
-
-Before showing a screenshot to the user, open it yourself with the image-view method for your harness. If your harness cannot view images, say so and rely on DOM/metric checks instead of claiming visual verification.
+| Thought / impulse | Action |
+|---|---|
+| Bundling >1 decision in one turn | Split to 1 decision and wait |
+| Drafting or running tools before an answer arrives | Stop all work immediately |
+| Flipping `gates.*` from silence, `"defaults"`, or a draft | Require explicit gate approval |
+| Claiming pass/done/fixed from memory or prior commit | Run a fresh command on current snapshot |

@@ -1,0 +1,36 @@
+# Exit Gate Visual QA & Completion Report
+
+## Visual QA Rule
+
+Use the UI task's `SCR/FLW/CMP` IDs, deep links, and locked primitives. Capture the real app and open screenshots beside `docs/design/screens/<SCR>-<viewport>-<theme>.png` at matching viewport, theme, and state. Generate unsampled comparisons via:
+
+`node docs/design/prototype/check-prototype.mjs --link="<project-root deep link>" --viewport=<desktop|mobile>`
+
+Supplemental PNGs use `--<state>`. Exercise controls and recovery paths on both surfaces; compare keyboard navigation, overlay focus/dismissal, responsiveness, copy, hierarchy, typography, and density against `DESIGN.md` and selected references. If images cannot be opened, report DOM/metric checks only. Apply [nfr-gates.md](nfr-gates.md) before the Exit Gate.
+
+## Completion Report Template
+
+```markdown
+## Milestone `M<n>` Verified — Ready for Testing
+**Delivered:** <3-5 bullets>
+**Branch:** `m<n>-<slug>` (verified `<HEAD>` from `<MILESTONE_BASE_SHA>`)
+**Execution:** <skills applied, roles used, dispatch count and reuse>
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Typecheck / Lint / Format / Build | PASS | `<cmd>` (exit 0) |
+| Unit & Integration | PASS | `<X passed, 0 failed>` |
+| E2E Test Files (CI) | PASS | `<specs>`, `<FLW-*>`, 0 console/net errors |
+| Visual Parity *(if UI)* | PASS / N/A | matching PNGs, interactions, open findings |
+| Accessibility & NFR | PASS / N/A | axe 0 serious/critical; Lighthouse/audit |
+| Diff-Scoped Review | PASS | `0 CRITICAL, 0 HIGH` (`<BASE>..HEAD`) |
+| Code Standards | PASS / N/A | enforced rules & diff evidence |
+| README & Quickstart | PASS | `appctl check all` exit 0; Quickstart run verbatim |
+
+**Manual User Test Script:**
+1. `<setup/seed & start>` -> `<URL / simulator / CLI>`
+2. `<action & input>` -> `<expected result>`
+3. `<failure/recovery or reload check>` -> `<expected result>`
+
+**Next:** Approve & finish branch (merge locally / PR / keep) | Request fixes (`M<n>-FIX-*`) | Pause
+```

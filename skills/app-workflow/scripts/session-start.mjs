@@ -53,22 +53,29 @@ function main() {
     return;
   }
   const appctl = fileURLToPath(new URL('./appctl.mjs', import.meta.url));
-  const result = spawnSync(process.execPath, [appctl, `--root=${root}`, 'status', '--json'], {
+  const result = spawnSync(process.execPath, [appctl, `--root=${root}`, 'inspect', '--json'], {
     cwd: root, encoding: 'utf8', timeout: 8000, windowsHide: true,
   });
   if (result.status !== 0) {
     emitEmpty();
     return;
   }
-  const s = JSON.parse(result.stdout);
+  const info = JSON.parse(result.stdout);
+  const s = info.workflow;
+  if (!s || !s.exists) {
+    emitEmpty();
+    return;
+  }
+  const gitHint = info.git?.is_repo ? ` git=${info.git.branch || 'detached'}${info.git.clean ? '(clean)' : '(dirty)'}` : '';
+  const prepHint = info.prepare?.status ? ` prep=${info.prepare.status}` : '';
   const lines = [
-    `[app-skills] project=${s.project_name || path.basename(root)} track=${s.track} archetype=${s.app_archetype} ui=${s.has_ui} addon=${s.design_addon}`,
+    `[app-skills] project=${s.project_name || path.basename(root)} track=${s.track} archetype=${s.app_archetype} ui=${s.has_ui} addon=${s.design_addon}${gitHint}${prepHint}`,
     `next: ${s.next}`,
     `read: ${s.read.join('; ')}`,
-    ...s.mismatches.map(message => `MISMATCH: ${message}`),
+    ...(s.mismatches || []).map(message => `MISMATCH: ${message}`),
   ];
   if (s.gate) lines.push(`gate: ${s.gate}`);
-  if (s.decisions.count) lines.push(`decisions: ${s.decisions.count} logged (latest: ${s.decisions.latest})`);
+  if (s.decisions?.count) lines.push(`decisions: ${s.decisions.count} logged (latest: ${s.decisions.latest})`);
   const summary = lines.join('\n');
 
   if (harness === 'antigravity') {

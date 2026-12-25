@@ -1,23 +1,21 @@
 ---
 name: app-workflow
-description: Route requests to build an app, extend a feature, fix a bug, resume work, or migrate v1 state.
+description: Use when starting a new app, adding a feature to an existing app, fixing a bug, resuming an app-skills session, or migrating v1 workflow state.
 ---
 
 # App Workflow Router
 
-Use the [interaction protocol](references/_shared-interaction-protocol.md). Consult [harness adapters](references/_shared-harness-adapters.md) for the active harness when needed.
+Read [interaction protocol](references/_shared-interaction-protocol.md) and your harness column in [harness adapters](references/_shared-harness-adapters.md) once per session.
 
-- **Quick** is a bug or small change. Go directly to [app-execute task mode](../app-execute/SKILL.md#task-mode) with no state setup. Ask for approval before a risky change.
-- **Feature** extends an existing app. Draft a brief, prepare, design the UI delta if scoped, approve Brief + Plan, then execute one milestone.
-- **Full** starts a new app. Approve Scope, draft architecture, prepare, approve Architecture+Design (architecture only for headless), approve Plan, then execute.
-- If intent is unclear, ask one blocking question about the track and wait.
+- **Quick** (bugfix or small change): jump straight to [app-execute task mode](../app-execute/SKILL.md#task-mode-quick) with zero state setup. Ask approval before risky changes.
+- **Feature** (extend existing app): brief -> prepare -> UI delta (if scoped) -> Brief + Plan gate -> one milestone.
+- **Full** (new app): Scope gate -> architect -> prepare -> Architecture+Design gate *(architecture-only if headless)* -> Plan gate -> execute.
+- Unclear track? Ask one blocking question and wait.
 
 ## Procedure
 
-1. For full, feature or resume, install or refresh [appctl.mjs](scripts/appctl.mjs) at `.agents/bin/appctl.mjs`. Migrate explicit v1 before reading status. For absent or incomplete v2 state run `node .agents/bin/appctl.mjs bootstrap --track=<full|feature>`, then review defaults. Recover missing fields without treating drafted artifacts as approval. Resolve invalid data before transitioning.
-2. For a brownfield bootstrap, preserve `AGENTS.md` and scoped instructions. Read relevant manifest, lockfile, entry points and checks. Record the observed stack and constraints in `docs/ARCHITECTURE.md` with links to their source.
-3. Use `node .agents/bin/appctl.mjs status --json` or the same SessionStart result. Follow `next`, `read` and `gate`. Reuse those inputs while current. A verified clean milestone goes straight to Exit. A mismatch that blocks routing needs one decision, then wait. For an ambiguous active brief ask the user to choose one and record `active_change`. With no Node, apply the same [state and routing rules](references/state-schema.md) by hand.
-4. Before design or headless/feature planning, follow [app-prepare](../app-prepare/SKILL.md) when its inputs have changed or results are absent. Use the selected add-on only when `design_addon` calls for it.
-5. For a new feature, start a new active brief and reset its draft/plan status. For revisions, reopen only the impacted gates and reset their approval before proceeding. Full scope changes can reopen Scope and affected downstream approvals. Feature revisions use Brief + Plan. Carry forward untouched work and evidence that still matches the snapshot, checks and prerequisites.
-
-Use the [state schema](references/state-schema.md) for gate and milestone transitions. Record safe autonomous decisions with `appctl decide`.
+1. For `full`, `feature`, or resume: copy [appctl.mjs](scripts/appctl.mjs) to `.agents/bin/appctl.mjs` if absent, then run `node .agents/bin/appctl.mjs inspect --json` (one call for state, git, manifests, doc H2s, and prep fingerprint).
+2. Migrate explicit `version: 1` via `appctl migrate`; bootstrap missing/incomplete v2 via `appctl bootstrap --track=<full|feature>` (review defaults; never treat drafts as approval). With no Node, apply [state-schema.md](references/state-schema.md) manually.
+3. For brownfield bootstrap, preserve `AGENTS.md` and scoped instructions; record observed stack and constraints in `docs/ARCHITECTURE.md` with source links.
+4. Follow `workflow.next`, `workflow.read`, and `workflow.gate`. A verified clean milestone goes straight to Exit. Resolve ambiguous active briefs or blocking mismatches with one decision and wait.
+5. Before design or headless/feature planning, run [app-prepare](../app-prepare/SKILL.md) if `prepare.status` is `missing` or `stale`. For revisions, reopen only impacted gates via `appctl transition --reopen=<gates>`.

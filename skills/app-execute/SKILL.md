@@ -1,22 +1,24 @@
 ---
 name: app-execute
-description: Implement an approved milestone, or fix a bug or small change in a single verified task.
+description: Use when executing an approved milestone plan wave by wave, or applying a standalone verified bugfix or small change on a fix branch.
 ---
 
 # App Execute
 
-Use the [interaction protocol](references/_shared-interaction-protocol.md) and [Git Safety](references/git-safety.md). Keep existing checks and type safety intact.
+Follow [interaction protocol](references/_shared-interaction-protocol.md) *(read once/session)* and [git-safety.md](references/git-safety.md). Keep existing checks and type safety intact.
 
-## Task mode
+## Task mode (`quick`)
 
-Read applicable repo instructions, scoped standards, entry points and check commands. Reuse current instructions. Work inline on a `fix/<slug>` branch. For auth, money, data migration, security or destructive changes, describe impact and recovery, ask for explicit approval and wait before editing.
+No workflow state setup or milestone docs needed. Work inline on a `fix/<slug>` branch.
+1. **Risk stop:** for auth, money, data migration, security, or destructive changes, explain impact + recovery, ask approval, and wait.
+2. **Batch read:** applicable repo instructions, entry points, and test commands in parallel.
+3. **RED -> GREEN:** reproduce with a targeted failing test (direct check for pure docs/config), apply minimal fix, run focused + applicable checks, review diff, update affected user docs, commit atomically.
+4. **Report:** exact commands, results, and gaps. Open [recovery-and-review.md](references/recovery-and-review.md) only if a check fails.
 
-Reproduce, watch a targeted test fail for the expected reason, then fix it and run the focused check. Pure docs or config use a direct check. Review the diff and update affected user docs. Commit atomically and run all applicable checks on that snapshot. Report commands, results, and gaps. Consult [recovery](references/execution-protocols.md#3-verification-and-recovery) if a check fails.
+## Milestone mode (`full` / `feature`)
 
-## Milestone mode
-
-1. Reuse current `appctl status --json` or SessionStart inputs. If the gate is Exit, show the existing report and wait. Otherwise confirm Plan and predecessor approvals. Resume the milestone branch and original `MILESTONE_BASE_SHA`. Read the active task, Pre-Flight, User Test Script and Exit checklist. Reconcile progress with Git and checks. Send scope changes through their affected gate.
-2. Run Wave 0 alone and prove baseline assumptions, shared enforcement and CI before dependents. For ready tasks read applicable repo standards. Consult [skill and role selection](references/execution-protocols.md#1-skill-and-role-selection) for relevant skills or delegation. Assign one owner to the lockfile, state and shared write paths. Work inline on coupled tasks. Use [parallel integration](references/execution-protocols.md#2-scheduling-and-integration) for independent work when worthwhile.
-3. Watch targeted RED, implement, run GREEN and affected checks, then commit each writing task. For setup or read-only checks use the direct proof. Review risky changes before releasing dependents. Update the task log and checkboxes after integration, with at most three distinct recovery attempts per failure.
-4. Finish docs and screenshots, back-sync the active feature brief to the affected specification and design, and commit the Exit snapshot. Check off the Exit checklist in that snapshot. Verify applicable typecheck, lint, format, unit, integration, build and CI-wired E2E. Reuse results only for matching commit, command and prerequisites. Exercise planned flows and verify [web](references/e2e-web.md), [mobile](references/e2e-mobile.md) or headless endpoints/commands as scoped. UI also needs [visual parity](references/execution-protocols.md#4-visual-qa-rule), controls and accessibility. Apply [NFR gates](references/nfr-gates.md), review `MILESTONE_BASE_SHA..HEAD` (zero critical/high), and run README Quickstart, `appctl check readme` and the User Test Script.
-5. Run `appctl mark-verified <full HEAD SHA>` through the project helper. Share the [completion report and test script](references/execution-protocols.md#5-completion-report-template). Ask for Exit approval and branch disposition, then wait. On approval record `user_approved` and advance the milestone.
+1. **Resume / verify:** reuse `appctl inspect --json` (or SessionStart). If `gate === 'exit'`, show existing report and wait. Otherwise confirm Plan + predecessor approvals, resume the milestone branch and `MILESTONE_BASE_SHA`, and read active task, Pre-Flight, User Test Script, and Exit checklist.
+2. **Wave 0 (inline, sequential):** prove baseline assumptions, shared enforcement, and CI before releasing dependents.
+3. **Execute waves:** read repo standards for ready tasks. Assign one owner to lockfiles, state, and shared seams. Stay inline for small/coupled tasks; open [delegation-and-parallel.md](references/delegation-and-parallel.md) only when `>=2` disjoint parallel tasks or independent risky review justifies dispatch. Per task: RED -> implement -> GREEN + affected checks -> atomic commit -> update log. On failures, open [recovery-and-review.md](references/recovery-and-review.md) (≤3 distinct attempts).
+4. **Exit checks:** finish docs/screenshots, back-sync active feature brief to docs/design, commit Exit snapshot, check off Exit checklist, run full applicable suite + CI-wired E2E ([e2e-web.md](references/e2e-web.md) / [e2e-mobile.md](references/e2e-mobile.md) / headless) + [nfr-gates.md](references/nfr-gates.md) + `appctl check all`, review `MILESTONE_BASE_SHA..HEAD` (0 CRITICAL/HIGH), and run README Quickstart + User Test Script.
+5. **Exit Gate (stop):** run `appctl mark-verified <full HEAD SHA>`, share report using [exit-gate-report.md](references/exit-gate-report.md), ask approval + branch disposition, and wait. On approval record `user_approved` and advance `active_milestone`.

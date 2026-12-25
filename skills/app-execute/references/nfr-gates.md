@@ -1,6 +1,6 @@
 # NFR, Accessibility & Security Gates
 
-Run the checks that match the project archetype at the Milestone Exit Gate (and in CI where noted).
+Run matching checks at the Milestone Exit Gate (and in CI where noted).
 
 ## 1. Accessibility — axe (`@axe-core/playwright`, web)
 ```ts
@@ -9,38 +9,31 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('home passes automated WCAG checks', async ({ page }) => {
   await page.goto('/');
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']).analyze();
-  const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(bad).toEqual([]);
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 });
 ```
 Gate: **0 WCAG violations** on key screens and representative open/error states.
 
-## 2. Visual quality and interaction (UI)
+## 2. Visual & Deep Accessibility Spot Check *(beyond axe + `check-prototype.mjs`)*
+Compare layout, hierarchy, typography, and density beside prototype PNGs (craft rules in [motion-and-anti-slop.md](../../app-design/references/motion-and-anti-slop.md)). Optional diagnostic: `npx --yes impeccable@4.13.20 detect src/`.
+- Screen reader smoke test (VoiceOver / TalkBack / NVDA): landmarks, form errors, `aria-live` status/toast announcements.
+- Skip-to-content link, roving tabindex for toolbars/tabs, keyboard alternative for drag/swipe.
+- 200% zoom / 320px reflow without loss of content or clipped dialogs; `forced-colors: active` and `prefers-reduced-motion: reduce` usable.
 
-At the Exit Gate review layout, hierarchy, typography and density alongside the corresponding prototype PNGs. Check WCAG 2.2 AA against the actual screens and states, including contrast, visible/unobscured focus, keyboard travel, focus containment and restoration, Escape, reduced motion, reflow and 44×44 CSS px touch targets. For web axe checks select WCAG 2.0/2.1/2.2 A and AA tags and resolve violations. Use native accessibility tools for native screens. Pinned `npx --yes impeccable@4.13.20 detect src/` can diagnose remaining visual issues.
+## 3. Performance, Bundle & Async Resilience *(web)*
+- Lighthouse CI (`npx --yes @lhci/cli@0.18.0 autorun` with `.lighthouserc.json`) against `NFR-*` thresholds.
+- Bundle budget check (build output or `size-limit`).
+- Default CWV (if `NFR-*` omits overrides): `LCP <= 2.5s`, `CLS <= 0.1`, `INP <= 200ms`, `TTFB <= 800ms`. Check responsive images (WebP/AVIF), font subsetting, and virtualization for large lists.
+- Async resilience: `AbortController`/stale-response guard on rapid filters, double-submit prevention, isolated error boundaries.
 
-### Deep Accessibility Manual Spot Check *(beyond axe)*
-- Screen reader smoke test on critical flows (VoiceOver / TalkBack / NVDA): landmarks, form errors, and `aria-live` status/toast announcements.
-- Skip-to-content link, roving tabindex for toolbars/tabs, and keyboard alternative for drag-and-drop/swipe actions.
-- 200% browser zoom / 320px reflow without loss of content or clipped dialogs.
-- `forced-colors: active` and `prefers-reduced-motion: reduce` remain usable.
+## 4. Mobile NFR *(mobile archetypes)*
+- Cold-start time, binary/bundle size, and 60/120fps smoothness on representative hardware/emulator.
+- Dynamic Type/font scaling, orientation policy, dark/light status bar contrast.
+- Store readiness checklist: [platform-checklists.md](platform-checklists.md).
 
-## 3. Performance, Bundle Size & Async Resilience (web)
-- Lighthouse CI (`npx --yes @lhci/cli@0.18.0 autorun` with `.lighthouserc.json`) against the thresholds in `docs/SPEC.md` `NFR-*`.
-- Bundle size check (framework build output or `size-limit`) against `NFR-*` budget.
-- Default Web Core Web Vitals targets when `NFR-*` does not override: `LCP <= 2.5s`, `CLS <= 0.1`, `INP <= 200ms`, `TTFB <= 800ms`. Check image dimensions/formats (WebP/AVIF), font loading/subsetting, and list virtualization for large collections.
-- Async resilience: `AbortController` or stale-response guarding on rapid search/filter changes, double-submit prevention on mutations, and isolated error boundaries for partial failures.
-
-## 4. Mobile NFR & Store Readiness *(mobile archetypes)*
-- Measure cold-start time, binary/bundle size, and frame drops (60/120fps target) on representative hardware/emulator.
-- Verify Dynamic Type / system font scaling, orientation policy, and dark/light status bar contrast.
-- Before store release, complete the Mobile Store Release Readiness checklist in [platform-checklists.md](platform-checklists.md).
-
-## 5. Dependency Audit & Conditional Platform Gates
-- Node: `npm audit --audit-level=high` / `pnpm audit --audit-level=high`
-- Python: `pip-audit` | Go: `govulncheck ./...` | Rust: `cargo audit`
-Gate: **0 high/critical** unmitigated vulnerabilities (document justified exceptions in `.agents/decisions.md`).
-- **Conditional platform checklists:** Load only matching sections from [platform-checklists.md](platform-checklists.md) (SEO & web platform, i18n/RTL, mobile store release readiness).
-- **Advanced testing *(as scoped)*:** Visual regression baselines, contract testing, `k6` load smoke, and `fast-check` property-based tests — see [advanced-testing.md](advanced-testing.md).
-- **Security / Privacy / AI eval *(as scoped)*:** verify active gates from [security-and-privacy.md](../../app-architect/references/security-and-privacy.md) (security headers, rate limiting, PII redaction, account deletion, and golden CI eval set for LLM features).
+## 5. Audit & Conditional Gates
+- Node: `npm audit --audit-level=high` / `pnpm audit --audit-level=high` | Python: `pip-audit` | Go: `govulncheck ./...` | Rust: `cargo audit`. Gate: **0 high/critical** unmitigated vulnerabilities (justified exceptions in `.agents/decisions.md`).
+- Conditional: [platform-checklists.md](platform-checklists.md) (SEO/i18n/RTL/store), [advanced-testing.md](advanced-testing.md) (VRT, contract, `k6`, `fast-check`), [security-and-privacy.md](../../app-architect/references/security-and-privacy.md) (headers, rate limits, PII, deletion, AI eval set).

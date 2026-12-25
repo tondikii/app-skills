@@ -1,16 +1,16 @@
-# DESIGN.md Template (Google DESIGN.md format + app-skills sections)
+# DESIGN.md Template (Google DESIGN.md + app-skills extensions)
 
-Write root `DESIGN.md`. YAML front matter holds normative tokens; prose explains why. Validate with `npx --yes @google/design.md@0.5.0 lint DESIGN.md`. Token references use `{path.to.token}`. The project exporter reads `colors-dark`, `motion`, `elevation`, `z-index`, and `breakpoints` as app-skills extensions (the upstream linter reports them as extensions). See [motion-and-anti-slop.md](motion-and-anti-slop.md) for craft and motion rules.
+Write root `DESIGN.md`. YAML holds normative tokens (`{path.to.token}` refs); validate with `npx --yes @google/design.md@0.5.0 lint DESIGN.md`. `export-tokens.mjs` reads `colors-dark`, `motion`, `elevation`, `z-index`, and `breakpoints` as app-skills extensions. Craft rules: [motion-and-anti-slop.md](motion-and-anti-slop.md).
 
 ````markdown
 ---
 name: <Project Name>
-colors:            # light theme base; define dark overrides under colors-dark with the same keys
+colors:            # light base; mirror keys under colors-dark when dark mode is scoped
   primary: "#..."
   on-primary: "#..."
   secondary: "#..."
-  tertiary: "#..."      # accent role chosen for this product
-  neutral: "#..."       # canvas
+  tertiary: "#..."
+  neutral: "#..."
   surface: "#..."
   on-surface: "#..."
   muted: "#..."
@@ -56,40 +56,29 @@ components:
 ---
 
 ## Overview
-<Product character, density and approved theme. Link the selected evidence in the handoff below.>
+<Character, density, approved theme.>
 
 ## Colors
-<Role of each token. Verified WCAG 2.2 AA contrast pairs.>
+<Token roles + verified WCAG 2.2 AA contrast pairs.>
 
-## Typography
-<Voice, scale usage, tabular-nums for numbers, tracking rules.>
-
-## Layout
-<Grid, product spacing, max content width, nav chrome (sidebar | top-nav | bottom tabs), breakpoints.>
-
-## Elevation
-<Surface layering; borders for static controls, elevation tokens only for floating overlays; z-index tokens.>
-
-## Shapes
-<Radius usage per component class; icon set and stroke.>
+## Typography, Layout, Elevation & Shapes
+<Scale/tabular-nums; grid/max-width/nav chrome; static borders vs overlay shadows; radius & icon family.>
 
 ## Components
-<Variants and states per component class (default, hover, focus, disabled, loading, error).>
+<Variants and states: default, hover, focus, disabled, loading, error.>
 
 ## Design handoff
-| Selected reference | Decision and target layout | `SCR-*` / `FLW-*` / `CMP-*` | Prototype views | Reuse from architecture |
+| Selected ref | Decision & layout | `SCR-*` / `FLW-*` / `CMP-*` | Prototype views | Architecture reuse |
 |---|---|---|---|---|
-| R1, link to selected evidence | Pattern adopted, project adaptation, and any pattern avoided | IDs | [Default](docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light), relevant state links | Primitive, shared component or owner |
-
-Map every scoped screen and affected shared component. Cite an existing `direction.md` for legacy evidence when applicable. Use `FLOWS.md` for step order and state inventory and `ARCHITECTURE.md` for production primitive definitions.
+| R1 (evidence link) | Adopted/adapted/avoided | IDs | [Default](docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light) | Primitive / owner |
 
 ### Complex controls
-| Control / CMP | Behavior the screenshot cannot show | Keyboard and focus | Mobile adaptation | Prototype state |
+| Control / CMP | Non-visual behavior | Keyboard & focus | Mobile adaptation | Prototype state |
 |---|---|---|---|---|
-| <Control> | <Selection, validation, recovery or dismissal> | <Open, navigate, Escape and return focus> | <Layout, touch targets, scroll and overlay handling> | <Deep link> |
+| <Control> | Selection/validation/recovery | Open/nav/Escape/return | Touch target/scroll/overlay | <Deep link> |
 
 ## Feedback & A11y
-<Toasts vs inline errors, destructive confirm vs undo, focus ring, focus order, motion tokens + reduced motion guard, touch target >= 44px, WCAG AA, microcopy tone.>
+<Toasts vs inline errors, confirm vs undo, focus ring, motion + reduced motion, 44px touch targets, microcopy tone.>
 ````
 
-Rules: every `CMP-*`/`SCR-*` ID matches `FLOWS.md`; no lorem; light AND dark tokens complete when theme includes both; component tokens reference color/rounded/spacing tokens instead of repeating values.
+Rules: every `CMP-*`/`SCR-*` matches `FLOWS.md`; zero lorem; complete light + dark tokens when both are scoped; component tokens reference base tokens.
