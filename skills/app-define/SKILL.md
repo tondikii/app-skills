@@ -23,8 +23,8 @@ Before any state transition, find or copy the bundled [appctl helper](../app-wor
 
 ## Procedure (feature track)
 
-1. Read `AGENTS.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md` section headers only. Ask needed blocking questions one at a time, waiting for each answer.
-2. Write `docs/changes/<NNN>-<slug>.md` from [feature-brief-template.md](references/feature-brief-template.md): problem, delta `FR-*` (Given/When/Then), impact on `SCR-*`/ADR, new UI yes/no.
+1. Read `AGENTS.md` and `docs/SPEC.md`. Use the architecture section headers to locate constraints relevant to the proposed change. Read the affected stack or standards sections if the feature adds a new runtime, boundary, or verification need. Ask needed blocking questions one at a time, waiting for each answer.
+2. Write `docs/changes/<NNN>-<slug>.md` from [feature-brief-template.md](references/feature-brief-template.md): problem, delta `FR-*` (Given/When/Then), affected surfaces and architecture decisions, new UI yes/no.
 3. **Continue without a separate gate:** the feature track merges Brief + Plan into **1 approval gate** at `app-plan`. Set `app-define` -> `done` (drafted) and route to `app-design` (delta) only if `New UI? yes`, else straight to `app-plan`. `SPEC.md` is back-synced when the milestone is verified.
 
 ## Rules

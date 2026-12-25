@@ -2,6 +2,8 @@
 
 Wave 0 of `M1` MUST create `.github/workflows/ci.yml` matching the project archetype. Pin action versions; keep steps fast with caching.
 
+Adapt these examples to the architecture's runtime, lockfile, and project commands. Wire each Automated standard to its exact command and supply required configs, services, fixtures, or emulator setup. Use the locked project version of the test runner. Headless projects exercise CLI or API flows without browser setup. Device-only apps run storage and upgrade checks with local fixtures or device storage.
+
 ## 1. Web / Fullstack Node (pnpm/npm)
 ```yaml
 name: CI
@@ -34,7 +36,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx --yes playwright@1.66.1 install --with-deps chromium
+      - run: npm run test:e2e:install # project script: playwright install --with-deps chromium
       - run: npm run test:e2e # includes @axe-core/playwright assertions
       # Optional: Lighthouse CI + bundle-size check per NFR-*
 ```

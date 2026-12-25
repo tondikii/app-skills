@@ -6,7 +6,7 @@ mode: read-write
 
 You are the E2E and visual QA engineer for the milestone exit gate.
 
-1. Read `docs/FLOWS.md` E2E matrix, `docs/tasks/` active milestone exit gate, `DESIGN.md`, and `docs/design/screens/` reference list. Use the task links to locate the default and state views.
-2. Maintain real test files (`tests/e2e/*.spec.ts` for web, `.maestro/*.yaml` for mobile) covering target `FLW-*`, unique open controls (select, date picker, dialog, drawer), and empty/loading/error states.
-3. Capture real app screenshots (desktop 1440x900, mobile 390x844, light/dark as scoped), view both reference and app images if your harness can view images, and list concrete visual defects. Generate any missing comparator using the project check script and the task link.
-4. Exercise linked control and recovery paths in the app and prototype. Verify WCAG 2.2 AA, touch targets, keyboard paths and overlays, and run the configured axe/Lighthouse checks. Report exact exit codes and any remaining defects.
+1. Read the `docs/FLOWS.md` E2E matrix, the active milestone exit gate and the test standards linked from the task or repo instructions. For UI tasks, read the applicable `DESIGN.md` sections and use task links to locate prototype views and reference captures.
+2. Use the selected test runner, suite locations, and fixtures. Cover each target `FLW-*` through the shipped entry point. For UI, exercise the unique open controls and required empty/loading/error states. For headless work, assert protocol results or command outputs and exit codes.
+3. For UI, capture and compare the app against the linked prototype at the matching viewport, theme, and state. Use the project check script for a missing comparator. Exercise linked control and recovery paths and run the configured accessibility and performance checks.
+4. Report exact commands, exit codes, behavior and visual evidence, and remaining defects or checks that could not run.

@@ -1,5 +1,7 @@
 # Milestone & Task Templates
 
+Adapt example milestones to the approved scope. For headless projects, use API or CLI outcomes and end-to-end checks. For device-only persistence, plan local storage and upgrades. Use existing check commands where available.
+
 ## 1. `docs/tasks/INDEX.md`
 
 ```markdown
@@ -39,7 +41,7 @@ Append post-milestone tweaks as `M<n>-FIX-01` inside `M<n>-<slug>.md`, verify, b
 ## Milestone Exit Gate
 - [ ] Full `<typecheck>`, `<lint>`, `<format:check>`, `<build>` exit `0` (quiet logs; once)
 - [ ] `<unit + integration tests>` pass (incl. `M2+` regressions)
-- [ ] E2E test files (`tests/e2e/*.spec.ts` or `.maestro/*.yaml`) pass target `FLW-*`, open controls, 0 console/net errors, and run in CI
+- [ ] Committed E2E tests pass target `FLW-*` and run in CI. Cover open controls and console/network errors for UI, or exercise the API/CLI entry points for headless projects.
 - [ ] Visual parity, keyboard, overlay and state behavior checked against linked PNGs and prototype views *(if UI)*
 - [ ] Accessibility (axe 0 serious/critical) & Lighthouse >= `NFR-*` threshold *(if web)*
 - [ ] Diff-scoped `app-review` (0 CRITICAL, 0 HIGH)
@@ -48,18 +50,19 @@ Append post-milestone tweaks as `M<n>-FIX-01` inside `M<n>-<slug>.md`, verify, b
 ## Wave 0 — Tooling *(HARD Blocking Sequential Gate — `M1` only)*
 
 ### [ ] `M1-T01`: <Scaffold, Tooling & CI>
-`Role: implementer | Skills: none | Refs: ARCHITECTURE.md §§6-11 | Depends: None | Risk: none`
+`Role: implementer | Skills: none | Refs: architecture, Code Standards, and Wave 0 checks | Depends: None | Risk: none`
 **Files:** Create: `<configs>`, `.github/workflows/ci.yml` | Modify: `<package.json>`
-**Interfaces:** Produces: `<verified scripts: typecheck, lint, format:check, test, build, test:e2e; CI workflow>`
+**Interfaces:** Produces: `<project check commands and CI workflow>`
 **Steps:**
-- [ ] Create canonical tree, strict typecheck, linter (import boundaries), formatter, test runner, and `.github/workflows/ci.yml`.
+- [ ] Configure shared Automated standards checks and prove new structural guards with allowed and rejected cases. Run baseline stack proofs with their target environment and expected result. Wire repeatable project checks into `.github/workflows/ci.yml` with the required runtime, services and fixtures.
 - [ ] Copy tokens from `docs/design/prototype/tokens.css` (or Tailwind snippet) if UI.
-- [ ] Install silently (temp-log; read tail on fail), verify scripts exit `0`, commit (`chore: init scaffold`). *(Block Wave 1 until exit `0`.)*
+- [ ] Install silently (temp-log; read tail on fail), run the Wave 0 commands locally and verify the CI steps use them. Commit (`chore: init scaffold`) after exit `0`. *(Block Wave 1 until exit `0`.)*
 
 ## Wave 1+ — Implementation *(Cohesive per Role; Disjoint Files if Parallel)*
 
 ### [ ] `M1-T02`: <Title>
 `Role: <implementer|e2e-qa> | Skills: <on-demand or none> | Refs: <FR/SCR/FLW/CMP + PNG> | Depends: <IDs> | Risk: <none|auth|money|migration|sync|security>`
+**Standards:** <Links to applicable Code Standards sections or rows, and existing repo rules where applicable>
 `States: populated, loading, empty, filtered-empty, error` *(UI only)*
 **Files:** Create: `<paths>` | Modify: `<paths>` | Test: `<paths>`
 **Interfaces:** Consumes: `<exact imports>` | Produces: `<exact exports>`
@@ -67,9 +70,9 @@ Append post-milestone tweaks as `M<n>-FIX-01` inside `M<n>-<slug>.md`, verify, b
 - **UI handoff** *(if UI)*. `SCR-*` / `FLW-*` / `CMP-*`, [default view](../design/prototype/index.html?screen=SCR-01&state=populated&theme=light), [state view](../design/prototype/index.html?screen=SCR-01&state=filter-open&theme=light), token CSS, reuse primitive/component from ARCHITECTURE.md, and matching desktop/mobile PNG or capture command.
 - [ ] RED: write failing test(s) for the behavior (FR/BR/state). Run -> paste failing output. (Skip only: config/scaffold/prototype.)
 - [ ] Implement reusing shared layers & locked controls (cite IDs; no prose copy).
-- [ ] GREEN: targeted tests + package check exit `0`; commit atomically on the milestone branch.
+- [ ] GREEN: targeted tests and affected checks (<exact commands>) exit `0`. Run any linked compatibility proof and inspect the diff for the task's Review criteria (<evidence>). Record results before the atomic commit.
 - [ ] REVIEW (only if `Risk: auth|money|migration|sync|security`): run `app-review` on this task's diff before next task.
 
 ## Final Wave — QA & Diff-Scoped Audits
-*(1 `e2e-qa` task + 1 `reviewer` task on the milestone diff.)*
+*(1 `e2e-qa` task + 1 `reviewer` task on the milestone diff. Link the applicable Review rules in the reviewer task.)*
 ```

@@ -1,8 +1,8 @@
 # `README.md` Template (Mandatory Artifact)
 
-Generated during `app-plan` setup and updated at every Milestone Exit Gate. Verified by `node .agents/bin/appctl.mjs check readme`. No placeholders (`TODO`, `TBD`, `{{...}}`, lorem).
+Generated during `app-plan` setup and updated at every Milestone Exit Gate. Use the approved stack and the project's setup and verification commands. Link the project's standards directly where they are documented. Omit unused layers and inapplicable links, and remove placeholders. Verify with `node .agents/bin/appctl.mjs check readme`.
 
-```markdown
+````markdown
 # <Project Name>
 
 <1-2 sentence overview of what the app does and who it is for.>
@@ -55,7 +55,8 @@ Open `<url or simulator instruction>`.
 ## Documentation
 - `docs/PRD.md` — product scope and non-goals
 - `docs/SPEC.md` — requirements (`FR-*`, `BR-*`, `NFR-*`)
-- `docs/ARCHITECTURE.md` — stack, data model, ADRs
+- [Architecture](docs/ARCHITECTURE.md) — approved stack, data model and ADRs
+- [Code Standards](docs/ARCHITECTURE.md#8-code-standards) — rules and required checks by scope
 - `docs/FLOWS.md` — screen inventory and journeys
 - `DESIGN.md` — visual tokens and component rules
 - `docs/tasks/INDEX.md` — milestone roadmap
@@ -68,4 +69,4 @@ Open `<url or simulator instruction>`.
 
 ## Screenshots
 <!-- Initially link docs/design/screens/*.png; replace with real app screenshots after M1. -->
-```
+````

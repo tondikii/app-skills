@@ -6,6 +6,7 @@
 
 | Profile | Shape | Pattern |
 | :--- | :--- | :--- |
+| Content-first web (Astro) | Single | **2E** |
 | Client-only Web SPA / PWA | Single | **2A** |
 | Fullstack Meta-Framework (Next/SvelteKit/Nuxt/Laravel/Django) | Single | **2B/2C/2D/3E** |
 | Mobile (Local-DB or API client) | Single | **4A/4B** |
@@ -14,13 +15,14 @@
 | Multi-app JS/TS (`pnpm` + Turborepo) | Monorepo | **7A** |
 | Multi-app Polyglot (`contracts/` codegen) | Monorepo | **7B** |
 
-*Small apps (1–3 features): flatten single-file subfolders inside `features/<domain>/`, keeping `components/ui/`, `schemas/`, `repositories/`, `lib/` separate. 4+ features / parallel agents: keep disjoint vertical slices.*
+Keep small feature slices flat until a role needs its own directory. Use disjoint feature ownership and dedicated shared modules where multiple features need the same contract or primitive.
 
 ## 2. Web & Fullstack
 - **2A. SPA (React+Vite / Vue / Svelte)**: `src/{app/ (router, providers), features/<domain>/{components,hooks,services,__tests__,index.ts}, components/{ui,shared}, hooks/, schemas/, lib/, config/, styles/, repositories/{mock,local-db}}` + `tests/e2e/`.
-- **2B. Next.js App Router**: `src/{app/ (thin page/layout/route/loading/error ONLY), features/<domain>/{components,hooks,actions,index.ts}, server/ (import "server-only": db, services, repositories, integrations, auth, lib), components/{ui,shared}, hooks/, schemas/, lib/, config/{client-env,server-env}}` + `tests/{integration,e2e}/`. *Trap: never put reusable UI/services in `src/app/`.*
+- **2B. Next.js App Router**: Example `src/{app/ (thin route entry points), features/<domain>/{components,hooks,actions,services,schemas,index.ts,server.ts}, components/{ui,shared}, db/, lib/}`. The feature owns its server logic and exposes a guarded server entry. Keep the client-safe entry independent of server code. For an existing central server tree, map each feature's ownership and import paths to that layout. See the [Next.js profile](code-standard-guide.md#conditional-profile-for-nextjs).
 - **2C. SvelteKit**: `src/routes/` (thin `+page`/`+server`) + `src/lib/server/{db,services,repositories,auth,integrations}/` + `src/lib/{features,components/{ui,shared},schemas,utils,config}/`.
 - **2D. Nuxt 3/4**: `app/{pages,layouts,features/<domain>,components/{ui,shared},composables,assets/styles}/` + `server/{api,services,repositories,db,utils}/` + `shared/{schemas,types,utils}/`.
+- **2E. Astro**. Use thin `src/pages/` routes with active directories for layouts, components, and content collections. Add server modules only for scoped server features.
 
 ## 3. Backend
 - **3A. Fastify / Hono / Express**: `src/{server.ts, app.ts (factory), modules/<domain>/{routes,service,repository,schema,__tests__}, db/{schema,migrations,seeds,client}, integrations/, shared/{errors,middleware,logging,utils}, config/}` + `tests/integration/`.
@@ -50,5 +52,5 @@
 
 ## 8. Ownership Seam Check
 1. `components/ui/`, `schemas/`, `db/`/`repositories/`, and each `features/<domain>/` (or `modules/<domain>/`) live in **disjoint directories**.
-2. `tests/e2e/` & `tests/integration/` sit outside `src/`.
+2. Give cross-feature E2E and integration suites a dedicated location. Feature integration tests can be colocated if the runner discovers them and the dedicated DB or service setup remains explicit.
 3. Zero empty speculative folders.

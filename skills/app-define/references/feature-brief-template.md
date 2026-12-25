@@ -16,6 +16,7 @@
 - Screens: `SCR-*` added/changed
 - Flows: `FLW-*` added/changed
 - Data / API: entities or endpoints touched; migration needed? yes/no
+- Architecture: <affected stack, boundaries or standards; cite existing sections and identify any scoped change for planning>
 - ADR needed? <title or none>
 
 ## Non-goals

@@ -7,6 +7,12 @@ Authoritative contract for `app-skills` v2. Shared fragments live in `shared/` a
 `app-workflow` -> `app-define` -> `app-architect` -> `app-design` -> `app-plan` -> `app-execute`.
 Optional add-ons under `addons/` (`app-design-figcraft`, `app-design-opendesign`) support canvas or artboard authoring within `app-design`. The handoff still includes a complete interactive prototype.
 
+## Stack and standards handoff
+
+- `app-define` records product and deployment constraints. `app-architect` turns them into stack decisions, compatibility checks and scoped Code Standards in `docs/ARCHITECTURE.md`. [Tech Stack Guide](../skills/app-architect/references/tech-stack-guide.md) · [Code Standard Guide](../skills/app-architect/references/code-standard-guide.md)
+- `app-plan` links approved choices and rules from `AGENTS.md` and applicable task sections. It schedules baseline proofs and shared enforcement in Wave 0 and feature-specific evidence in the affected tasks. Existing projects can point to their established instructions, standards, and checks. Scoped architecture changes for an existing app go through the existing feature Plan gate.
+- `app-execute` uses the applicable task and repo rules in milestone and quick modes, records the automated check outcomes, and inspects the diff for rules that require judgment.
+
 ## Design handoff
 
 Reference selection is an explicit stop before HTML authoring. At Architecture+Design review the interactive prototype, representative captures and tested scope. UI tasks point to the root DESIGN.md handoff and link to prototype states. Execution compares matching PNGs and exercises the linked behavior.
@@ -22,7 +28,7 @@ Reference selection is an explicit stop before HTML authoring. At Architecture+D
 | Gate | End of | State flag |
 | --- | --- | --- |
 | Scope | `app-define` | `gates.scope` |
-| Architecture + Design | `app-design` (or `app-architect` if `!has_ui`) | `gates.architecture_design` |
+| Architecture + Design | `app-design` (or `app-plan` entry for a headless full track) | `gates.architecture_design` |
 | Plan | `app-plan` | `gates.plan` |
 | Milestone Exit | `app-execute` (per milestone) | `verified_ready_for_user` -> `user_approved` |
 

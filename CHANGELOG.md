@@ -13,6 +13,7 @@
 - **3 workflow tracks** (`full`, `feature`, `quick`) and **3 approval gates** (Scope, Architecture+Design, Plan) plus Milestone Exit Gate.
 - **`appctl.mjs`** zero-dependency Node CLI (`status`, `migrate`, `check ids|state|agents|readme`, `decide`).
 - **Design-as-code pipeline**: Google `DESIGN.md` template, `export-tokens.mjs` (CSS vars + Tailwind), HTML prototype + Playwright screenshot protocol, 10-point quality bar, pinned `@google/design.md@0.5.0` lint and `impeccable@4.13.20 detect`.
+- **Stack and standards handoff**. Project architecture records selected rules and compatibility checks. `AGENTS.md` links them, and task planning and execution carry them into verification.
 - **Optional add-ons**: `addons/app-design-figcraft`, `addons/app-design-opendesign`.
 - **Ready-made project kit** (`app-debugging`, `app-verification`, `app-review`, `project-design-system`, 4 canonical subagents) and `install-project-kit.mjs` emitting `.claude/agents/*.md`, `.codex/agents/*.toml`, `.opencode/agents/*.md`, and `CLAUDE.md`.
 - **Mandatory `README.md` template**, CI templates, Git Safety protocol, Web & Mobile E2E protocols, NFR/a11y/security gates.

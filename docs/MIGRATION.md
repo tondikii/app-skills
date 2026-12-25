@@ -29,5 +29,6 @@ v2.0.0 is a breaking change in skill names and workflow state schema. Project do
    - Moves `docs/DESIGN.md` to root `DESIGN.md` if root `DESIGN.md` does not already exist.
 4. After migrating:
    - Update any pointers to `docs/DESIGN.md` in `AGENTS.md` or docs to root `DESIGN.md`.
+   - If using the stack and standards handoff, link the existing architecture, conventions, and check commands from `AGENTS.md`. Use the project's Code Standards section where it exists. [AGENTS.md template](../skills/app-plan/references/agents-md-template.md)
    - Optionally re-run `app-design` to upgrade `DESIGN.md` to Google format and add HTML prototypes + screenshots.
    - Optionally run `install-project-kit.mjs --target=. --harness=auto` from `app-plan` to install the ready-made kit skills and per-harness subagent adapters.

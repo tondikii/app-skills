@@ -1,6 +1,6 @@
 ---
 name: app-architect
-description: Design how it is built. Locks stack, persistence, UI primitives, Wave 0 checks and CI, then maps screens and journeys, writing docs/ARCHITECTURE.md and docs/FLOWS.md without its own gate.
+description: Design how it is built. Locks stack, persistence, code standards, UI primitives, Wave 0 checks and CI, then maps flows in docs/ARCHITECTURE.md and docs/FLOWS.md without its own gate.
 ---
 
 # App Architect (`docs/ARCHITECTURE.md` + `docs/FLOWS.md`)
@@ -17,13 +17,12 @@ Before any state transition, find or copy the bundled [appctl helper](../app-wor
 ## Procedure
 
 1. **Inspect in one batch:** `node .agents/bin/appctl.mjs status`, then read `docs/PRD.md` archetype section, `docs/SPEC.md`, [folder-patterns.md](references/folder-patterns.md) section 1, and run ONE manifest scan (`package.json`, `pnpm-workspace.yaml`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pubspec.yaml`, `composer.json`, `src-tauri/`). Stop if `SPEC.md` is missing. Respect an existing brownfield stack.
-2. **Proposed Baseline + adaptive interview:** show a tight baseline (stack, repo shape, persistence/sync, auth, deploy, create/edit pattern page vs drawer vs modal). Ask only unlocked, costly-to-reverse forks (Recommended first). Wait for each answer before asking the next. Log only safe reversible defaults. Audit scope, journeys, and domain rules before drafting. Do not lock a framework, DB, auth or deploy target the user has not seen.
-3. **Draft `docs/ARCHITECTURE.md`** from [architecture-template.md](references/architecture-template.md) plus ONLY the matching part of folder-patterns. Mark unused sections `N/A - <reason>`. Quote Mermaid labels containing `()`/`[]`. Wave 0 MUST list typecheck, lint, test, build and a `.github/workflows/ci.yml` (see app-plan CI templates). Controls rule: on web use accessible primitives (no raw `<select>`/date input); on mobile native controls are allowed with an `ADR-*` reason.
-4. **Draft `docs/FLOWS.md`** from [flows-template.md](references/flows-template.md): 100% of `FR-*` mapped to `SCR-*` and `FLW-*`, functional IA only (no colors/CSS), user-observable steps, required states (empty/loading/error/filtered-empty), complex controls to be tested open, E2E matrix. Back-sync `SPEC.md` if a missing rule surfaces (log it).
-5. Verify: valid Mermaid, every `FR-*` covered, UI primitive lock present (if UI), Mock-to-Real seam (if persistent). Set `app-architect` -> `done` (drafts complete; the user approves it later at the Architecture+Design gate, recorded in `gates`). Hand off to `app-design`.
+2. **Proposed Baseline + adaptive interview:** use [tech-stack-guide.md](references/tech-stack-guide.md) to extract constraints, shortlist complete combinations, and explain the deciding tradeoff and pending proof. Show stack, repo shape, persistence/sync, auth, deploy, and create/edit pattern (if UI). Ask only unlocked, costly-to-reverse forks (Recommended first). Wait for each answer before asking the next. Log only safe reversible defaults. Audit scope, journeys, and domain rules before drafting. Show the user the proposed framework, DB, auth and deploy target before locking them.
+3. **Draft `docs/ARCHITECTURE.md`** from [architecture-template.md](references/architecture-template.md) and the matching folder pattern. Use [code-standard-guide.md](references/code-standard-guide.md) to map active file roles, boundary flows, and selected runtime profiles to project rules with scope and evidence. Schedule compatibility proofs and shared enforcement in Wave 0 and CI, and feature-specific behavior checks in their dependent tasks. Mark unused sections `N/A - <reason>`. Quote Mermaid labels containing `()`/`[]`. Use accessible web controls (no raw `<select>`/date input). On mobile, native controls are allowed with an `ADR-*` reason.
+4. **Draft `docs/FLOWS.md`** from [flows-template.md](references/flows-template.md). Map every `FR-*` to a surface (`SCR-*`) and a journey (`FLW-*`). For UI, include functional IA, required states, and complex controls to test open. For headless projects, use command or endpoint surfaces and document inputs, outputs, and errors. Add an E2E matrix for the observed behavior. Back-sync `SPEC.md` if a missing rule surfaces (log it).
+5. Verify valid Mermaid, every `FR-*` covered, enforcement for every mandatory code standard, the UI primitive lock (if UI), and the Mock-to-Real seam (if persistent). Set `app-architect` -> `done` (drafts complete; the user approves it later at the Architecture+Design gate, recorded in `gates`). Hand off to `app-design` or directly to `app-plan` if headless.
 
 ## Rules
 
 - Prefer the simplest repo shape that fits the archetype.
-- Thin framework route files; domain logic in shared layers.
 - Never stop for confirmation between ARCHITECTURE and FLOWS.

@@ -16,6 +16,7 @@ Use the subagent mechanism for your harness from [harness adapters](_shared-harn
 # Delta Subagent Brief (do not restate AGENTS.md)
 Role: .agents/subagents/<role>.md | Task(s): <IDs> in docs/tasks/M<n>-<slug>.md
 Owned: <paths> | Deltas: <changed exports|"none"> | Ref: <prototype deep link and matching PNG if UI>
+Standards: <applicable Code Standards or existing repo rule links> | Review: <criteria to inspect in the diff>
 Verify: <quiet cmd>; temp-log long output, tail on fail.
 Return (<= 10 lines): Status | Files | Verify (exit/counts) | Risks
 ```
@@ -41,10 +42,11 @@ Open the linked prototype, run the control and recovery paths in both surfaces, 
 | --- | --- | --- |
 | Typecheck / Lint / Format / Build | PASS | `<cmd>` (exit 0) |
 | Unit & Integration | PASS | `<X passed, 0 failed>` |
-| E2E Test Files (CI) | PASS | `<spec paths>`; `<FLW-*>`; 0 console/net errors |
+| E2E Test Files (CI) | PASS | `<spec paths>`, `<FLW-*>`, entry points exercised, 0 console/net errors if UI |
 | Visual Parity *(if UI)* | PASS / N/A | matching PNGs, prototype interactions, accessibility and unresolved findings |
 | Accessibility & NFR | PASS / N/A | axe 0 serious/critical; Lighthouse / audit |
 | Diff-Scoped Review | PASS | `0 CRITICAL, 0 HIGH` (`<BASE>..HEAD`) |
+| Code Standards | PASS / N/A | Affected rules, command outcomes and diff evidence, or link to the corresponding gate rows |
 | README & Quickstart | PASS | `appctl check readme` exit 0; Quickstart run verbatim |
 
 **Manual User Test Script:**

@@ -105,10 +105,16 @@ Between gates, agents work autonomously and pause for needed decisions, destruct
 | --- | --- | --- | --- |
 | [`app-workflow`](skills/app-workflow/SKILL.md) | Router, track detection, v1→v2 migration, `appctl.mjs` setup | 1 if ambiguous | `.agents/workflow-state.json`, `.agents/bin/appctl.mjs` |
 | [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | Adaptive | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/<NNN>-<slug>.md`) |
-| [`app-architect`](skills/app-architect/SKILL.md) | Stack, DB/Mock-to-Real seam, Wave 0 + CI, screen/flow map | Adaptive | `docs/ARCHITECTURE.md`, `docs/FLOWS.md` |
+| [`app-architect`](skills/app-architect/SKILL.md) | Stack, Code Standards, persistence seam, Wave 0 + CI, flow map | Adaptive | `docs/ARCHITECTURE.md`, `docs/FLOWS.md` |
 | [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | Adaptive | `DESIGN.md`, `docs/design/references/`, `docs/design/prototype/`, `docs/design/screens/` |
 | [`app-plan`](skills/app-plan/SKILL.md) | Milestones, project kit, per-harness adapters, `AGENTS.md`, `README.md`, CI | — | `docs/tasks/`, `.agents/skills/`, `AGENTS.md`, `README.md`, `.github/workflows/ci.yml` |
 | [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (RED→GREEN→commit, review, Exit Gate) or quick task mode | Adaptive | Verified milestone branch or fix branch |
+
+### Stack and Code Standards
+
+`app-architect` uses the guides to choose a stack and define project rules. The selected decisions, compatibility checks, and rules live in the target app's `docs/ARCHITECTURE.md`. [Tech Stack Guide](skills/app-architect/references/tech-stack-guide.md) · [Code Standard Guide](skills/app-architect/references/code-standard-guide.md)
+
+`app-plan` links the project's active stack and standards from `AGENTS.md` and puts the relevant checks in task plans. `app-execute` reads the rules for the affected paths and flows before each change. Existing apps can keep their convention files and check commands and link to them from their instructions.
 
 ### Optional Design Add-ons (`addons/`)
 
@@ -127,7 +133,7 @@ After running through `app-plan` on a `full` track project, the target app has a
 
 ```text
 your-app/
-├── AGENTS.md                        # Project rules, commands, git safety (read by agents)
+├── AGENTS.md                        # Stack and standards pointers, commands, git safety
 ├── CLAUDE.md                        # Generated for Claude Code (@AGENTS.md)
 ├── DESIGN.md                        # Root visual system & tokens (Google format)
 ├── README.md                        # Real quickstart & shipped features (no placeholders)
@@ -137,7 +143,7 @@ your-app/
 │   ├── decisions.md                 # Logged autonomous decisions
 │   ├── bin/appctl.mjs               # Local copy of zero-dep workflow CLI
 │   ├── skills/                      # Project kit: app-debugging, app-verification, app-review,
-│   │                                #   project-design-system, project-conventions
+│   │                                #   project-design-system
 │   └── subagents/                   # Canonical roles: implementer, reviewer, debugger, e2e-qa
 ├── .claude/agents/*.md              # Generated when Claude Code adapter enabled
 ├── .codex/agents/*.toml             # Generated when Codex adapter enabled
@@ -145,7 +151,7 @@ your-app/
 └── docs/
     ├── PRD.md                       # Vision, personas, V1 scope, non-goals
     ├── SPEC.md                      # Entities, BR-*, Given/When/Then FR-*, access matrix, NFR-*
-    ├── ARCHITECTURE.md              # Stack, persistence seam, folder tree, ADR-*, Wave 0
+    ├── ARCHITECTURE.md              # Stack, Code Standards, persistence seam, ADR-*, Wave 0
     ├── FLOWS.md                     # Nav map, SCR-*, FLW-*, E2E matrix
     ├── design/                      # References, HTML prototypes, Playwright PNGs
     ├── changes/                     # Feature briefs (feature track)

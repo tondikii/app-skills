@@ -13,19 +13,26 @@ flowchart TB
     API --> Storage[("Storage")]
     API --> Ext["External API"]
 ```
-*(Prune unused nodes. Add a `flowchart LR` request/validation/auth/error lifecycle and conditional `sequenceDiagram` for auth refresh, offline sync, webhooks, realtime, or jobs.)*
+*(Adapt the topology to active layers. With device-only persistence, connect the real adapter to a local store. Show request and error handling and add sequence diagrams for applicable stateful flows.)*
 
 ## 2. Tech Stack
 
-| Layer | Choice | Notes / Rationale |
-| :--- | :--- | :--- |
-| Runtime / Language | ... | Strict mode |
-| Client / Mobile / Desktop | ... *(or N/A)* | ... |
-| Backend | ... *(or N/A)* | ... |
-| UI Primitives | ... *(or N/A)* | Accessible primitives + vetted date/overlay libs |
-| Styling / State / Validation | ... | Single-source schemas |
-| DB / Storage | ... *(or N/A)* | Remote or local |
-| Auth / Testing / Build | ... | Unit + Integration + E2E |
+| Layer | Choice and version/range | Requirement or constraint and rationale | Compatibility verification |
+| :--- | :--- | :--- | :--- |
+| Runtime / Language / Toolchain | ... | ... | <lockfile install, verified runtime, or Wave 0 check> |
+| Client / Mobile / Desktop | ... | ... | ... |
+| Backend | ... | ... | ... |
+| UI Primitives | ... | ... | ... |
+| Styling / State / Validation | ... | ... | ... |
+| DB / Storage / Data Access | ... | ... | ... |
+| Identity / Access | ... | ... | ... |
+| Billing / Email / Other Integrations | ... | ... | ... |
+| Realtime / Jobs / AI | ... | ... | ... |
+| Testing / Lint / Build | ... | ... | ... |
+| Observability / Analytics | ... | ... | ... |
+| Deployment / Release | ... | ... | <build, packaging, or deploy smoke check on the target> |
+
+Mark absent layers N/A with a reason. Link costly forks to their ADR. Record verified evidence or the pending check's stage, prerequisites, procedure, and expected result. Put baseline proofs in Wave 0 and feature-dependent proofs in the named task.
 
 ## 3. Persistence *(or `N/A — Stateless`)*
 
@@ -40,7 +47,7 @@ erDiagram
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `<table_a>` | `id` | `name VARCHAR(120) NOT NULL` | `idx_...` | Soft/Cascade | `BR-001` |
 
-- **Concurrency & Migrations**: Explicit transactions for multi-entity writes; zero N+1 loops; pooling (remote) or WAL + `foreign_keys=ON` + busy timeout (SQLite); forward-only versioned migrations (`onUpgrade` on local DB) + deterministic seed dataset.
+- **Concurrency & Migrations**. Describe the selected store's write consistency, versioned upgrade path, and test data setup. Link mandatory rules to Code Standards.
 - **Mock→Real Seam**: Typed `<Domain>Repository` interfaces shared by M1 Mock and M2+ Real adapters (identical schemas/errors; zero UI rewrite on swap).
 
 ## 4. API, Realtime & Jobs *(or `N/A` if `!has_backend`)*
@@ -59,16 +66,22 @@ erDiagram
 ```
 - **Framework Traps**: e.g., thin `app/` routes (Next.js/Expo), `server-only` boundaries, typed Desktop IPC bridge.
 
-## 7. Import Boundaries *(Keep active layers only)*
+## 7. Import Boundaries
+
+Keep active layers only.
 1. **UI**: `routes` → `features/*` → `components/shared` → `components/ui` → `lib`/`schemas`/`config` (no cross-feature internal imports; `components/ui/` domain-agnostic).
 2. **Backend**: `routes` → `services` → `repositories` → `db`/`external` (keep HTTP `req`/`res` in transport).
 3. **Desktop**: Renderer → typed preload/IPC bridge only.
 4. **Monorepo**: `apps/*` → `packages/*` (or generated `contracts/*`) only. Zero circular deps.
 
-## 8. DRY & Cross-Cutting Standards
-- **DRY**: Inspect before write; **Rule of Two**; single-source schemas (or OpenAPI/Proto codegen).
-- **Controls** *(if UI)*: Use locked `components/ui/` primitives. **Web ban**: raw `<select>`, `<input type="date">`, `alert()`/`confirm()`, clipped non-portaled menus (use accessible primitives). **Mobile**: native pickers/controls are allowed when an `ADR-*` states the reason; still ban `alert()`-style blocking dialogs for app flows.
-- **Conventions**: IDs `<UUIDv7/ULID>` | Time: UTC ISO-8601 stored, localized display | Money: minor units/`Decimal` | Nullability: `null` persisted, `undefined` omitted | Strict types (no unchecked `any`), separated async/UI/URL state, typed errors, no silent `catch {}`, structured logs (no stray `console.log`/`print`).
+## 8. Code Standards
+
+Record active file roles, naming, responsibilities, and cross-cutting rules for the selected stack. Scope each mandatory rule to paths or flows. Link source contracts, repo rules, and the checks below. Use stable section links or rule labels so tasks can cite the exact rule.
+
+| Rule | Scope | Enforcement | Mechanism and command, or diff evidence |
+| :--- | :--- | :--- | :--- |
+| <Label and project rule> | <Paths or operation> | Automated | <Tool/config/test, exact local command, prerequisites, and pass condition> |
+| <Label and project rule> | <Paths or operation> | Review | <Boundary or code path and observable evidence to inspect> |
 
 ## 9. Env, Local Dev & Deployment
 - Startup-validated env schema; `.env.example` synced; strict client vs. server secret prefixes; one-command local bootstrap; target runtime/release constraints.
@@ -80,10 +93,10 @@ erDiagram
 ## 10. Security, Caching, Sync & Observability
 - Boundary validation, parameterized queries, resource-level authz, output encoding, local storage protection.
 - Cache keys/invalidation, optimistic rollback, offline conflict policy (if scoped).
-- Structured logs, request IDs, error reporting, `/health` (if backend).
+- Operational signals required by the project, such as request IDs or health checks (if backend).
 
 ## 11. Testing & Wave 0 Quality Gates
-- Unit (`BR-*`/schemas) + Integration (isolated DB/API) + E2E (`FLW-*` + open controls); zero shared mutable test state.
+- Include shared enforcement and baseline compatibility checks here. Prove new structural guards with allowed and rejected examples. Link feature-specific tests and compatibility proofs to their tasks and CI suites. For headless projects, exercise the shipped endpoints or CLI commands.
 
 | Check | Tool | Command |
 | :--- | :--- | :--- |
@@ -93,10 +106,14 @@ erDiagram
 | Unit / Integration | ... | `<cmd>` |
 | E2E | ... | `<cmd>` |
 | Build | ... | `<cmd>` |
-| **CI** | GitHub Actions (see app-plan `ci-templates.md`) | `.github/workflows/ci.yml` runs typecheck, lint, test, build on every push/PR; Wave 0 must create it |
+| **CI** | GitHub Actions (see app-plan `ci-templates.md`) | Wave 0 creates `.github/workflows/ci.yml` with the applicable checks and their runtime and service setup |
 | Dependency audit | `npm/pnpm audit` or ecosystem equivalent | `<cmd>` |
 
 ## 12. ADRs (`ADR-*`)
 
 ### `ADR-001`: <Title>
-- **Context**: ... | **Decision**: ... | **Rejected**: ... | **Consequences**: ...
+- **Context and requirements** | ...
+- **Decision** | ...
+- **Alternatives considered** | ...
+- **Consequences** | ...
+- **Evidence and revisit condition** | ...
