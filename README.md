@@ -13,7 +13,7 @@ AI coding agents often either rush straight into unarchitected code or stall wit
 - **6 focused core skills** (consolidated from 11 in v1) covering product definition, architecture, UI design, milestone planning, and verified execution.
 - **3 tracks (`full`, `feature`, `quick`)** so a bugfix does not drag you through a full product spec.
 - **3 approval gates before code** (down from ~17 in v1): Scope, Architecture + Design, and Plan — plus a Milestone Exit Gate after tests and visual checks pass.
-- **Design-as-code**: root `DESIGN.md` (Google format), exported CSS/Tailwind tokens, HTML prototypes, Playwright screenshots, and deterministic Impeccable checks.
+- **Design-as-code**: root `DESIGN.md` (Google format), exported CSS/Tailwind tokens, one interactive HTML prototype, Playwright screenshots, and accessibility checks.
 - **Harness-agnostic**: shared interaction protocols synced across every skill, zero-dependency Node scripts, and safe adapters for every major coding agent.
 
 ---
@@ -217,8 +217,8 @@ Revised interaction compliance has not yet been established by comparable live h
 
 ## Design-as-Code & Quality Gates
 
-- **Reference-driven UI:** `app-design` collects candidates, builds contrasting directions in `directions.html`, locks tokens and complex controls in root `DESIGN.md`, and runs deterministic linting (`@google/design.md@0.5.0 lint DESIGN.md`).
-- **Screenshot critique:** builds token-only HTML prototypes for hero screens, captures desktop (`1440×900`) and mobile (`390×844`) screenshots in light/dark via Playwright, and checks them with `impeccable@4.13.20 detect` (`detect` only — never `install`) plus a 10-point quality bar and Reference Fidelity Audit.
+- **Reference-driven UI**. Choose from a scored shortlist before HTML authoring. One linked prototype covers scoped screens, flows and states. Root `DESIGN.md` hands off tokens, reference decisions and component reuse. A single project script lints the design, checks interactions and accessibility, and captures PNGs.
+- **Screenshot critique**. Compare representative Playwright captures with the selected references across desktop and mobile, light and dark as scoped. The review covers hierarchy, layout, typography, density and usability.
 - **Execution Exit Gate:** before a milestone is marked ready for user approval, `app-execute` requires passing typecheck/lint/unit/integration/build, committed E2E tests (Playwright + axe-core WCAG gate), visual parity comparison, NFR gates (Lighthouse, bundle size, dependency audit), diff-scoped review (0 CRITICAL/HIGH), and a verified Quickstart `README.md`.
 - **Pinned tooling:** third-party package versions and licenses are logged in [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md). Repo CI rejects `@latest` and unpinned `npx --yes` installs inside skills and add-ons.
 

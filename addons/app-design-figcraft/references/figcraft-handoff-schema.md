@@ -28,17 +28,9 @@
 ## 2. Export Naming
 `<SCR-ID>--<viewport>` (`--dark--` if dark) | `<SCR-ID>--<state>--<viewport>` | `<CMP-ID>-<Name>--<state>` (e.g., `CMP-02-Select--open`).
 
-## 3. 10-Point Craft Check *(Before Architecture+Design Gate and Exit Gate)*
-1. **No overlap/clipping** (text, badges, fixed heights, parent-clipped shadows).
-2. **Spacing & alignment** (uniform padding, baselines, right-aligned `tabular-nums`).
-3. **Hierarchy** (CTA, title, KPIs, metadata separate instantly).
-4. **WCAG AA & dark elevation** (stepped luminance + `1px` border).
-5. **Real copy & spec fidelity** (zero Lorem ipsum; matches `PRD`/`SPEC`/`FLOWS`/`DESIGN` rules).
-6. **`FLOWS.md` completeness** (every region, field, filter, action, state).
-7. **Open-state polish** (elevated Select/DatePicker/Dialog, rotated chevron, hover vs. selected).
-8. **Viewport/touch** (zero overflow, safe areas, min touch targets).
-9. **Typography voice** (approved pairing, Bold `700` anchors, tight display tracking, mono/tnum).
-10. **Anti-"box-soup"** (tonal surfaces, borderless tiles, `1px` hairlines — not nested bordered cards).
+## 3. Review
+
+Use the [app-design prototype protocol](../../../skills/app-design/references/prototype-protocol.md) to review selected artboards.
 
 ## 4. `docs/design/design-manifest.json`
 
@@ -47,7 +39,7 @@
   "version": 1,
   "source_file": "docs/design/app.figcraft",
   "generated_at": "YYYY-MM-DD",
-  "reference_direction": { "direction_doc": "docs/design/references/direction.md", "selected_references": ["docs/design/references/selected/ref.png"] },
+  "reference_direction": { "evidence": "docs/design/references/shortlist.md", "selected_references": ["docs/design/references/selected/ref.png"] },
   "themes": ["light", "dark"],
   "viewports": { "desktop": { "width": 1440, "height": 900 }, "mobile": { "width": 390, "height": 844 } },
   "tokens": {
@@ -66,4 +58,4 @@
 ```
 
 ## 5. Parity Handoff
-Copy or export canonical screen PNGs to `docs/design/screens/<SCR>-<viewport>-<theme>.png` (matching `app-design`'s contract). UI writers inspect `design-manifest.json` + target PNGs before coding; `e2e-qa` diffs live screenshots (incl. open controls) vs. `docs/design/screens/*.png` before Exit Gate.
+Keep artboard exports in `docs/design/exports/` and cite them in the manifest. The task handoff links to `index.html`, the relevant prototype states and canonical Playwright screenshots.

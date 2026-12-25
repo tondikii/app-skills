@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { capturePublicPage } from '../skills/app-design/scripts/reference-browser.mjs';
 import { fileURLToPath } from 'node:url';
 import {
   buildImageWarnings,
+  itunesSearchUrl,
   filterAndNormalizeItunes,
   parseImageDimensions,
   slugify,
@@ -210,4 +213,77 @@ test('itunes parser/filter, slugify, jpeg dimensions, and image warnings work de
 
   const lowResWarn = buildImageWarnings({ width: 200, height: 400 }, 'iphone');
   assert.ok(lowResWarn.some((w) => /Low resolution/.test(w)));
+});
+
+test('need queries cap each stage, filter gated sources and fall back without repeats', () => {
+  const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+  const ids = new Set(catalog.sources.map((source) => source.id));
+  for (const group of Object.values(catalog.needs)) {
+    for (const id of [...group.primary, ...group.secondary]) assert.ok(ids.has(id), id);
+  }
+  for (const [need, platform] of [['pos-retail', 'mobile-general'], ['analytics-dashboard', 'web-general']]) {
+    const seen = new Set();
+    for (const stage of ['primary', 'secondary', 'general']) {
+      const res = runCli(['catalog', `--need=${need}`, '--surfaces=forms-complex-controls,components-ui-kit',
+        `--platform=${platform}`, `--stage=${stage}`, '--format=json']);
+      assert.equal(res.status, 0, res.stderr);
+      const { sources } = JSON.parse(res.stdout);
+      assert.ok(sources.length <= 8);
+      if (stage === 'primary' || stage === 'general') assert.ok(sources.length > 0);
+      for (const source of sources) {
+        assert.notEqual(source.access_tier, 'user-upload');
+        assert.ok(!seen.has(source.id), source.id);
+        seen.add(source.id);
+      }
+    }
+  }
+  assert.match(runCli(['catalog', '--need=unknown', '--platform=web-general']).stderr, /Unknown need/);
+});
+
+test('iTunes requires the project region and normalizes case in the Apple query', () => {
+  const url = new URL(itunesSearchUrl('kasir & stok', 'ID', 3));
+  assert.equal(url.searchParams.get('country'), 'id');
+  assert.equal(url.searchParams.get('term'), 'kasir & stok');
+  assert.match(runCli(['itunes', '--term=kasir']).stderr, /requires --country/);
+  assert.throws(() => itunesSearchUrl('kasir', 'id-ID', 3), /two-letter SPEC region/);
+});
+
+test('public capture stops before taking a screenshot on gated and failed pages', async () => {
+  for (const gate of [
+    { status: 403 }, { url: 'https://example.com/sign-in' }, { heading: 'Sign in' },
+    { text: 'Subscribe to continue' }, { challenge: true }, { title: 'Vercel Security Checkpoint' },
+  ]) {
+    const page = {
+      async route() {},
+      url: () => gate.url || 'https://example.com/demo',
+      async goto() { return { status: () => gate.status || 200, ok: () => !gate.status }; },
+      async evaluate() { return gate; },
+      async screenshot() { assert.fail('A gated view must never be captured'); },
+    };
+    await assert.rejects(capturePublicPage(page, 'https://example.com/demo'), /Stopped at public capture gate/);
+  }
+});
+
+test('concurrent same-name uploads preserve separate images and reject explicit ID conflicts', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fref-collision-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const out = path.join(tmp, 'refs');
+  const inputs = [600, 700].map((width) => {
+    const dir = path.join(tmp, String(width));
+    fs.mkdirSync(dir);
+    const input = path.join(dir, 'sample.png');
+    fs.writeFileSync(input, makeMiniPng(width, 800));
+    return input;
+  });
+  await Promise.all(inputs.map((input) => promisify(execFile)(process.execPath,
+    [script, 'register', `--file=${input}`, `--out=${out}`])));
+  const manifestPath = path.join(out, 'manifest.json');
+  const before = fs.readFileSync(manifestPath, 'utf8');
+  const entries = JSON.parse(before).entries;
+  assert.deepEqual(entries.map((entry) => entry.id).sort(), ['sample', 'sample-2']);
+  assert.deepEqual(entries.map((entry) => parseImageDimensions(fs.readFileSync(path.join(out, entry.file))).width).sort(), [600, 700]);
+  const result = runCli(['register', `--file=${inputs[0]}`, `--out=${out}`, '--id=SAMPLE']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ID already exists/);
+  assert.equal(fs.readFileSync(manifestPath, 'utf8'), before);
 });

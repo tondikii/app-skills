@@ -22,7 +22,7 @@ Load [execution-protocols.md](references/execution-protocols.md) once before dis
 3. **Exit Gate (all must pass before handing off):**
    - Full `typecheck`, `lint`, `format:check`, `unit` + `integration`, `build` (skip any already green on the exact final commit).
    - **Committed E2E tests** passing target `FLW-*` and open controls (see [e2e-web.md](references/e2e-web.md) / [e2e-mobile.md](references/e2e-mobile.md)); must run in CI.
-   - **Visual parity** *(if UI)*: capture app screenshots and compare against `docs/design/screens/`; open BOTH images yourself before judging; run `npx --yes impeccable@4.13.20 detect src/` (0 high findings).
+   - **Visual parity** *(if UI)*. Follow the task prototype links and compare matching PNGs and control/state behavior using the [visual QA protocol](references/execution-protocols.md#3-visual-qa-rule).
    - **NFR gates** (see [nfr-gates.md](references/nfr-gates.md)): axe 0 serious/critical, Lighthouse >= `NFR-*` threshold (web), bundle size, dependency audit.
    - **Diff-scoped review** (`MILESTONE_BASE_SHA..HEAD`): `app-review` (0 CRITICAL, 0 HIGH).
    - **README & Quickstart**: update `README.md` with shipped features and real screenshots, run the Quickstart verbatim, verify `node .agents/bin/appctl.mjs check readme`.

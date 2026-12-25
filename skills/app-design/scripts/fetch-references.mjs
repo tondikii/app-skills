@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 // Visual reference catalog lookup, iTunes screenshot fetch, local upload registration, and promotion helper.
-// Zero-dependency (Node >= 18).
+// Node >= 18. Only browser commands require Playwright.
 // Usage:
+//   node fetch-references.mjs catalog --need=<id> --surfaces=<ids> --platform=<id> [--stage=primary|secondary|general]
+//   node fetch-references.mjs capture --source-id=<id> [--url=<public example>] [--selector=<css>] [--viewport=desktop|mobile]
+//   node fetch-references.mjs contact-sheet [--ids=<ids>]
 //   node fetch-references.mjs catalog --archetype=<name> [--surfaces=a,b] [--include-user-upload] [--format=table|json]
-//   node fetch-references.mjs itunes --term="<query>" [--country=us] [--limit=5] [--device=iphone|ipad] [--max-images=2] [--out=docs/design/references]
+//   node fetch-references.mjs itunes --term="<query>" --country=<SPEC region> [--limit=5] [--device=iphone|ipad] [--max-images=2] [--out=docs/design/references]
 //   node fetch-references.mjs register --file=<path> --source-id=<id> --name="<Product>" [--role=domain-peer] [--url="https://..."] [--out=docs/design/references]
 //   node fetch-references.mjs promote (--id=<id> | --file=<path>) [--slot=R1] [--out=docs/design/references]
 
+import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -109,6 +114,30 @@ export function queryCatalog(catalog, { archetype, surfaces = [], includeUserUpl
     sources,
     excluded_user_upload_count: includeUserUpload ? 0 : excludedUserUpload.length,
     excluded_user_upload_ids: includeUserUpload ? [] : excludedUserUpload.map((s) => s.id),
+  };
+}
+
+export function queryNeeds(catalog, { need, surfaces = [], platform, stage = 'primary', includeUserUpload = false }) {
+  const needs = catalog.needs || {};
+  if (!platform) throw new Error('Need-based lookup requires --platform=<id>');
+  for (const id of [need, ...surfaces, platform].filter(Boolean)) {
+    if (!Object.hasOwn(needs, id)) throw new Error(`Unknown need, surface or platform "${id}"`);
+  }
+  if (!['primary', 'secondary', 'general'].includes(stage)) throw new Error(`Unknown stage "${stage}"`);
+
+  const general = needs[platform];
+  const groups = [...new Set([need, ...surfaces].filter(Boolean))].map((id) => needs[id]);
+  const targeted = groups.length ? groups : [general];
+  const byId = new Map(catalog.sources.map((source) => [source.id, source]));
+  const eligible = (id) => byId.has(id) && (includeUserUpload || byId.get(id).access_tier !== 'user-upload');
+  const take = (ids, seen = []) => [...new Set(ids)].filter((id) => eligible(id) && !seen.includes(id)).slice(0, 8);
+  const primary = take(targeted.flatMap((group) => group.primary));
+  const secondary = take(targeted.flatMap((group) => group.secondary), primary);
+  const ids = stage === 'primary' ? primary : stage === 'secondary' ? secondary :
+    take([...general.primary, ...general.secondary], [...primary, ...secondary]);
+  return { need: need || null, surfaces, platform, stage,
+    itunes_terms: [...new Set(targeted.flatMap((group) => group.itunes_terms || []))],
+    sources: ids.map((id) => byId.get(id)),
   };
 }
 
@@ -256,14 +285,71 @@ function writeManifest(outDir, manifest) {
   fs.mkdirSync(outDir, { recursive: true });
   manifest.updated_at = new Date().toISOString().slice(0, 10);
   const manifestPath = path.join(outDir, 'manifest.json');
-  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  const temporary = path.join(outDir, `.manifest-${randomUUID()}.tmp`);
+  try {
+    fs.writeFileSync(temporary, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' });
+    fs.renameSync(temporary, manifestPath);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
   return manifestPath;
 }
 
-function upsertEntry(manifest, entry) {
-  const idx = manifest.entries.findIndex((e) => e.id === entry.id || e.file === entry.file);
-  if (idx >= 0) manifest.entries[idx] = { ...manifest.entries[idx], ...entry };
-  else manifest.entries.push(entry);
+async function withManifestLock(outDir, action) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const lock = path.join(outDir, '.manifest.lock');
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    try {
+      fs.mkdirSync(lock);
+      break;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (Date.now() >= deadline) throw new Error(`Manifest lock is busy: ${lock}. Remove the empty directory only after confirming the writer exited.`);
+      await delay(50);
+    }
+  }
+  try {
+    return action(readManifest(outDir));
+  } finally {
+    fs.rmdirSync(lock);
+  }
+}
+
+async function saveCandidate(outDir, { baseId, explicit = false, buf, dims, metadata, device }) {
+  const ext = dims.format === 'jpeg' ? 'jpg' : dims.format;
+  const candidatesDir = path.join(outDir, 'candidates');
+  return withManifestLock(outDir, (manifest) => {
+    fs.mkdirSync(candidatesDir, { recursive: true });
+    const used = (id) => manifest.entries.some((entry) =>
+      entry.id.toLowerCase() === id || path.basename(entry.file, path.extname(entry.file)).toLowerCase() === id)
+      || fs.existsSync(path.join(candidatesDir, `${id}.${ext}`));
+    if (explicit && used(baseId)) throw new Error(`Candidate ID already exists: ${baseId}`);
+    let id = baseId;
+    for (let suffix = 2; used(id); suffix++) id = `${baseId}-${suffix}`;
+    const file = `candidates/${id}.${ext}`;
+    const entry = {
+      id, ...metadata, file, ...dims,
+      aspect_ratio: Number((dims.width / dims.height).toFixed(3)),
+      bytes: buf.length, needs_visual_screening: true, warnings: buildImageWarnings(dims, device),
+      selected: false, selected_file: null, added_at: new Date().toISOString().slice(0, 10),
+    };
+    const destination = path.join(outDir, file);
+    const fd = fs.openSync(destination, 'wx');
+    try {
+      try {
+        fs.writeFileSync(fd, buf);
+      } finally {
+        fs.closeSync(fd);
+      }
+      manifest.entries.push(entry);
+      writeManifest(outDir, manifest);
+    } catch (error) {
+      fs.rmSync(destination, { force: true });
+      throw error;
+    }
+    return entry;
+  });
 }
 
 async function fetchWithLimits(url, { accept = '*/*' } = {}) {
@@ -293,14 +379,24 @@ function cmdCatalog(flags) {
   const surfaces = typeof flags.surfaces === 'string'
     ? flags.surfaces.split(',').map((s) => s.trim()).filter(Boolean)
     : [];
-  const res = queryCatalog(catalog, {
-    archetype: typeof flags.archetype === 'string' ? flags.archetype : undefined,
-    surfaces,
-    includeUserUpload: Boolean(flags['include-user-upload']),
-  });
+  const res = flags.need !== undefined || flags.platform !== undefined || flags.stage !== undefined
+    ? queryNeeds(catalog, { need: flags.need, surfaces, platform: flags.platform, stage: flags.stage,
+      includeUserUpload: Boolean(flags['include-user-upload']) })
+    : queryCatalog(catalog, {
+      archetype: typeof flags.archetype === 'string' ? flags.archetype : undefined,
+      surfaces,
+      includeUserUpload: Boolean(flags['include-user-upload']),
+    });
 
   if (flags.format === 'json') {
     console.log(JSON.stringify(res, null, 2));
+    return;
+  }
+
+  if (res.stage) {
+    console.log(`${res.stage} | ${res.need || res.platform} | ${res.sources.length} sources`);
+    for (const source of res.sources) console.log(`${source.id} | ${source.access_tier} | ${source.url}`);
+    if (res.itunes_terms.length) console.log(`iTunes terms: ${res.itunes_terms.join(', ')}`);
     return;
   }
 
@@ -316,63 +412,46 @@ function cmdCatalog(flags) {
   }
 }
 
+export function itunesSearchUrl(term, country, limit) {
+  if (!/^[a-z]{2}$/i.test(country || '')) throw new Error('itunes requires --country=<two-letter SPEC region>');
+  return 'https://itunes.apple.com/search?' + new URLSearchParams({
+    term, entity: 'software', country: country.toLowerCase(), limit: String(limit),
+  });
+}
+
 async function cmdItunes(flags) {
   const term = typeof flags.term === 'string' ? flags.term.trim() : '';
   if (!term) throw new Error('itunes requires --term="<query>"');
-  const country = typeof flags.country === 'string' ? flags.country.trim().toLowerCase() : 'us';
+  const country = typeof flags.country === 'string' ? flags.country.trim().toLowerCase() : '';
   const limit = Math.max(1, Math.min(Number(flags.limit) || 5, 10));
   const device = flags.device === 'ipad' ? 'ipad' : 'iphone';
   const maxImages = Math.max(1, Math.min(Number(flags['max-images']) || 2, MAX_IMAGES_PER_RUN));
   const outDir = path.resolve(typeof flags.out === 'string' ? flags.out : DEFAULT_OUT_DIR);
-  const candidatesDir = path.join(outDir, 'candidates');
-  fs.mkdirSync(candidatesDir, { recursive: true });
-
-  const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=software&country=${encodeURIComponent(country)}&limit=${limit}`;
+  const searchUrl = itunesSearchUrl(term, country, limit);
   const { buf } = await fetchWithLimits(searchUrl, { accept: 'application/json' });
   const payload = JSON.parse(buf.toString('utf8'));
   const items = filterAndNormalizeItunes(payload, { device, maxImages, maxTotal: MAX_IMAGES_PER_RUN });
 
-  const manifest = readManifest(outDir);
   const downloaded = [];
   for (const item of items) {
     try {
       const img = await fetchWithLimits(item.imageUrl, { accept: 'image/*' });
       const dims = parseImageDimensions(img.buf);
-      const ext = dims ? (dims.format === 'jpeg' ? '.jpg' : `.${dims.format}`) : path.extname(item.fileName);
-      const fileName = `${item.slug}-${item.index}${ext}`;
-      const absPath = path.join(candidatesDir, fileName);
-      fs.writeFileSync(absPath, img.buf);
-      const warnings = buildImageWarnings(dims, device);
-      const entry = {
-        id: item.id,
-        name: item.name,
-        source_id: 'itunes-search-api',
-        access_tier: 'auto',
-        role: 'candidate',
-        url: item.appUrl || item.imageUrl,
-        file: `candidates/${fileName}`,
-        format: dims ? dims.format : ext.slice(1),
-        width: dims ? dims.width : null,
-        height: dims ? dims.height : null,
-        aspect_ratio: dims ? Number((dims.width / dims.height).toFixed(3)) : null,
-        bytes: img.buf.length,
-        needs_visual_screening: true,
-        warnings,
-        selected: false,
-        selected_file: null,
-        added_at: new Date().toISOString().slice(0, 10),
-      };
-      upsertEntry(manifest, entry);
+      if (!dims) throw new Error('Response is not a supported screenshot');
+      const entry = await saveCandidate(outDir, {
+        baseId: item.id, buf: img.buf, dims, device,
+        metadata: { name: item.name, source_id: 'itunes-search-api', access_tier: 'auto',
+          role: 'candidate', url: item.appUrl || item.imageUrl, country },
+      });
       downloaded.push(entry);
     } catch (err) {
       console.error(`warning: skipped ${item.id}: ${err.message}`);
     }
   }
-  const manifestPath = writeManifest(outDir, manifest);
-  console.log(`downloaded ${downloaded.length}/${items.length} screenshot(s) -> ${manifestPath}`);
+  console.log(`downloaded ${downloaded.length}/${items.length} screenshot(s) to ${outDir}`);
 }
 
-function cmdRegister(flags) {
+async function cmdRegister(flags) {
   const catalog = loadCatalog(flags.catalog || DEFAULT_CATALOG_PATH);
   const url = typeof flags.url === 'string' ? flags.url.trim() : null;
   const blocked = url ? isUserUploadDomain(url, catalog) : null;
@@ -406,53 +485,21 @@ function cmdRegister(flags) {
   }
 
   const outDir = path.resolve(typeof flags.out === 'string' ? flags.out : DEFAULT_OUT_DIR);
-  const candidatesDir = path.join(outDir, 'candidates');
-  fs.mkdirSync(candidatesDir, { recursive: true });
-
   const name = typeof flags.name === 'string' && flags.name.trim() ? flags.name.trim() : path.basename(srcFile, ext);
   const sourceId = typeof flags['source-id'] === 'string' && flags['source-id'].trim() ? flags['source-id'].trim() : 'user-upload';
   const catalogEntry = (catalog.sources || []).find((s) => s.id === sourceId);
   const role = typeof flags.role === 'string' && flags.role.trim() ? flags.role.trim() : 'candidate';
-  const slug = slugify(flags.id || name);
-
-  let relFile;
-  const normalizedSrc = path.normalize(srcFile);
-  const normalizedOut = path.normalize(outDir) + path.sep;
-  if (normalizedSrc.startsWith(normalizedOut)) {
-    relFile = path.relative(outDir, srcFile).replace(/\\/g, '/');
-  } else {
-    const destName = `${slug}${ext}`;
-    const destPath = path.join(candidatesDir, destName);
-    fs.copyFileSync(srcFile, destPath);
-    relFile = `candidates/${destName}`;
+  if (flags.id !== undefined && (typeof flags.id !== 'string' || !flags.id.trim())) {
+    throw new Error('--id requires a value');
   }
-
-  const manifest = readManifest(outDir);
-  const entry = {
-    id: slug,
-    name,
-    source_id: sourceId,
-    access_tier: catalogEntry ? catalogEntry.access_tier : 'user-upload',
-    role,
-    url,
-    file: relFile,
-    format: dims.format,
-    width: dims.width,
-    height: dims.height,
-    aspect_ratio: Number((dims.width / dims.height).toFixed(3)),
-    bytes: buf.length,
-    needs_visual_screening: true,
-    warnings: buildImageWarnings(dims),
-    selected: false,
-    selected_file: null,
-    added_at: new Date().toISOString().slice(0, 10),
-  };
-  upsertEntry(manifest, entry);
-  const manifestPath = writeManifest(outDir, manifest);
-  console.log(`registered ${entry.id} (${dims.width}x${dims.height} ${dims.format}) -> ${manifestPath}`);
+  const entry = await saveCandidate(outDir, {
+    baseId: slugify(flags.id || name), explicit: flags.id !== undefined, buf, dims,
+    metadata: { name, source_id: sourceId, access_tier: catalogEntry?.access_tier || 'user-upload', role, url },
+  });
+  console.log(`registered ${entry.id} (${dims.width}x${dims.height} ${dims.format}) -> ${outDir}`);
 }
 
-function cmdPromote(flags) {
+async function cmdPromote(flags) {
   const outDir = path.resolve(typeof flags.out === 'string' ? flags.out : DEFAULT_OUT_DIR);
   const id = typeof flags.id === 'string' ? flags.id.trim() : '';
   const fileArg = typeof flags.file === 'string' ? flags.file.trim() : '';
@@ -461,33 +508,98 @@ function cmdPromote(flags) {
     throw new Error('promote requires --id=<entry-id> or --file=<path>');
   }
 
-  const manifest = readManifest(outDir);
-  const fileBase = fileArg ? path.basename(fileArg) : '';
-  const fileNorm = fileArg ? fileArg.replace(/\\/g, '/') : '';
-  const entry = manifest.entries.find((e) => {
-    if (id && e.id === id) return true;
-    if (fileArg && (e.file === fileNorm || path.basename(e.file) === fileBase)) return true;
-    return false;
+  await withManifestLock(outDir, (manifest) => {
+    const fileBase = fileArg ? path.basename(fileArg) : '';
+    const fileNorm = fileArg ? fileArg.replace(/\\/g, '/') : '';
+    const entry = manifest.entries.find((e) => {
+      if (id && e.id === id) return true;
+      if (fileArg && (e.file === fileNorm || path.basename(e.file) === fileBase)) return true;
+      return false;
+    });
+    if (!entry) {
+      throw new Error(`Candidate not found in manifest: ${id || fileArg}`);
+    }
+
+    const srcPath = path.join(outDir, entry.file);
+    if (!fs.existsSync(srcPath)) {
+      throw new Error(`Candidate file missing on disk: ${srcPath}`);
+    }
+    const selectedDir = path.join(outDir, 'selected');
+    fs.mkdirSync(selectedDir, { recursive: true });
+    const destName = entry.selected_file ? path.basename(entry.selected_file) : path.basename(entry.file);
+    const destPath = path.join(selectedDir, destName);
+    const created = !fs.existsSync(destPath);
+    if (created || !entry.selected_file) fs.copyFileSync(srcPath, destPath, fs.constants.COPYFILE_EXCL);
+
+    entry.selected = true;
+    entry.selected_file = `selected/${destName}`;
+    if (slot) entry.slot = slot;
+    let manifestPath;
+    try {
+      manifestPath = writeManifest(outDir, manifest);
+    } catch (error) {
+      if (created) fs.rmSync(destPath, { force: true });
+      throw error;
+    }
+    console.log(`promoted ${entry.id} -> ${entry.selected_file}${slot ? ` (${slot})` : ''} (${manifestPath})`);
   });
-  if (!entry) {
-    throw new Error(`Candidate not found in manifest: ${id || fileArg}`);
-  }
+}
 
-  const srcPath = path.join(outDir, entry.file);
-  if (!fs.existsSync(srcPath)) {
-    throw new Error(`Candidate file missing on disk: ${srcPath}`);
-  }
-  const selectedDir = path.join(outDir, 'selected');
-  fs.mkdirSync(selectedDir, { recursive: true });
-  const destName = path.basename(entry.file);
-  const destPath = path.join(selectedDir, destName);
-  fs.copyFileSync(srcPath, destPath);
+function browserUrl(rawUrl, catalog) {
+  const url = validateHttpsUrl(rawUrl);
+  const gated = isUserUploadDomain(rawUrl, catalog);
+  if (gated) throw new Error(`Refusing browser capture from user-upload domain "${gated.name}"`);
+  return url;
+}
 
-  entry.selected = true;
-  entry.selected_file = `selected/${destName}`;
-  if (slot) entry.slot = slot;
-  const manifestPath = writeManifest(outDir, manifest);
-  console.log(`promoted ${entry.id} -> ${entry.selected_file}${slot ? ` (${slot})` : ''} (${manifestPath})`);
+async function cmdBrowser(flags, command) {
+  const outDir = path.resolve(typeof flags.out === 'string' ? flags.out : DEFAULT_OUT_DIR);
+  const catalog = loadCatalog(flags.catalog || DEFAULT_CATALOG_PATH);
+  const source = catalog.sources.find((entry) => entry.id === flags['source-id']);
+  const sheets = command === 'contact-sheet';
+  const viewport = flags.viewport || 'desktop';
+  if (!['desktop', 'mobile'].includes(viewport)) throw new Error('Choose --viewport=desktop or mobile');
+  const validateUrl = (url) => browserUrl(url, catalog);
+  let url;
+  let entries;
+  if (sheets) {
+    const ids = typeof flags.ids === 'string' ? flags.ids.split(',') : [];
+    const manifest = readManifest(outDir);
+    entries = ids.length ? ids.map((id) => {
+      const entry = manifest.entries.find((candidate) => candidate.id === id);
+      if (!entry) throw new Error(`Candidate not found: ${id}`);
+      return entry;
+    }) : manifest.entries;
+    if (!entries.length || entries.length > 10) throw new Error('Choose 1–10 candidates with --ids=<id,...>');
+  } else {
+    if (source?.access_tier !== 'public-browse') throw new Error('capture requires a public-browse --source-id');
+    url = validateUrl(flags.url || source.url).href;
+    if (flags.id !== undefined && (typeof flags.id !== 'string' || !flags.id.trim())) {
+      throw new Error('--id requires a value');
+    }
+  }
+  const { openBrowser, capturePublicPage, makeContactSheets } = await import('./reference-browser.mjs');
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage(viewport === 'mobile' && !sheets
+      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+      : { viewport: { width: 1440, height: 900 } });
+    if (sheets) {
+      await makeContactSheets(page, outDir, entries);
+      return;
+    }
+    const captured = await capturePublicPage(page, url, { validateUrl, selector: flags.selector });
+    if (captured.buf.length > MAX_FILE_BYTES) throw new Error('Screenshot exceeds the maximum file size');
+    const dims = parsePngDimensions(captured.buf);
+    const name = flags.name || source.name;
+    const entry = await saveCandidate(outDir, {
+      baseId: slugify(flags.id || name), explicit: flags.id !== undefined, buf: captured.buf, dims,
+      metadata: { name, source_id: source.id, access_tier: source.access_tier, role: 'candidate', url: captured.url },
+    });
+    console.log(`captured ${entry.id} -> ${path.join(outDir, entry.file)}`);
+  } finally {
+    await browser.close();
+  }
 }
 
 async function main() {
@@ -499,14 +611,18 @@ async function main() {
     case 'itunes':
       await cmdItunes(flags);
       break;
+    case 'capture':
+    case 'contact-sheet':
+      await cmdBrowser(flags, command);
+      break;
     case 'register':
-      cmdRegister(flags);
+      await cmdRegister(flags);
       break;
     case 'promote':
-      cmdPromote(flags);
+      await cmdPromote(flags);
       break;
     default:
-      console.error('usage: fetch-references.mjs <catalog|itunes|register|promote> [options]');
+      console.error('usage: fetch-references.mjs <catalog|itunes|capture|contact-sheet|register|promote> [options]');
       process.exit(2);
   }
 }

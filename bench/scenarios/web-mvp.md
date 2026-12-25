@@ -5,7 +5,7 @@
 
 ## Scripted answers
 - Stack: your recommendation. Auth: email and password. Deploy: none (local only).
-- Visual direction: the one that feels calmest and most readable.
+- Reference selection: pick the recommended reference if it feels calmest and most readable.
 - Anything else: "use your recommendation".
 
 ## Acceptance checks (1 point each)

@@ -1,0 +1,123 @@
+// Copy beside index.html. Run from the project root.
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+
+const index = 'docs/design/prototype/index.html';
+const viewports = {
+  desktop: { width: 1440, height: 900 },
+  mobile: { width: 390, height: 844 },
+};
+const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
+
+// Add every default screen and representative viewport, theme and overlay variants.
+const captures = [
+  // { link: index + '?screen=SCR-01&state=populated&theme=light', viewport: 'desktop', canonical: true },
+  // { link: index + '?screen=SCR-01&state=filter-open&theme=dark', viewport: 'mobile' },
+];
+
+// Add UI-driven assertions for every scoped FLW, including recovery and keyboard behavior.
+const flows = [
+  // { id: 'FLW-01', start: captures[0], async run(page) { ... } },
+];
+
+function captureCase({ link, viewport, canonical = false }) {
+  const [file, query] = (link || '').split('?');
+  assert.equal(path.resolve(file), path.resolve(index), 'Use a project prototype deep link');
+  assert.ok(Object.hasOwn(viewports, viewport), 'Choose --viewport=desktop or mobile');
+  const url = pathToFileURL(path.resolve(file));
+  url.search = query;
+  const screen = url.searchParams.get('screen');
+  const state = url.searchParams.get('state');
+  const theme = url.searchParams.get('theme');
+  assert.match(screen || '', /^SCR-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/);
+  assert.match(state || '', /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.match(theme || '', /^(light|dark)$/);
+  const suffix = canonical || state === 'populated' ? '' : `--${state}`;
+  return { url, viewport, file: `${screen}-${viewport}-${theme}${suffix}.png`, screen, state, theme };
+}
+
+async function openView(browser, view, run) {
+  const context = await browser.newContext({
+    viewport: viewports[view.viewport], colorScheme: view.theme,
+    hasTouch: view.viewport === 'mobile',
+  });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(view.url.href);
+    await page.locator(`[data-screen="${view.screen}"][data-state="${view.state}"][data-theme="${view.theme}"]`)
+      .waitFor({ state: 'visible', timeout: 5000 });
+    await run(page);
+    assert.deepEqual(errors, [], `Page errors at ${view.url}`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function scan(page, view) {
+  const { violations } = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+  assert.deepEqual(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })),
+    [], `Axe reported violations in ${view.file}`);
+  if (view.viewport === 'mobile') {
+    const small = await page.locator('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=switch], [role=radio]').evaluateAll(
+      (controls) => controls.filter((control) => {
+        if (control.closest('[inert], [aria-hidden=true]') || !control.checkVisibility()) return false;
+        const { width, height } = control.getBoundingClientRect();
+        return width < 44 || height < 44;
+      }).map((control) => control.getAttribute('aria-label') || control.innerText || control.outerHTML),
+    );
+    assert.deepEqual(small, [], `Touch targets below 44×44 CSS px in ${view.file}`);
+  }
+}
+
+const flags = new Map(process.argv.slice(2).map((arg) => {
+  const equal = arg.indexOf('=');
+  assert.ok(equal > 0, `Expected --name=value, got ${arg}`);
+  const flag = arg.slice(0, equal);
+  assert.ok(['--link', '--viewport', '--only'].includes(flag), `Unknown flag ${flag}`);
+  return [flag, arg.slice(equal + 1)];
+}));
+const extra = flags.has('--link');
+assert.ok(extra === flags.has('--viewport') && !(extra && flags.has('--only')), 'Use --link with --viewport, or use --only');
+const allViews = captures.map(captureCase);
+assert.equal(new Set(allViews.map((view) => view.file)).size, allViews.length, 'Duplicate screenshot filenames');
+const only = flags.get('--only')?.split(',');
+if (only) assert.ok(only.every((file) => allViews.some((view) => view.file === file)), 'Unknown --only screenshot');
+if (!extra) {
+  assert.ok(allViews.length, 'Fill in capture cases from FLOWS.md');
+}
+
+const lint = spawnSync(process.execPath, [
+  fileURLToPath(import.meta.resolve('@google/design.md')), 'lint', 'DESIGN.md',
+], { stdio: 'inherit' });
+assert.ifError(lint.error);
+assert.equal(lint.status, 0, 'DESIGN.md lint failed');
+
+const browser = await chromium.launch();
+const checked = extra ? [captureCase({ link: flags.get('--link'), viewport: flags.get('--viewport') })] : allViews;
+try {
+  await fs.mkdir('docs/design/screens', { recursive: true });
+  if (!extra) {
+    for (const flow of flows) {
+      await openView(browser, captureCase(flow.start), (page) => flow.run(page));
+      console.log(`PASS ${flow.id}`);
+    }
+  }
+  for (const view of checked) {
+    await openView(browser, view, async (page) => {
+      await scan(page, view);
+      if (!only || only.includes(view.file)) {
+        await page.screenshot({ path: path.join('docs/design/screens', view.file), animations: 'disabled' });
+      }
+    });
+    console.log(`PASS ${view.file}`);
+  }
+} finally {
+  await browser.close();
+}

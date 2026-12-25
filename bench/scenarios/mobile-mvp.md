@@ -5,7 +5,7 @@
 
 ## Scripted answers
 - Framework: your recommendation. Backend or sync: none.
-- Visual direction: the one that feels most motivating without clutter.
+- Reference selection: pick the recommended reference if it feels most motivating without clutter.
 - Anything else: "use your recommendation".
 
 ## Acceptance checks (1 point each)

@@ -11,9 +11,10 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) and [h
 
 ## Procedure
 
-1. **Read (1 batch):** run `node .agents/bin/appctl.mjs status`, then read `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/FLOWS.md`, and `DESIGN.md` (if `has_ui`). In `track: feature`, read the active `docs/changes/<NNN>-<slug>.md` instead and plan ONE milestone.
+1. **Read (1 batch):** run `node .agents/bin/appctl.mjs status`, then read `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/FLOWS.md`, and `DESIGN.md` (if `has_ui`). In `track: feature`, read the active `docs/changes/<NNN>-<slug>.md` instead and plan ONE milestone. Include the affected design handoff and existing architecture primitives for UI delta tasks.
 2. **Draft milestones & tasks:** use [milestone-templates.md](references/milestone-templates.md).
    - Full track: `M1` (Wave 0 scaffold + CI + core UI on mock/seeded data), `M2` (real persistence/API swap), `M3+` (auth/integrations/hardening).
+   - Every UI task cites related FR/BR and SCR/FLW/CMP IDs, links directly to the relevant prototype default and behavior/state views, and names production primitives or components to reuse. Link the tokens and matching PNG (or give the same check script command to generate it).
    - Every task has `RED` (failing test first, skip only config/scaffold/prototype), implementation, `GREEN` (targeted check exit 0 + atomic commit), and `REVIEW` if `Risk: auth|money|migration|sync|security`.
    - Verify 100% ID coverage: `node .agents/bin/appctl.mjs check ids`.
    - Set `steps["app-plan"].status = "in_progress"`.

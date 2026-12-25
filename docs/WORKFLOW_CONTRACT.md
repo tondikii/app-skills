@@ -5,7 +5,11 @@ Authoritative contract for `app-skills` v2. Shared fragments live in `shared/` a
 ## 1. Core Skills (6)
 
 `app-workflow` -> `app-define` -> `app-architect` -> `app-design` -> `app-plan` -> `app-execute`.
-Optional add-ons under `addons/` (`app-design-figcraft`, `app-design-opendesign`) replace only the prototype/screenshot authoring step of `app-design`.
+Optional add-ons under `addons/` (`app-design-figcraft`, `app-design-opendesign`) support canvas or artboard authoring within `app-design`. The handoff still includes a complete interactive prototype.
+
+## Design handoff
+
+Reference selection is an explicit stop before HTML authoring. At Architecture+Design review the interactive prototype, representative captures and tested scope. UI tasks point to the root DESIGN.md handoff and link to prototype states. Execution compares matching PNGs and exercises the linked behavior.
 
 ## 2. Tracks (3)
 

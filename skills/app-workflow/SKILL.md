@@ -36,7 +36,7 @@ Unclear which track: ask ONE question (Recommended option first), then stop.
 5. **Route** to the `next:` skill and follow its `SKILL.md`:
    - Start/resume: first non-done step. If a step is `in_progress` with its artifact present and not yet approved: ask approve/revise at its gate, then stop.
    - `has_ui: false`: `app-design` is skipped automatically.
-   - `design_addon` is `figcraft` or `opendesign`: `app-design` delegates the visual steps to that add-on.
+   - `design_addon` is `figcraft` or `opendesign`: `app-design` uses the selected add-on for canvas or artboard authoring and keeps the interactive prototype handoff.
    - Upstream revision requested: re-run that skill in update mode, then list impacted downstream docs.
    - Skip request for a mandatory step: warn once, then stop for the answer.
    - All planning done: route to `app-execute` for `active_milestone`.

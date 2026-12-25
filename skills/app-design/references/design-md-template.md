@@ -1,6 +1,6 @@
 # DESIGN.md Template (Google DESIGN.md format + app-skills sections)
 
-Write root `DESIGN.md`. YAML front matter holds normative tokens; prose explains why. Validate with `npx --yes @google/design.md@0.5.0 lint DESIGN.md`. Token references use `{path.to.token}`.
+Write root `DESIGN.md`. YAML front matter holds normative tokens; prose explains why. Validate with `npx --yes @google/design.md@0.5.0 lint DESIGN.md`. Token references use `{path.to.token}`. The project exporter reads `colors-dark` for dark overrides. The upstream linter reports it as an extension.
 
 ````markdown
 ---
@@ -9,7 +9,7 @@ colors:            # light theme base; define dark overrides under colors-dark w
   primary: "#..."
   on-primary: "#..."
   secondary: "#..."
-  tertiary: "#..."      # the single accent; interactive emphasis only
+  tertiary: "#..."      # accent role chosen for this product
   neutral: "#..."       # canvas
   surface: "#..."
   on-surface: "#..."
@@ -42,16 +42,16 @@ components:
 ---
 
 ## Overview
-<aesthetic direction, mood, 2-3 reference products (see docs/design/references/direction.md), density, theme (light/dark/both).>
+<Product character, density and approved theme. Link the selected evidence in the handoff below.>
 
 ## Colors
-<Role of each token. Accent budget <= 10% of area. Contrast pairs verified AA.>
+<Role of each token. Verified WCAG 2.2 AA contrast pairs.>
 
 ## Typography
 <Voice, scale usage, tabular-nums for numbers, tracking rules.>
 
 ## Layout
-<Grid, spacing rhythm 4/8, max content width, nav chrome (sidebar | top-nav | bottom tabs), breakpoints.>
+<Grid, product spacing, max content width, nav chrome (sidebar | top-nav | bottom tabs), breakpoints.>
 
 ## Elevation
 <Surface layering; borders for controls, shadows only for floating overlays; z-index scale.>
@@ -62,27 +62,17 @@ components:
 ## Components
 <Variants and states per component class (default, hover, focus, disabled, loading, error).>
 
-## Do's and Don'ts
-- Do: <...>
-- Don't: <...> (include project bans: gradient-purple default, card-in-card, ...)
-
-## Layout Archetypes (per `SCR-*`)
-| SCR | Archetype (list+detail, form page, dashboard, ...) | Primary region | Key `CMP-*` |
-|---|---|---|---|
-
-## Component Reuse Matrix (`CMP-*`)
-| CMP | Name | Layer (`ui` or `shared`) | Used by `SCR-*` | Variants/states |
+## Design handoff
+| Selected reference | Decision and target layout | `SCR-*` / `FLW-*` / `CMP-*` | Prototype views | Reuse from architecture |
 |---|---|---|---|---|
+| R1, link to selected evidence | Pattern adopted, project adaptation, and any pattern avoided | IDs | [Default](docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light), relevant state links | Primitive, shared component or owner |
 
-## Complex Controls Contract
-<One row per control present in FLOWS.md; see complex-controls-checklist.md. Locked library from ARCHITECTURE.md.>
-| Control | Library | Open/search/empty/disabled/error behavior | Keyboard | Touch/overflow |
-|---|---|---|---|---|
+Map every scoped screen and affected shared component. Cite an existing `direction.md` for legacy evidence when applicable. Use `FLOWS.md` for step order and state inventory and `ARCHITECTURE.md` for production primitive definitions.
 
-## Reference Realization Matrix
-| Ref ID | Trait / Pattern | `DESIGN.md` Token or Section | Target `SCR-*` / `CMP-*` | Fidelity Check |
+### Complex controls
+| Control / CMP | Behavior the screenshot cannot show | Keyboard and focus | Mobile adaptation | Prototype state |
 |---|---|---|---|---|
-| `R1` | `<e.g., borderless tonal KPI tiles>` | `{colors.surface}`, `## Elevation` | `SCR-01` / `CMP-02` | `<side-by-side visual check>` |
+| <Control> | <Selection, validation, recovery or dismissal> | <Open, navigate, Escape and return focus> | <Layout, touch targets, scroll and overlay handling> | <Deep link> |
 
 ## Feedback & A11y
 <Toasts vs inline errors, destructive confirm vs undo, focus ring, focus order, reduced motion, touch target >= 44px, WCAG AA, microcopy tone.>

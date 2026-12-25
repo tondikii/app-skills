@@ -107,82 +107,82 @@
     {
       "id": "square",
       "name": "Square",
-      "url": "https://squareup.com",
+      "url": "https://squareup.com/help/us/en/article/8334-set-up-item-grid",
       "categories": ["web-saas", "tablet-pos", "mobile"],
-      "access_tier": "public-browse",
+      "access_tier": "user-upload",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Official product site for POS, payments, and merchant dashboards."
+      "notes": "Point-of-sale layout instructions. Use an actual product screen from the public iTunes listing or supplied by the user."
     },
     {
       "id": "stripe",
       "name": "Stripe",
-      "url": "https://stripe.com",
+      "url": "https://docs.stripe.com/dashboard/basics",
       "categories": ["web-saas", "components"],
-      "access_tier": "public-browse",
+      "access_tier": "limited-preview",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Benchmark for fintech typography, tabular-nums, dense tables, and calm tonal hierarchy."
+      "notes": "Dashboard reference documentation. Use a public rendered product example or supplied screenshot."
     },
     {
       "id": "linear",
       "name": "Linear",
-      "url": "https://linear.app",
+      "url": "https://linear.app/docs/custom-views",
       "categories": ["web-saas", "desktop", "monorepo"],
       "access_tier": "public-browse",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "High-craft dark/light SaaS and desktop workspace benchmark; strong density and keyboard-first UX."
+      "notes": "Custom views documentation with rendered Linear UI."
     },
     {
       "id": "ramp",
       "name": "Ramp",
-      "url": "https://ramp.com",
+      "url": "https://support.ramp.com/",
       "categories": ["web-saas"],
-      "access_tier": "public-browse",
+      "access_tier": "limited-preview",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Clean B2B finance dashboard, ledger tables, and approval flows."
+      "notes": "Support landing page. Use a specific article with product UI if one is available."
     },
     {
       "id": "mercury",
       "name": "Mercury",
-      "url": "https://mercury.com",
+      "url": "https://support.mercury.com/hc/en-us",
       "categories": ["web-saas"],
-      "access_tier": "public-browse",
+      "access_tier": "user-upload",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Calm banking UI with strong neutral surface ladder and minimal accent usage."
+      "notes": "Support site returned an anti-bot challenge. Use an uploaded screenshot."
     },
     {
       "id": "vercel",
       "name": "Vercel",
-      "url": "https://vercel.com",
+      "url": "https://vercel.com/docs/observability",
       "categories": ["web-saas", "components"],
       "access_tier": "public-browse",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Developer dashboard and Geist aesthetic benchmark."
+      "notes": "Real observability dashboard screenshot examples."
     },
     {
       "id": "cal-com",
       "name": "Cal.com",
-      "url": "https://cal.com",
+      "url": "https://cal.com/rick/get-rick-rolled?user=rick",
       "categories": ["web-saas"],
       "access_tier": "public-browse",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Scheduling UI, calendar pickers, and settings forms."
+      "notes": "Public booking UI showing the calendar and time slot selection. Do not submit a booking."
     },
     {
       "id": "toast",
       "name": "Toast",
-      "url": "https://pos.toasttab.com",
+      "url": "https://support.toasttab.com/",
       "categories": ["web-saas", "tablet-pos"],
-      "access_tier": "public-browse",
+      "access_tier": "user-upload",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Restaurant POS and back-office operations UI."
+      "notes": "Support landing page. Use an actual POS screenshot from a local upload."
     },
     {
       "id": "kombai",
@@ -307,22 +307,22 @@
     {
       "id": "raycast",
       "name": "Raycast",
-      "url": "https://www.raycast.com",
+      "url": "https://manual.raycast.com/quicklinks",
       "categories": ["desktop"],
       "access_tier": "public-browse",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Command-palette and keyboard-centric desktop utility benchmark."
+      "notes": "Quicklinks documentation with real command and settings screens."
     },
     {
       "id": "notion",
       "name": "Notion",
-      "url": "https://www.notion.so",
+      "url": "https://www.notion.com/help/views-filters-and-sorts",
       "categories": ["desktop", "web-saas", "monorepo"],
       "access_tier": "public-browse",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Cross-platform workspace balancing document readability with dense structured views."
+      "notes": "Database view documentation with real filter and settings examples."
     },
     {
       "id": "designspells",
@@ -443,6 +443,470 @@
       "content_type": "cli-framework",
       "quality_gate": null,
       "notes": "Python TUI framework with CSS-like layout and rich terminal widgets."
+    },
+    {
+      "id": "60fps",
+      "name": "60fps.design",
+      "url": "https://60fps.design/",
+      "categories": ["mobile"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "iOS interaction clips and real app screens."
+    },
+    {
+      "id": "minimal-gallery",
+      "name": "Minimal Gallery",
+      "url": "https://minimal.gallery/",
+      "categories": ["landing"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Screenshots of public websites. Use for landing work."
+    },
+    {
+      "id": "httpster",
+      "name": "Httpster",
+      "url": "https://httpster.net/",
+      "categories": ["landing"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Screenshots of public websites. Use for landing work."
+    },
+    {
+      "id": "saaslandingpage",
+      "name": "SaaS Landing Page",
+      "url": "https://saaslandingpage.com/",
+      "categories": ["landing"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "SaaS marketing page examples."
+    },
+    {
+      "id": "supahero",
+      "name": "Supahero",
+      "url": "https://supahero.io/",
+      "categories": ["landing"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Marketing hero examples with thumbnails."
+    },
+    {
+      "id": "navbar-gallery",
+      "name": "Navbar Gallery",
+      "url": "https://www.navbar.gallery/",
+      "categories": ["landing"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Desktop and mobile website navbar screenshots."
+    },
+    {
+      "id": "shadcn-blocks",
+      "name": "shadcn/ui Blocks",
+      "url": "https://ui.shadcn.com/blocks",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Rendered dashboard, sidebar and form block examples."
+    },
+    {
+      "id": "tremor",
+      "name": "Tremor",
+      "url": "https://www.tremor.so/",
+      "categories": ["web-saas"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Dashboard templates with screenshots and linked previews."
+    },
+    {
+      "id": "carbon",
+      "name": "IBM Carbon",
+      "url": "https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Data tables, filtering toolbars and pagination diagrams."
+    },
+    {
+      "id": "ant-design",
+      "name": "Ant Design",
+      "url": "https://ant.design/components/table/",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Live table, filtering and selection examples."
+    },
+    {
+      "id": "atlassian",
+      "name": "Atlassian Design System",
+      "url": "https://atlassian.design/components/select/examples",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Select and dropdown component examples."
+    },
+    {
+      "id": "primer",
+      "name": "GitHub Primer",
+      "url": "https://primer.style/product/components/select-panel/",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "SelectPanel component documentation."
+    },
+    {
+      "id": "govuk",
+      "name": "GOV.UK Design System",
+      "url": "https://design-system.service.gov.uk/components/date-input/",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Rendered date-input examples."
+    },
+    {
+      "id": "uswds",
+      "name": "U.S. Web Design System",
+      "url": "https://designsystem.digital.gov/components/step-indicator/",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Step indicator examples."
+    },
+    {
+      "id": "nhs",
+      "name": "NHS Service Manual",
+      "url": "https://service-manual.nhs.uk/design-system/components/summary-list",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Live summary list examples."
+    },
+    {
+      "id": "datavizproject",
+      "name": "Data Viz Project",
+      "url": "https://datavizproject.com/",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Visualization examples for chart selection."
+    },
+    {
+      "id": "growth-design",
+      "name": "Growth.Design Case Studies",
+      "url": "https://growth.design/case-studies",
+      "categories": ["flows"],
+      "access_tier": "limited-preview",
+      "origin": "added",
+      "notes": "Public case-study previews. Stop if an account or subscription is required."
+    },
+    {
+      "id": "ecomm-design",
+      "name": "Ecomm.design",
+      "url": "https://ecomm.design/",
+      "categories": ["landing"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Screenshots of storefronts with links to public shops."
+    },
+    {
+      "id": "shape-of-ai",
+      "name": "Shape of AI",
+      "url": "https://www.shapeof.ai/",
+      "categories": ["web-saas"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "AI UI patterns with product examples."
+    },
+    {
+      "id": "gnome-hig",
+      "name": "GNOME HIG",
+      "url": "https://developer.gnome.org/hig/",
+      "categories": ["desktop"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "GNOME layout and navigation guidelines with illustrated pattern pages."
+    },
+    {
+      "id": "android-tv",
+      "name": "Android TV Design",
+      "url": "https://developer.android.com/design/ui/tv",
+      "categories": ["mobile"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "TV focus navigation and component examples."
+    },
+    {
+      "id": "wear-os",
+      "name": "Wear OS Design",
+      "url": "https://developer.android.com/design/ui/wear",
+      "categories": ["mobile"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Wear OS layout and component examples."
+    },
+    {
+      "id": "chrome-ext",
+      "name": "Chrome Extensions Docs",
+      "url": "https://developer.chrome.com/docs/extensions/develop/ui",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Screenshots of extension menus, icons and history pages."
+    },
+    {
+      "id": "vscode-ux",
+      "name": "VS Code UX Guidelines",
+      "url": "https://code.visualstudio.com/api/ux-guidelines/overview",
+      "categories": ["desktop"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Screenshots of real VS Code extension surfaces."
+    },
+    {
+      "id": "slack-blockkit",
+      "name": "Slack Block Kit",
+      "url": "https://docs.slack.dev/block-kit/",
+      "categories": ["components"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Public block documentation and examples. The external builder requires sign-in."
+    },
+    {
+      "id": "telegram-miniapps",
+      "name": "Telegram Mini Apps",
+      "url": "https://core.telegram.org/bots/webapps",
+      "categories": ["mobile"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Public Mini App button and layout examples."
+    },
+    {
+      "id": "interfaceingame",
+      "name": "Interface In Game",
+      "url": "https://interfaceingame.com/",
+      "categories": ["mobile"],
+      "access_tier": "public-browse",
+      "origin": "added",
+      "notes": "Game UI screenshots and video grouped by game and screen type."
+    },
+    {
+      "id": "baymard",
+      "name": "Baymard Institute",
+      "url": "https://baymard.com/ecommerce-design-examples",
+      "categories": ["landing"],
+      "access_tier": "limited-preview",
+      "origin": "added",
+      "notes": "Ecommerce research examples with limited public access. Stop at paid content."
     }
-  ]
+  ],
+  "needs": {
+    "pos-retail": {
+      "when": "Kasir, POS, stok, restoran",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web"],
+      "primary": ["itunes-search-api", "shopify-polaris"],
+      "secondary": ["saasinterface", "mobbin"],
+      "itunes_terms": ["kasir", "point of sale", "restaurant pos"]
+    },
+    "fintech-banking": {
+      "when": "Bank, e-wallet, keuangan pribadi, akuntansi",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web"],
+      "primary": ["itunes-search-api", "stripe", "carbon", "ant-design"],
+      "secondary": ["refero", "mobbin"],
+      "itunes_terms": ["e-wallet", "expense tracker", "mobile banking"]
+    },
+    "ecommerce-marketplace": {
+      "when": "Toko online, marketplace, checkout",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web"],
+      "primary": ["baymard", "ecomm-design", "shopify-polaris"],
+      "secondary": ["itunes-search-api", "pageflows", "land-book"],
+      "itunes_terms": ["marketplace", "online shop"]
+    },
+    "food-delivery-ondemand": {
+      "when": "Pesan antar, ojek, jasa on-demand",
+      "archetypes": ["mobile-local-db", "mobile-fullstack"],
+      "primary": ["itunes-search-api", "mobbin"],
+      "secondary": ["pageflows", "refero", "material-3"],
+      "itunes_terms": ["food delivery", "ride hailing"]
+    },
+    "booking-scheduling": {
+      "when": "Reservasi, janji temu, tiket, travel",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web"],
+      "primary": ["cal-com", "itunes-search-api"],
+      "secondary": ["mobbin", "refero", "govuk"],
+      "itunes_terms": ["booking hotel", "appointment"]
+    },
+    "health-fitness": {
+      "when": "Klinik, telemedis, olahraga, kebiasaan",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web"],
+      "primary": ["itunes-search-api", "nhs"],
+      "secondary": ["60fps", "mobbin", "screensdesign"],
+      "itunes_terms": ["telemedicine", "habit tracker", "workout"]
+    },
+    "education-lms": {
+      "when": "Belajar, kursus, kuis",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web"],
+      "primary": ["itunes-search-api", "mobbin"],
+      "secondary": ["refero", "growth-design"],
+      "itunes_terms": ["language learning", "online course"]
+    },
+    "social-community-chat": {
+      "when": "Sosial media, komunitas, chat",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web"],
+      "primary": ["itunes-search-api", "mobbin"],
+      "secondary": ["refero", "60fps"],
+      "itunes_terms": ["chat", "community"]
+    },
+    "media-streaming": {
+      "when": "Video, musik, podcast, bacaan",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "desktop"],
+      "primary": ["itunes-search-api", "mobbin"],
+      "secondary": ["60fps", "android-tv"],
+      "itunes_terms": ["music streaming", "podcast"]
+    },
+    "productivity-collaboration": {
+      "when": "Todo, catatan, project management",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web", "desktop"],
+      "primary": ["linear", "notion"],
+      "secondary": ["atlassian", "saasinterface", "refero"],
+      "itunes_terms": ["todo", "notes"]
+    },
+    "crm-erp-admin": {
+      "when": "CRM, ERP, HR, backoffice",
+      "archetypes": ["client-only-web", "fullstack-web"],
+      "primary": ["saasinterface", "saasframe", "shopify-polaris"],
+      "secondary": ["ant-design", "atlassian", "carbon", "nicelydone"]
+    },
+    "analytics-dashboard": {
+      "when": "Dashboard, grafik, laporan",
+      "archetypes": ["client-only-web", "fullstack-web", "desktop"],
+      "primary": ["tremor", "shadcn-blocks", "saasui"],
+      "secondary": ["datavizproject", "carbon", "vercel"]
+    },
+    "developer-tool": {
+      "when": "API console, devtool, observability",
+      "archetypes": ["client-only-web", "fullstack-web", "desktop"],
+      "primary": ["vercel", "linear", "primer"],
+      "secondary": ["shadcn-blocks", "refero"]
+    },
+    "ai-chat-app": {
+      "when": "Chatbot, copilot, generator",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web", "desktop"],
+      "primary": ["shape-of-ai", "refero"],
+      "secondary": ["mobbin", "raycast"],
+      "itunes_terms": ["ai assistant"]
+    },
+    "government-public-service": {
+      "when": "Layanan publik, formulir panjang",
+      "archetypes": ["client-only-web", "fullstack-web"],
+      "primary": ["govuk", "uswds"],
+      "secondary": ["nhs"]
+    },
+    "landing-page": {
+      "when": "Halaman marketing",
+      "archetypes": ["client-only-web", "fullstack-web"],
+      "primary": ["land-book", "lapa-ninja", "saaslandingpage"],
+      "secondary": ["onepagelove", "landingfolio", "supahero", "navbar-gallery", "shadcn-blocks", "minimal-gallery", "httpster", "godly", "awwwards"],
+      "note": "godly/awwwards hanya untuk marketing, bukan UI aplikasi"
+    },
+    "onboarding-auth-checkout": {
+      "when": "Alur daftar, login, onboarding, bayar",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web"],
+      "primary": ["growth-design", "govuk", "refero"],
+      "secondary": ["pageflows", "mobbin", "screensdesign"]
+    },
+    "forms-complex-controls": {
+      "when": "Tabel, filter, date picker, drawer, wizard",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web", "desktop"],
+      "primary": ["component-gallery", "govuk", "shopify-polaris"],
+      "secondary": ["ant-design", "carbon", "designsystems-surf"]
+    },
+    "motion-microinteraction": {
+      "when": "Animasi dan detail interaksi",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web"],
+      "primary": ["designspells", "60fps"],
+      "secondary": ["screensdesign"]
+    },
+    "components-ui-kit": {
+      "when": "Komponen dan design system",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "client-only-web", "fullstack-web", "desktop"],
+      "primary": ["component-gallery", "designsystems-surf", "shadcn-blocks"],
+      "secondary": ["figma-community", "material-3", "uiverse"]
+    },
+    "transactional-email": {
+      "when": "Email verifikasi, struk, notifikasi",
+      "archetypes": ["mobile-fullstack", "fullstack-web"],
+      "primary": ["reallygoodemails"],
+      "secondary": ["saasframe"]
+    },
+    "mobile-general": {
+      "when": "App mobile di luar domain di atas",
+      "archetypes": ["mobile-local-db", "mobile-fullstack"],
+      "primary": ["itunes-search-api", "mobbin", "material-3", "apple-hig-macos"],
+      "secondary": ["60fps", "screensdesign", "refero", "pixlpin", "component-gallery", "nhs"]
+    },
+    "web-general": {
+      "when": "Web app di luar domain di atas",
+      "archetypes": ["client-only-web", "fullstack-web"],
+      "primary": ["saasui", "saasinterface", "refero"],
+      "secondary": ["saasframe", "nicelydone", "kombai", "pixlpin", "dribbble", "shadcn-blocks", "ant-design"]
+    },
+    "desktop-macos": {
+      "when": "App macOS",
+      "archetypes": ["desktop"],
+      "primary": ["apple-hig-macos", "raycast"],
+      "secondary": ["linear", "notion"]
+    },
+    "desktop-windows": {
+      "when": "App Windows",
+      "archetypes": ["desktop"],
+      "primary": ["fluent-2"],
+      "secondary": ["notion", "linear"]
+    },
+    "desktop-linux": {
+      "when": "App Linux",
+      "archetypes": ["desktop"],
+      "primary": ["gnome-hig"],
+      "secondary": ["component-gallery"]
+    },
+    "browser-extension": {
+      "when": "Ekstensi browser",
+      "archetypes": ["client-only-web"],
+      "primary": ["chrome-ext"],
+      "secondary": ["raycast", "component-gallery"]
+    },
+    "editor-extension": {
+      "when": "Ekstensi VS Code",
+      "archetypes": ["desktop"],
+      "primary": ["vscode-ux"],
+      "secondary": ["primer"]
+    },
+    "chat-platform-app": {
+      "when": "Bot Slack atau Telegram Mini App",
+      "archetypes": ["client-only-web", "fullstack-web"],
+      "primary": ["slack-blockkit", "telegram-miniapps"],
+      "secondary": ["shape-of-ai"]
+    },
+    "tv-app": {
+      "when": "Aplikasi TV",
+      "archetypes": ["mobile-fullstack"],
+      "primary": ["android-tv"],
+      "secondary": ["apple-hig-macos"]
+    },
+    "wearable": {
+      "when": "Smartwatch",
+      "archetypes": ["mobile-local-db", "mobile-fullstack"],
+      "primary": ["wear-os", "apple-hig-macos"],
+      "secondary": ["itunes-search-api"]
+    },
+    "game-ui": {
+      "when": "Menu dan HUD game",
+      "archetypes": ["mobile-local-db", "mobile-fullstack", "desktop"],
+      "primary": ["interfaceingame"],
+      "secondary": ["itunes-search-api"]
+    },
+    "cli-tui": {
+      "when": "CLI atau TUI (hanya jika diminta)",
+      "archetypes": ["cli-api"],
+      "primary": ["clig-dev", "awesome-tuis"],
+      "secondary": ["charm", "textual", "component-gallery"]
+    }
+  }
 }

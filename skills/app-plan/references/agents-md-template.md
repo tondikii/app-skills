@@ -17,7 +17,7 @@ Target **50-80 lines** (hard max **100**), verified with `node .agents/bin/appct
 ## 2. Hard Guardrails
 1. **Boundaries**: `docs/ARCHITECTURE.md` §§6-7; zero cross-feature internal imports/cycles; domain-agnostic `components/ui/`.
 2. **DRY**: Inspect shared layers before write; **Rule of Two**; single-source schemas.
-3. **UI Controls** *(if UI)*: Follow `DESIGN.md` tokens and locked `components/ui/` primitives. On web, ban raw `<select>`, `<input type="date">`, `alert()`/`confirm()`, clipped menus. Compare screenshots with `docs/design/screens/`.
+3. **UI Controls** *(if UI)*: Follow `DESIGN.md` tokens and locked `components/ui/` primitives. On web, ban raw `<select>`, `<input type="date">`, `alert()`/`confirm()`, clipped menus. Use task deep links for states and behavior. Compare matching viewport and theme PNGs in `docs/design/screens/`.
 4. **Standards**: IDs `<fmt>`, UTC ISO-8601, money `<unit>`, typed errors, no silent `catch {}`, structured logs (no stray `console.log`/`print`).
 5. **Repo Seam** *(if persistent)*: UI calls repository interfaces only (zero hardcoded mock arrays).
 6. **Verification Gate**: Never claim done/pass/fixed without running the fresh command (exit `0` + output). No `@ts-ignore`, unchecked `any`, skipped tests, or lint disables.

@@ -17,7 +17,7 @@ Add-on for `app-design` when `.agents/workflow-state.json` sets `design_addon: "
 1. **Detect**: check if `od` (Open Design CLI, Apache-2.0, `nexu-io/open-design`) is installed (`od --version`) or if its MCP server is already active.
    - Missing: explain the setup and show `od mcp install <agent> --print` so the user can review it before running. Ask once: install manually and continue / fall back to `design_addon: none` (plain HTML prototype). Stop until answered.
    - Available: confirm MCP connection or CLI help.
-2. **Design on canvas**: load root `DESIGN.md` tokens and `docs/FLOWS.md` hero `SCR-*` list into Open Design. Build 2-3 hero screens with real `SPEC.md` copy, light and dark themes, and open states for complex controls.
-3. **Iterate via comments**: let the user inspect and add pin-to-comment feedback if requested, then apply changes on the canvas and back-sync any token changes into root `DESIGN.md`.
-4. **Export back to the repo**: export HTML/CSS prototypes into `docs/design/prototype/<SCR>.html` (linking `tokens.css` or self-contained).
-5. **Return to `app-design`**: run the Playwright screenshot loop, view the PNGs, run `impeccable detect` and the 10-point quality bar, then proceed to the Architecture+Design gate.
+2. **Design on canvas**. Load selected references, root `DESIGN.md` tokens and the scoped inventory in `docs/FLOWS.md`. Use the canvas to design the scoped screens and states with product copy.
+3. **Apply feedback**. Use pin-to-comment edits when requested and sync token changes to `DESIGN.md`.
+4. **Export**. Consolidate the result into `docs/design/prototype/index.html` with shared `tokens.css`, deep links, working controls and complete scoped flows under the [prototype protocol](../../skills/app-design/references/prototype-protocol.md). Integrate canvas exports into the single HTML entry when the exporter emits separate files.
+5. **Return to app-design**. Use the same project check script, review and approval gate.

@@ -26,4 +26,4 @@ appId: com.example.app
 6. Safe areas, keyboard avoidance, bottom sheets/pickers open state, and touch targets >= 44px.
 
 ## Visual Parity
-Compare simulator screenshots at phone viewport against the 390x844 HTML prototype references in `docs/design/screens/`. Open both images yourself before judging parity.
+Compare simulator screenshots at phone viewport against the 390x844 HTML prototype references in `docs/design/screens/`. Follow the [visual QA protocol](execution-protocols.md#3-visual-qa-rule) for paired PNGs and linked prototype behavior.

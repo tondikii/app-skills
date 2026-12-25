@@ -47,3 +47,7 @@ node /path/to/app-skills/skills/app-workflow/scripts/appctl.mjs check all
 # 2. Structural scenario scorecard + test run
 node /path/to/app-skills/evals/grade-project.mjs --scenario=web-mvp --project=. --run-tests
 ```
+
+## UI task handoff example
+
+A task to implement an inventory filter cites `SCR-01`, `FLW-02` and `CMP-03`. Its default and open-filter prototype links use `docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light` and `docs/design/prototype/index.html?screen=SCR-01&state=filter-open&theme=light`. The task points to `docs/design/prototype/tokens.css` and the filter primitive in `ARCHITECTURE.md`. Compare the app against `SCR-01-mobile-light.png`. If the open-filter capture is absent, run the project check script with the open-filter link and `--viewport=mobile`, then compare the resulting `SCR-01-mobile-light--filter-open.png` and test Escape and focus restoration in both surfaces.

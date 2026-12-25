@@ -1,38 +1,29 @@
-# Prototype Protocol (HTML prototype + real screenshots)
+# Interactive prototype and verification
 
-Goal: give the user and the later `app-execute` visual parity check **real rendered images**, using only HTML/CSS and Playwright, in any harness.
+## Build
 
-## 1. Tokens
-Export tokens from `DESIGN.md` (front matter) to CSS variables:
-`node <skill-dir>/scripts/export-tokens.mjs DESIGN.md docs/design/prototype/tokens.css` (also `--tailwind` to emit a Tailwind theme snippet). Dark values go under `[data-theme="dark"]`. Wave 0 of `app-execute` reuses this file or the Tailwind snippet as the app's token source.
+After reference selection, build one `docs/design/prototype/index.html` with plain HTML/CSS/JS, shared components, exported `tokens.css` and shared simulated data. Use the product's copy and identity. Adapt approved structural and visual patterns. Keep production primitive choices in `ARCHITECTURE.md` and ordered flows and state inventory in `FLOWS.md`.
 
-## 2. Directions (only when the user has not chosen a direction)
-After [visual-reference-discovery.md](visual-reference-discovery.md): build ONE `docs/design/prototype/directions.html` synthesized from `docs/design/references/shortlist.md` (3–5 references), showing the same hero screen in 3 contrasting directions using real copy from `SPEC.md`. Label each option with its source reference badges (`R1`–`R5`), Visual DNA summary, and trade-offs. Screenshot it, view it, and ask ONE question to choose (Recommended first; allow mixing traits from `R1`–`R5` or supplying own references). Skip this step if the user supplied a direction.
+Every scoped screen must be reachable and every scoped flow runnable through the UI. Wire relevant controls, navigation, overlay dismissal, Back behavior, form validation, confirmation and recovery. Provide realistic populated, empty, loading and error states where inventoried. Use a common deep-link form `index.html?screen=SCR-01&state=populated&theme=light`. Link overlay and recovery views the same way. Set the rendered root's `data-screen`, `data-state` and `data-theme` once the linked view is ready. Document direct links, selected-reference patterns and production component reuse in `DESIGN.md`.
 
-## 3. Prototype screens
-- One HTML file per hero `SCR-*` (default 2-3 heroes; expand for user requests or unrepresented important patterns: the most-used screen, the densest form/table, one empty/first-run state) in `docs/design/prototype/<SCR>.html`, linking `tokens.css`. No frameworks, no build; inline small JS only to toggle open states.
-- **Token-only discipline**: every color, radius, spacing, and font value in prototype HTML must reference `tokens.css` variables — do not hardcode stray hex values that drift from `direction.md`.
-- Real content from `SPEC.md` (names, numbers, currency); never lorem.
-- States per hero: populated, empty, loading, error, plus every complex control OPEN (select, date picker, dialog, drawer) via `?state=<name>` or `data-state`.
-- Light AND dark if the theme includes both. Mobile-native apps: the prototype is the visual reference at 390x844; parity in the simulator is checked in `app-execute`.
+## Check and capture
 
-## 4. Screenshots
+Copy [check-prototype.mjs](check-prototype.mjs) into `docs/design/prototype/`. Install `playwright`, `@axe-core/playwright` and `@google/design.md@0.5.0` as project dev dependencies and install Chromium with `npx playwright install chromium`. Fill in the capture list and Playwright interaction cases in that script from the scope. Run it from project root:
 
-Create a minimum coverage matrix mapping important tasks, data, states and open controls to viewport and scoped theme. Cover each relevant viewport, theme and important control at least once; avoid an unnecessary full cross product. Re-capture only affected entries after changes.
-Use Playwright (install on demand, no project dependency needed yet):
+```sh
+node docs/design/prototype/check-prototype.mjs
 ```
-npx --yes playwright@1.66.1 install chromium
-npx --yes playwright@1.66.1 screenshot --viewport-size=1440,900 --color-scheme=light "file:///<abs>/docs/design/prototype/<SCR>.html?state=populated" docs/design/screens/<SCR>-desktop-light.png
+
+The script lints DESIGN.md, exercises the interaction cases, runs axe and generates PNGs. Test every scoped FLW through the UI, including actual state changes and recovery. Check both desktop (1440×900) and phone (390×844), and scoped themes. Capture the default view for each screen, plus representative samples of the other viewport, theme and opened overlays. Native mobile defaults to phone. Canonical filenames are `docs/design/screens/<SCR>-<viewport>-<theme>.png` with `desktop` or `mobile` as viewport. Keep the default view in its canonical file. Set `canonical: true` in its capture case when the default state is something other than `populated`. Give supplemental state captures the suffix `--<state>` before `.png`.
+
+For additional parity views use the same script with a quoted deep link and viewport. Pass `--only=<comma-separated PNG names>` during critique to refresh existing capture cases while running all checks.
+
+```sh
+node docs/design/prototype/check-prototype.mjs --link="docs/design/prototype/index.html?screen=SCR-01&state=error&theme=dark" --viewport=mobile
 ```
-*(Use forward slashes in `<abs>` on Windows.)*
-Include `390,844` (`-mobile-`) and `--color-scheme=dark` (`-dark`) where scoped in the matrix. Name: `docs/design/screens/<SCR>-<viewport>-<theme>.png` (open-state variants: `<SCR>-<state>-<viewport>-<theme>.png`). Script the matrix entries, not a full cross product by default. If a browser cannot be installed, say so and fall back to DOM/metric checks; do not claim visual verification.
 
-## 5. Look at them yourself
-Open every screenshot with your harness's image-view method before critique. Do not present images you have not viewed.
+## Review the evidence
 
-## 6. Critique loop (max 3 rounds)
-1. `npx --yes @google/design.md@0.5.0 lint DESIGN.md` (contrast, broken refs). Fix errors.
-2. `npx --yes impeccable@4.13.20 detect docs/design/prototype/` (deterministic anti-slop detector; `detect` only, never `install`). Fix high findings. If unavailable, use the [quality bar](design-quality-bar.md) alone.
-3. Walk the 10-point [quality bar](design-quality-bar.md) against the screenshots.
-4. **Reference Fidelity Audit (side-by-side)**: open each `docs/design/references/selected/<file>.png` beside `docs/design/screens/<SCR>-<viewport>-<theme>.png` and check 5 items: (a) shell/nav rhythm, (b) surface ladder & anti box-soup, (c) typography hierarchy, tracking & `tabular-nums`, (d) accent budget `<= 10%`, (e) all 3–5 signature patterns in `direction.md` and `Reference Realization Matrix` actually rendered. When a reference conflicts with accessibility, **WCAG AA + touch targets (`>= 44px`) + `FLOWS.md` complex controls always win**.
-5. List defects, fix HTML/tokens, re-screenshot only changed screens. Still failing after round 3: show remaining defects honestly at the gate.
+Open captures beside the chosen reference PNGs. Check layout, navigation, visual hierarchy, typography, density and each adopted pattern against the screen's needs. Check WCAG 2.2 AA with axe and manual review. Verify contrast, visible and unobscured focus, focus order, keyboard operation, 44×44 CSS px touch targets, reflow and reduced motion. For overlays check initial focus, Escape, focus containment for modals, return focus, layering and clipping on mobile. Verify text wrapping and that loading, empty and error states communicate the next action.
+
+Use at most two critique rounds. Fix specific defects and refresh only changed captures. Optionally use pinned `npx --yes impeccable@4.13.20 detect docs/design/prototype/` for diagnosis. If image viewing is unavailable, report DOM and metric evidence and identify visual review as pending.

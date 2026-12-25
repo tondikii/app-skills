@@ -10,7 +10,7 @@
 5. Accessibility scan on key screens via `@axe-core/playwright` (see [nfr-gates.md](nfr-gates.md)).
 
 ## Visual Parity Screenshots
-Save screenshots to `tests/e2e/screenshots/<SCR>-<viewport>-<theme>.png` at `1440x900` (desktop) and `390x844` (mobile), light and dark if scoped. Open BOTH the app screenshot and `docs/design/screens/<SCR>-*.png` with your harness's image-view method before claiming parity.
+Save screenshots to `tests/e2e/screenshots/<SCR>-<viewport>-<theme>.png` at `1440x900` (desktop) and `390x844` (mobile), light and dark if scoped. Follow the [visual QA protocol](execution-protocols.md#3-visual-qa-rule) for paired PNGs and linked prototype behavior.
 
 ## Running
 - Start the app via Playwright `webServer` config (preferred) so CI runs identically.

@@ -15,7 +15,7 @@ Use the subagent mechanism for your harness from [harness adapters](_shared-harn
 ```markdown
 # Delta Subagent Brief (do not restate AGENTS.md)
 Role: .agents/subagents/<role>.md | Task(s): <IDs> in docs/tasks/M<n>-<slug>.md
-Owned: <paths> | Deltas: <changed exports|"none"> | Ref: <docs/design/screens/<SCR>-*.png if UI>
+Owned: <paths> | Deltas: <changed exports|"none"> | Ref: <prototype deep link and matching PNG if UI>
 Verify: <quiet cmd>; temp-log long output, tail on fail.
 Return (<= 10 lines): Status | Files | Verify (exit/counts) | Risks
 ```
@@ -26,7 +26,9 @@ Return (<= 10 lines): Status | Files | Verify (exit/counts) | Risks
 - Stop after **3 distinct failed attempts** on the same issue.
 
 ## 3. Visual QA Rule
-Before judging or reporting visual parity, open BOTH the reference PNG (`docs/design/screens/<SCR>-*.png`) and the real app screenshot with your harness's image-view method. If your harness cannot view images, state that explicitly and report DOM/metric checks only. When visual drift is detected, also consult root `DESIGN.md` `## Reference Realization Matrix` and `docs/design/references/direction.md` so fixes preserve the selected design intent.
+Use the UI task's `SCR/FLW/CMP` IDs, deep links and primitive references. Capture the real app and open it beside `docs/design/screens/<SCR>-<viewport>-<theme>.png` using matching CSS viewport, theme and state. Generate an unsampled comparison via `node docs/design/prototype/check-prototype.mjs --link="<project-root deep link>" --viewport=<desktop|mobile>`. Supplemental PNGs use the `--<state>` suffix.
+
+Open the linked prototype, run the control and recovery paths in both surfaces, and compare keyboard behavior, overlay focus/dismissal, responsiveness, copy and states. Check layout, hierarchy, typography and density against the DESIGN.md handoff and the selected references. For older handoffs use the existing screen PNG, prototype if available, and any existing `direction.md`. Report only DOM and metric evidence if images cannot be opened. Apply the [UI and accessibility checks](nfr-gates.md) before the Exit Gate.
 
 ## 4. Completion Report Template
 
@@ -40,7 +42,7 @@ Before judging or reporting visual parity, open BOTH the reference PNG (`docs/de
 | Typecheck / Lint / Format / Build | PASS | `<cmd>` (exit 0) |
 | Unit & Integration | PASS | `<X passed, 0 failed>` |
 | E2E Test Files (CI) | PASS | `<spec paths>`; `<FLW-*>`; 0 console/net errors |
-| Visual Parity *(if UI)* | PASS / N/A | vs. `docs/design/screens/`; `impeccable detect` 0 high |
+| Visual Parity *(if UI)* | PASS / N/A | matching PNGs, prototype interactions, accessibility and unresolved findings |
 | Accessibility & NFR | PASS / N/A | axe 0 serious/critical; Lighthouse / audit |
 | Diff-Scoped Review | PASS | `0 CRITICAL, 0 HIGH` (`<BASE>..HEAD`) |
 | README & Quickstart | PASS | `appctl check readme` exit 0; Quickstart run verbatim |

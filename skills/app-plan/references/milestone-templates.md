@@ -40,7 +40,7 @@ Append post-milestone tweaks as `M<n>-FIX-01` inside `M<n>-<slug>.md`, verify, b
 - [ ] Full `<typecheck>`, `<lint>`, `<format:check>`, `<build>` exit `0` (quiet logs; once)
 - [ ] `<unit + integration tests>` pass (incl. `M2+` regressions)
 - [ ] E2E test files (`tests/e2e/*.spec.ts` or `.maestro/*.yaml`) pass target `FLW-*`, open controls, 0 console/net errors, and run in CI
-- [ ] Visual parity checked against `docs/design/screens/`; `npx --yes impeccable@4.13.20 detect src/` 0 high findings *(if UI)*
+- [ ] Visual parity, keyboard, overlay and state behavior checked against linked PNGs and prototype views *(if UI)*
 - [ ] Accessibility (axe 0 serious/critical) & Lighthouse >= `NFR-*` threshold *(if web)*
 - [ ] Diff-scoped `app-review` (0 CRITICAL, 0 HIGH)
 - [ ] `README.md` updated, Quickstart verified verbatim, `node .agents/bin/appctl.mjs check readme` exit `0`
@@ -64,6 +64,7 @@ Append post-milestone tweaks as `M<n>-FIX-01` inside `M<n>-<slug>.md`, verify, b
 **Files:** Create: `<paths>` | Modify: `<paths>` | Test: `<paths>`
 **Interfaces:** Consumes: `<exact imports>` | Produces: `<exact exports>`
 **Steps:**
+- **UI handoff** *(if UI)*. `SCR-*` / `FLW-*` / `CMP-*`, [default view](../design/prototype/index.html?screen=SCR-01&state=populated&theme=light), [state view](../design/prototype/index.html?screen=SCR-01&state=filter-open&theme=light), token CSS, reuse primitive/component from ARCHITECTURE.md, and matching desktop/mobile PNG or capture command.
 - [ ] RED: write failing test(s) for the behavior (FR/BR/state). Run -> paste failing output. (Skip only: config/scaffold/prototype.)
 - [ ] Implement reusing shared layers & locked controls (cite IDs; no prose copy).
 - [ ] GREEN: targeted tests + package check exit `0`; commit atomically on the milestone branch.
