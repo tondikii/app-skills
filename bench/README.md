@@ -47,7 +47,11 @@ This copies `bench/fixtures/pantry-base/`, initializes git on `main`, commits, t
 - **OpenCode**: `opencode stats` or TUI usage panel.
 - **Antigravity**: usage/credits panel for the conversation (or `NA`).
 
-Run each scenario at least twice per configuration and compare medians.
+For each of web-mvp, brownfield-feature and pantry-quick, run three matched baseline/candidate pairs. Alternate order: baseline first in pairs 1 and 3, candidate first in pair 2. Pin the exact skill commit, harness version, model, reasoning, fixture commit, brief, scripted answers, cache conditions and completion criteria for each pair. Keep traces and artifact evidence. Record failed or incomplete baseline runs rather than dropping them; if the baseline cannot achieve equivalent functionality, use a separately identified functional-fix-only commit as the optimization comparator.
+
+Record total input, cached input and output tokens, active and user-wait minutes, elapsed minutes, tool calls, interventions, retries and approval stops. Use `NA` when unavailable; do not infer a zero. Assess `quality` against the same requirements, applicable tests, visual quality, accessibility and approval compliance for both sides. Instruction bytes must reflect files actually read, not merely files available.
+
+The paired summary requires all three comparable pairs and passing quality on both sides. The initial targets are at least 20% fewer instruction bytes on quick and feature, at least 15% fewer total input/output tokens and 10% less active time, with full-track tokens and active time no worse. Missing evidence is inconclusive, never a pass.
 
 ## Planned cross-harness comparison
 

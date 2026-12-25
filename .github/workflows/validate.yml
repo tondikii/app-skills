@@ -4,24 +4,38 @@ on:
   push:
     branches: [main, v2]
   pull_request:
+  workflow_call:
 
 jobs:
-  validate:
+  static:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install test dependencies and browser
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-      - name: Check shared files in sync
-        run: node scripts/sync-shared.mjs --check
-      - name: Validate skills and addons
-        run: node scripts/validate-skills.mjs
-      - name: Run unit tests
-        run: node --test "tests/*.test.mjs"
-      - name: Run offline trigger evals
-        run: node evals/eval-triggers.mjs --mode=offline
+      - run: npm ci
+      - run: node scripts/sync-shared.mjs --check
+      - run: node scripts/validate-skills.mjs
+      - run: node evals/eval-triggers.mjs --mode=offline
+  node18:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - name: Smoke test helpers and installed adapters
+        run: node --test tests/appctl.test.mjs tests/session-start.test.mjs tests/install-project-kit.test.mjs tests/bench.test.mjs tests/evals.test.mjs
+  browser:
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run release checks
+        run: node scripts/prepare-release.mjs --check

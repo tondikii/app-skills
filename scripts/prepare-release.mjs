@@ -50,7 +50,7 @@ function runCheck() {
 
   runStep('sync-shared --check', process.execPath, ['scripts/sync-shared.mjs', '--check']);
   runStep('validate-skills', process.execPath, ['scripts/validate-skills.mjs']);
-  runStep('unit tests', process.execPath, ['--test', 'tests/']);
+  runStep('unit tests', process.execPath, ['--test']);
   runStep('offline trigger evals', process.execPath, ['evals/eval-triggers.mjs', '--mode=offline']);
 
   // Verify no unresolved TBD/TODO placeholders in UPSTREAM_PINS.md

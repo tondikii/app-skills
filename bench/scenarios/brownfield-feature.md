@@ -1,7 +1,7 @@
 # Scenario: brownfield-feature (add a feature to an existing app)
 
 ## Setup
-Use the app produced by `web-mvp` (any harness, any version) committed on `main` with a green test suite. Use the same starting commit for every run. Tag it `bench-base`.
+Run `node bench/init-brownfield-fixture.mjs --out=<new-directory>` to create the deterministic Pantry fixture. Start every run from its `bench-base` commit in a fresh directory or reset worktree, and record the fixture commit in the result.
 
 ## Brief (paste verbatim)
 > Add a shopping list to Pantry. From any item, "Add to shopping list" puts it on a list. The user can check items off while shopping, and "Mark purchased" moves checked items back into the pantry with a new quantity and expiry date they enter. Keep the existing look and feel.
