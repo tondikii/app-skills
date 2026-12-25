@@ -23,6 +23,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run format:check # when formatter script is configured
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
@@ -51,3 +52,9 @@ jobs:
 
 ## 4. Python / Go / Rust CLI or API
 - Replace `verify` commands with the ecosystem equivalents (e.g., `ruff`, `mypy`, `pytest`; `go vet`, `go test ./...`; `cargo clippy`, `cargo test`), plus dependency audit (`pip-audit` / `govulncheck` / `cargo audit`).
+
+## 5. Security Scanning & Release Smoke Checks *(Recommended)*
+- **Secret scanning:** add a pinned job using `gitleaks/gitleaks-action@v3` (with `fetch-depth: 0` on checkout) so committed keys/tokens fail CI.
+- **SAST *(if public/sensitive)*:** add GitHub CodeQL or pinned Semgrep rules for the active languages.
+- **Migration upgrade check *(if persistent DB)*:** apply migrations on both a fresh database and a seeded prior-schema fixture in CI.
+- **Preview deploy smoke test *(when deploying previews)*:** hit `/healthz`, primary deep link, and critical API route against the preview URL after deploy.

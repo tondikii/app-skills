@@ -90,10 +90,12 @@ Record active file roles, naming, responsibilities, and cross-cutting rules for 
 | :--- | :--- | :--- | :--- |
 | `<VAR>` | `server` | Yes | ... |
 
-## 10. Security, Caching, Sync & Observability
-- Boundary validation, parameterized queries, resource-level authz, output encoding, local storage protection.
-- Cache keys/invalidation, optimistic rollback, offline conflict policy (if scoped).
-- Operational signals required by the project, such as request IDs or health checks (if backend).
+## 10. Security, Privacy, Migrations & Observability
+*(Follow [security-and-privacy.md](security-and-privacy.md); mark inapplicable items `N/A - <reason>`.)*
+- Threat model & hardening: boundary validation, parameterized queries, resource-level authz/IDOR checks, CSP/HSTS/CSRF/CORS headers, SSRF allowlist, upload magic-bytes validation, rate limits, output encoding.
+- Privacy & governance: PII redaction in logs/traces, consent gating, data export & in-app account deletion, retention policy, sensitive audit logs.
+- Caching, sync & release safety: cache keys/invalidation, optimistic rollback, offline conflict policy, expand-and-contract migrations, backup/rollback plan, feature flags.
+- Observability & AI features *(if applicable)*: structured JSON logs with correlation IDs, `/healthz` + `/readyz`, private source maps; for LLM features add prompt-injection boundary, schema validation, cost caps, and CI eval set.
 
 ## 11. Testing & Wave 0 Quality Gates
 - Include shared enforcement and baseline compatibility checks here. Prove new structural guards with allowed and rejected examples. Link feature-specific tests and compatibility proofs to their tasks and CI suites. For headless projects, exercise the shipped endpoints or CLI commands.

@@ -20,10 +20,13 @@ appId: com.example.app
 ## Minimum Coverage
 1. Target `FLW-*` journeys from `docs/FLOWS.md`.
 2. Device permissions (deny and allow paths if scoped).
-3. Deep links (if scoped).
+3. Deep links / universal links / app links (if scoped).
 4. Offline / airplane mode behavior and reconnect (if scoped).
 5. Force-close and relaunch persistence (`stopApp` -> `launchApp`).
-6. Safe areas, keyboard avoidance, bottom sheets/pickers open state, and touch targets >= 44px.
+6. Safe areas, keyboard avoidance, bottom sheets/pickers open state, touch targets >= 44px, and Dynamic Type / font scaling.
+7. Gestures, system back navigation, and subtle haptic feedback alignment (where implemented).
+8. Push notification permission, denied fallback, and tap routing (if scoped).
+9. Minimum-supported-version / force-update gate (if paired with a versioned backend API).
 
 ## Visual Parity
 Compare simulator screenshots at phone viewport against the 390x844 HTML prototype references in `docs/design/screens/`. Follow the [visual QA protocol](execution-protocols.md#3-visual-qa-rule) for paired PNGs and linked prototype behavior.
