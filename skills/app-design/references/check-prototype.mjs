@@ -10,6 +10,7 @@ import AxeBuilder from '@axe-core/playwright';
 const index = 'docs/design/prototype/index.html';
 const viewports = {
   desktop: { width: 1440, height: 900 },
+  tablet: { width: 768, height: 1024 },
   mobile: { width: 390, height: 844 },
 };
 const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
@@ -34,7 +35,7 @@ const controls = [
 function captureCase({ link, viewport, canonical = false }) {
   const [file, query] = (link || '').split('?');
   assert.equal(path.resolve(file), path.resolve(index), 'Use a project prototype deep link');
-  assert.ok(Object.hasOwn(viewports, viewport), 'Choose --viewport=desktop or mobile');
+  assert.ok(Object.hasOwn(viewports, viewport), 'Choose --viewport=desktop, tablet, or mobile');
   const url = pathToFileURL(path.resolve(file));
   url.search = query;
   const screen = url.searchParams.get('screen');
@@ -47,20 +48,27 @@ function captureCase({ link, viewport, canonical = false }) {
   return { url, viewport, file: `${screen}-${viewport}-${theme}${suffix}.png`, screen, state, theme };
 }
 
-async function openView(browser, view, run) {
+async function openView(browser, view, run, { reducedMotion = 'no-preference' } = {}) {
   const context = await browser.newContext({
     viewport: viewports[view.viewport], colorScheme: view.theme,
-    hasTouch: view.viewport === 'mobile',
+    hasTouch: view.viewport === 'mobile' || view.viewport === 'tablet',
+    reducedMotion,
   });
   try {
     const page = await context.newPage();
     const errors = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    });
+    page.on('requestfailed', (req) => {
+      errors.push(`requestfailed: ${req.url()} (${req.failure()?.errorText || 'unknown'})`);
+    });
     await page.goto(view.url.href);
     await page.locator(`[data-screen="${view.screen}"][data-state="${view.state}"][data-theme="${view.theme}"]`)
       .waitFor({ state: 'visible', timeout: 5000 });
     await run(page);
-    assert.deepEqual(errors, [], `Page errors at ${view.url}`);
+    assert.deepEqual(errors, [], `Runtime errors at ${view.url}`);
   } finally {
     await context.close();
   }
@@ -70,6 +78,17 @@ async function scan(page, view) {
   const { violations } = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
   assert.deepEqual(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })),
     [], `Axe reported violations in ${view.file}`);
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  assert.ok(overflow.scrollWidth <= overflow.innerWidth + 1,
+    `Horizontal overflow in ${view.file}: scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`);
+  const brokenImages = await page.locator('img').evaluateAll((imgs) =>
+    imgs.filter((img) => !img.closest('[inert], [aria-hidden=true]') && img.checkVisibility() && (!img.complete || img.naturalWidth === 0))
+      .map((img) => img.getAttribute('src') || img.outerHTML),
+  );
+  assert.deepEqual(brokenImages, [], `Broken images in ${view.file}`);
   if (view.viewport === 'mobile') {
     const small = await page.locator('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=switch], [role=radio]').evaluateAll(
       (controls) => controls.filter((control) => {
@@ -80,6 +99,31 @@ async function scan(page, view) {
     );
     assert.deepEqual(small, [], `Touch targets below 44×44 CSS px in ${view.file}`);
   }
+}
+
+async function checkReducedMotion(browser, view) {
+  await openView(browser, view, async (page) => {
+    const offending = await page.evaluate((maxAllowed) => {
+      const parse = (value) => Math.max(0, ...String(value || '0s').split(',').map((part) => {
+        const s = part.trim();
+        if (s.endsWith('ms')) return parseFloat(s) / 1000 || 0;
+        if (s.endsWith('s')) return parseFloat(s) || 0;
+        return 0;
+      }));
+      const bad = [];
+      for (const el of document.querySelectorAll('*')) {
+        if (!el.checkVisibility() || el.closest('[data-motion="essential"], [role="progressbar"], [aria-hidden="true"]')) continue;
+        const cs = getComputedStyle(el);
+        const tDur = parse(cs.transitionDuration);
+        const aDur = cs.animationName && cs.animationName !== 'none' ? parse(cs.animationDuration) : 0;
+        if (tDur > maxAllowed || aDur > maxAllowed) {
+          bad.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} (transition=${cs.transitionDuration}, animation=${cs.animationName} ${cs.animationDuration})`);
+        }
+      }
+      return bad;
+    }, 0.01);
+    assert.deepEqual(offending, [], `Unguarded motion under prefers-reduced-motion: reduce in ${view.file} (add @media (prefers-reduced-motion: reduce) guard)`);
+  }, { reducedMotion: 'reduce' });
 }
 
 function controlCases(view) {
@@ -165,6 +209,7 @@ try {
   }
   for (const view of checked) {
     const cases = extra ? [] : controlCases(view);
+    await checkReducedMotion(browser, view);
     await openView(browser, view, async (page) => {
       if (!extra) await checkControlCoverage(page, view, cases);
       await scan(page, view);

@@ -69,3 +69,48 @@ test('fails cleanly on circular token reference and missing file', () => {
   assert.equal(cr.status, 1);
   assert.match(cr.stderr, /circular token reference/);
 });
+
+test('exports motion, elevation, z-index, and breakpoints extensions', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tok-ext-'));
+  const input = path.join(dir, 'DESIGN.md');
+  const cssOut = path.join(dir, 'tokens.css');
+  const twOut = path.join(dir, 'tailwind.theme.js');
+  const extended = `---
+name: Extended
+colors:
+  primary: "#112233"
+motion:
+  duration-fast: 150ms
+  easing-standard: cubic-bezier(0.2, 0, 0, 1)
+elevation:
+  md: 0 4px 12px rgba(0, 0, 0, 0.1)
+z-index:
+  modal: 400
+breakpoints:
+  md: 768px
+---
+`;
+  fs.writeFileSync(input, extended);
+  const rCss = spawnSync(process.execPath, [script, input, cssOut], { encoding: 'utf8' });
+  assert.equal(rCss.status, 0, rCss.stderr);
+  const css = fs.readFileSync(cssOut, 'utf8');
+  assert.match(css, /--motion-duration-fast: 150ms;/);
+  assert.match(css, /--motion-easing-standard: cubic-bezier\(0\.2, 0, 0, 1\);/);
+  assert.match(css, /--elevation-md: 0 4px 12px rgba\(0, 0, 0, 0\.1\);/);
+  assert.match(css, /--z-modal: 400;/);
+  assert.match(css, /--bp-md: 768px;/);
+
+  const rTw = spawnSync(process.execPath, [script, input, twOut, '--tailwind'], { encoding: 'utf8' });
+  assert.equal(rTw.status, 0, rTw.stderr);
+  const tw = fs.readFileSync(twOut, 'utf8');
+  assert.match(tw, /transitionDuration:/);
+  assert.match(tw, /'fast': 'var\(--motion-duration-fast\)'/);
+  assert.match(tw, /transitionTimingFunction:/);
+  assert.match(tw, /'standard': 'var\(--motion-easing-standard\)'/);
+  assert.match(tw, /boxShadow:/);
+  assert.match(tw, /'md': 'var\(--elevation-md\)'/);
+  assert.match(tw, /zIndex:/);
+  assert.match(tw, /'modal': 'var\(--z-modal\)'/);
+  assert.match(tw, /screens:/);
+  assert.match(tw, /'md': 'var\(--bp-md\)'/);
+});

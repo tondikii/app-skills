@@ -109,15 +109,22 @@ const light = [
   ...flat('radius', tokens.rounded),
   ...flat('space', tokens.spacing),
   ...flat('type', tokens.typography),
+  ...flat('motion', tokens.motion),
+  ...flat('elevation', tokens.elevation),
+  ...flat('z', tokens['z-index']),
+  ...flat('bp', tokens.breakpoints),
 ];
 const dark = flat('color', tokens['colors-dark']);
 const block = (sel, rows) => `${sel} {\n${rows.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n`;
 
-function tailwindMap(prefix, src) {
-  const entries = flat(prefix, src).map(([cssVar]) => {
-    const name = cssVar.slice(`--${prefix}-`.length);
-    return `        '${name}': 'var(${cssVar})',`;
-  });
+function tailwindMap(prefix, src, filterKey = () => true, stripPrefix = '') {
+  const entries = flat(prefix, src)
+    .map(([cssVar]) => [cssVar, cssVar.slice(`--${prefix}-`.length)])
+    .filter(([, name]) => filterKey(name))
+    .map(([cssVar, name]) => {
+      const key = stripPrefix && name.startsWith(stripPrefix) ? name.slice(stripPrefix.length) : name;
+      return `        '${key}': 'var(${cssVar})',`;
+    });
   return entries.join('\n');
 }
 
@@ -128,6 +135,15 @@ if (tailwind) {
   if (tokens.colors) sections.push(`      colors: {\n${tailwindMap('color', tokens.colors)}\n      },`);
   if (tokens.rounded) sections.push(`      borderRadius: {\n${tailwindMap('radius', tokens.rounded)}\n      },`);
   if (tokens.spacing) sections.push(`      spacing: {\n${tailwindMap('space', tokens.spacing)}\n      },`);
+  if (tokens.elevation) sections.push(`      boxShadow: {\n${tailwindMap('elevation', tokens.elevation)}\n      },`);
+  if (tokens['z-index']) sections.push(`      zIndex: {\n${tailwindMap('z', tokens['z-index'])}\n      },`);
+  if (tokens.breakpoints) sections.push(`      screens: {\n${tailwindMap('bp', tokens.breakpoints)}\n      },`);
+  if (tokens.motion) {
+    const durations = tailwindMap('motion', tokens.motion, (n) => n.startsWith('duration-'), 'duration-');
+    const easings = tailwindMap('motion', tokens.motion, (n) => n.startsWith('easing-'), 'easing-');
+    if (durations) sections.push(`      transitionDuration: {\n${durations}\n      },`);
+    if (easings) sections.push(`      transitionTimingFunction: {\n${easings}\n      },`);
+  }
   if (tokens.typography) {
     const families = new Map();
     const fontSizes = [];

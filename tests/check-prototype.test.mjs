@@ -61,3 +61,30 @@ test('additional deep link can be checked independently', () => {
   const result = run({ flows: false, controls: false, html: '<button disabled>Disabled</button>', args: ['--link=docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=desktop'] });
   assert.equal(result.status, 0, result.stderr + result.stdout);
 });
+
+test('supports tablet viewport on deep link mode', () => {
+  const result = run({ flows: false, controls: false, html: '<p>Tablet view</p>', args: ['--link=docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=tablet'] });
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.match(result.stdout, /PASS SCR-01-tablet-light\.png/);
+});
+
+test('rejects horizontal overflow, broken images, console errors, and unguarded motion', () => {
+  const overflow = run({ flows: false, controls: false, html: '<div style="width:2000px">Wide</div>', args: ['--link=docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=desktop'] });
+  assert.notEqual(overflow.status, 0);
+  assert.match(overflow.stderr, /Horizontal overflow/);
+
+  const brokenImg = run({ flows: false, controls: false, html: '<img src="does-not-exist.png" alt="Missing">', args: ['--link=docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=desktop'] });
+  assert.notEqual(brokenImg.status, 0);
+  assert.match(brokenImg.stderr, /Broken images|requestfailed|console\.error/);
+
+  const consoleErr = run({ flows: false, controls: false, html: '<p>OK</p><script>console.error("boom")</script>', args: ['--link=docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=desktop'] });
+  assert.notEqual(consoleErr.status, 0);
+  assert.match(consoleErr.stderr, /console\.error/);
+
+  const unguardedMotion = run({ flows: false, controls: false, html: '<style>.box{transition:opacity 300ms ease}</style><div class="box">Move</div>', args: ['--link=docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=desktop'] });
+  assert.notEqual(unguardedMotion.status, 0);
+  assert.match(unguardedMotion.stderr, /Unguarded motion/);
+
+  const guardedMotion = run({ flows: false, controls: false, html: '<style>.box{transition:opacity 300ms ease}@media (prefers-reduced-motion: reduce){*{transition-duration:0.01ms!important}}</style><div class="box">Move</div>', args: ['--link=docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=desktop'] });
+  assert.equal(guardedMotion.status, 0, guardedMotion.stderr + guardedMotion.stdout);
+});
