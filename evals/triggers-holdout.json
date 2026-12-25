@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {"id":"hold-en-quick","lang":"en","prompt":"Numbered item names sort alphabetically in our pantry. Make Item 2 appear before Item 10.","expected_trigger":true,"expected_skill":"app-workflow","expected_track":"quick"},
+    {"id":"hold-id-quick","lang":"id","prompt":"Di tabel yang sudah ada, benarkan urutan label bernomor supaya Baris 2 mendahului Baris 10.","expected_trigger":true,"expected_skill":"app-workflow","expected_track":"quick"},
+    {"id":"hold-en-feature","lang":"en","prompt":"Our pantry inventory is in production. Give staff a saved filter they can reopen next time.","expected_trigger":true,"expected_skill":"app-workflow","expected_track":"feature"},
+    {"id":"hold-id-full","lang":"id","prompt":"Repo baru ini untuk layanan CLI impor faktur. Mulai dari kebutuhan sampai versi pertama berfungsi.","expected_trigger":true,"expected_skill":"app-workflow","expected_track":"full"},
+    {"id":"hold-en-ambiguous","lang":"en","prompt":"Get the inventory work moving. I might mean the filter we discussed, or we may need to start the inventory app from scratch.","expected_trigger":true,"expected_skill":"app-workflow","expected_track":"clarify"},
+    {"id":"hold-id-ambiguous","lang":"id","prompt":"Lanjutkan bagian inventaris. Belum jelas apakah ini fitur di aplikasi lama atau pengerjaan untuk repo baru.","expected_trigger":true,"expected_skill":"app-workflow","expected_track":"clarify"},
+    {"id":"hold-id-resume","lang":"id","prompt":"Kemarin berhenti setelah milestone diverifikasi. Lihat progres workflow dan teruskan dari titik terakhir.","expected_trigger":true,"expected_skill":"app-workflow","expected_track":"resume"},
+    {"id":"hold-en-negative","lang":"en","prompt":"In two sentences, compare natural ordering with lexicographic ordering for a report.","expected_trigger":false},
+    {"id":"hold-id-negative","lang":"id","prompt":"Terjemahkan frasa ‘Add a feature to the existing app’ ke bahasa Indonesia.","expected_trigger":false},
+    {"id":"hold-en-negative-addon","lang":"en","prompt":"Give a plain-English definition of the term open design for my glossary.","expected_trigger":false}
+  ]
+}

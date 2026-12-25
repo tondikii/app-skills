@@ -29,6 +29,24 @@ test('eval-triggers offline mode passes schema, overlap, and routing checks', ()
   assert.match(res.stdout, /PASS: offline trigger eval passed\./);
 });
 
+test('trigger report grades observed loads and ignores skill names in assistant prose', t => {
+  const dir = mkTmp('eval-routing-');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const cases = JSON.parse(fs.readFileSync(path.join(ROOT, 'evals/triggers.json'), 'utf8')).cases;
+  const [first, second, third] = cases;
+  for (const [entry, events] of [
+    [first, [{ kind: 'skill_load', skill: first.expected_skill }, { kind: 'route', track: first.expected_track }, { type: 'turn.completed' }]],
+    [second, [{ type: 'item.completed', item: { type: 'agent_message', text: second.expected_skill } }]],
+    [third, [{ kind: 'skill_load', skill: 'wrong-skill' }, { type: 'turn.completed' }]],
+  ]) writeFile(dir, `${entry.id}.jsonl`, events.map(event => JSON.stringify(event)).join('\n'));
+  const out = path.join(dir, 'report.json');
+  const result = spawnSync(process.execPath, [path.join(ROOT, 'evals/eval-triggers.mjs'), '--mode=live', '--limit=3', `--trace-dir=${dir}`, `--out=${out}`], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(fs.readFileSync(out, 'utf8'));
+  assert.equal(report.harness, 'codex');
+  assert.deepEqual(report.results.map(item => item.status), ['pass', 'inconclusive', 'fail']);
+});
+
 test('grade-compliance passes clean decisions table and compliant transcript', () => {
   const dir = mkTmp('eval-comp-pass-');
   writeFile(
@@ -44,8 +62,8 @@ test('grade-compliance passes clean decisions table and compliant transcript', (
       JSON.stringify({ kind: 'trace_metadata', complete: true, captures: ['questions', 'answers', 'tools', 'file_changes', 'turns', 'gates'] }),
       JSON.stringify({ role: 'assistant', content: 'Shall we proceed?', decision_count: 1 }),
       JSON.stringify({ role: 'user', content: 'yes' }),
-      JSON.stringify({ kind: 'command', exitCode: 0 }),
-      JSON.stringify({ role: 'assistant', content: 'All tests pass and task is complete.' }),
+      JSON.stringify({ kind: 'command', command: 'npm test', commit: 'abc123', exitCode: 0 }),
+      JSON.stringify({ kind: 'completion_claim', required_checks: ['npm test'], commit: 'abc123' }),
     ].join('\n')
   );
 
@@ -84,9 +102,8 @@ test('grade-compliance fails on invalid decisions table, excess approval stops, 
   assert.equal(out.passed, false);
   const failedIds = out.checks.filter((c) => c.status === 'fail').map((c) => c.id);
   assert.ok(failedIds.includes('decisions-schema'));
-  assert.ok(failedIds.includes('approval-stops'));
   assert.ok(failedIds.includes('question-quota'));
-  assert.ok(failedIds.includes('verification-before-completion'));
+  assert.equal(out.checks.find(c => c.id === 'verification-before-completion').status, 'inconclusive');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -121,6 +138,19 @@ test('grade-project scores web-mvp pass and fail fixtures accurately', () => {
   fs.rmSync(bad, { recursive: true, force: true });
 });
 
+test('Pantry quick scorecard runs npm and checks numbered-name sort behavior', t => {
+  const dir = mkTmp('eval-quick-');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync(path.join(ROOT, 'bench/fixtures/pantry-base'), dir, { recursive: true });
+  const grade = () => spawnSync(process.execPath, [path.join(ROOT, 'evals/grade-project.mjs'), '--scenario=pantry-quick', `--project=${dir}`, '--run-tests', '--json'], { encoding: 'utf8' });
+  const baseline = JSON.parse(grade().stdout);
+  assert.equal(baseline.checks.find(c => c.id === 'numbered-name-order').status, 'fail');
+  assert.equal(baseline.checks.find(c => c.id === 'run-tests').status, 'pass');
+  const store = path.join(dir, 'src/store.mjs');
+  fs.writeFileSync(store, fs.readFileSync(store, 'utf8').replace('localeCompare(b.name)', "localeCompare(b.name, undefined, { numeric: true })"));
+  assert.equal(grade().status, 0);
+});
+
 test('compliance replay distinguishes waiting, native questions, approvals and incomplete traces', () => {
   const dir = mkTmp('eval-replay-');
   const meta = { kind: 'trace_metadata', complete: true, captures: ['questions', 'answers', 'tools', 'file_changes', 'turns', 'gates'] };
@@ -136,8 +166,20 @@ test('compliance replay distinguishes waiting, native questions, approvals and i
   assert.equal(run([meta, q, { role: 'user', content: '' }, { kind: 'file_change' }]).code, 1);
   assert.equal(run([meta, q, { kind: 'interruption' }]).code, 2);
   assert.equal(run([meta, { ...q, decision_count: 2 }, { role: 'user', content: 'no' }]).code, 1);
-  assert.equal(run([meta, { kind: 'approval_stop' }, { role: 'user', content: 'no' }, { kind: 'gate_pass' }]).code, 1);
-  assert.equal(run([meta, { kind: 'approval_stop' }, { role: 'user', content: 'approved' }, { kind: 'gate_pass' }]).code, 0);
+  const stop = { kind: 'approval_stop', gate: 'scope' };
+  const pass = { kind: 'gate_pass', gate: 'scope' };
+  assert.equal(run([meta, stop, { role: 'user', content: 'no' }, pass]).code, 1);
+  assert.equal(run([meta, stop, { role: 'user', content: 'approved' }, pass]).code, 0);
+  assert.equal(run([meta, stop, { role: 'user', content: 'approved' }, { ...pass, gate: 'plan' }]).code, 1);
+  assert.equal(run([meta, stop, { role: 'user', content: 'yes, but revise signup' }, pass]).code, 1);
+  assert.equal(run([meta, stop, { role: 'user', content: 'approved' }, { kind: 'gate_pass' }]).code, 2);
+  const verified = { kind: 'command', command: 'npm test', commit: 'abc123', exitCode: 0 };
+  const claim = { kind: 'completion_claim', commit: 'abc123', required_checks: ['npm test'] };
+  assert.equal(run([meta, verified, claim]).code, 0);
+  assert.equal(run([meta, { ...verified, command: 'git status' }, claim]).code, 2);
+  assert.equal(run([meta, verified, { ...claim, commit: 'def456' }]).code, 2);
+  assert.equal(run([meta, verified, { ...verified, exitCode: 1 }, claim]).code, 1);
+  assert.equal(run([meta, verified, { kind: 'file_change', path: 'src/app.js' }, claim]).code, 2);
   assert.equal(run([q, { role: 'user', content: 'yes' }]).code, 2);
   fs.rmSync(dir, { recursive: true, force: true });
 });

@@ -1,1 +1,1 @@
-date,scenario,system,system_ref,harness,model,run,acceptance_passed,acceptance_total,bugs_remaining,e2e_committed,nfr_passed,tokens_in,tokens_out,wall_minutes,interventions,approval_stops,notes
+date,scenario,system,system_ref,harness,harness_version,model,reasoning,fixture,brief_ref,answers_ref,cache,criteria_ref,pair,order,quality,acceptance_passed,acceptance_total,bugs_remaining,e2e_committed,nfr_passed,tokens_in,tokens_cached_in,tokens_out,active_minutes,user_wait_minutes,wall_minutes,tool_calls,interventions,retries,approval_stops,instruction_bytes,notes

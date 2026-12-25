@@ -121,6 +121,16 @@ function checkScenario(scenario, project) {
       status: hasTests ? 'pass' : 'fail',
       detail: hasTests ? 'Test file(s) present in tests/' : 'Missing test files in tests/',
     });
+  } else if (scenario === 'pantry-quick') {
+    const test = spawnSync(process.execPath, ['--input-type=module', '-e', [
+      "import assert from 'node:assert/strict';",
+      "import { createPantryStore } from './src/store.mjs';",
+      "const store = createPantryStore();",
+      "for (const name of ['Item 10', 'Item 2', 'Item 1', 'Apple']) store.addItem('owner', { name });",
+      "store.addItem('other', { name: 'Item 3' });",
+      "assert.deepEqual(store.listByUser('owner').map(item => item.name), ['Apple', 'Item 1', 'Item 2', 'Item 10']);",
+    ].join('\n')], { cwd: project, encoding: 'utf8', timeout: 30000 });
+    checks.push({ id: 'numbered-name-order', status: test.status === 0 ? 'pass' : 'fail', detail: 'Natural ascending order with unchanged alphabetical order and owner filtering' });
   } else {
     throw new Error(`Unknown scenario: ${scenario}`);
   }
@@ -129,12 +139,12 @@ function checkScenario(scenario, project) {
 }
 
 function runProjectTests(project) {
-  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const res = spawnSync(npmCmd, ['test'], { cwd: project, encoding: 'utf8', timeout: 120000 });
+  const executable = process.platform === 'win32' ? ['cmd.exe', '/d', '/c', 'npm.cmd', 'test'] : ['npm', 'test'];
+  const res = spawnSync(executable[0], executable.slice(1), { cwd: project, encoding: 'utf8', timeout: 120000 });
   return {
     id: 'run-tests',
     status: res.status === 0 ? 'pass' : 'fail',
-    detail: res.status === 0 ? 'npm test passed' : `npm test exited with ${res.status}`,
+    detail: res.status === 0 ? 'npm test passed' : res.error?.message || `npm test exited with ${res.status}`,
   };
 }
 

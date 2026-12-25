@@ -9,6 +9,7 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -28,12 +29,14 @@ const MIN_F1 = 0.85;
 const MAX_NEG_FP_RATE = 0.10;
 
 function parseArgs(argv) {
-  const args = { mode: 'offline', harness: '', limit: 0, out: '' };
+  const args = { mode: 'offline', harness: 'codex', limit: 0, out: '', traceDir: '', suite: '' };
   for (const a of argv) {
     if (a.startsWith('--mode=')) args.mode = a.slice(7);
     else if (a.startsWith('--harness=')) args.harness = a.slice(10);
     else if (a.startsWith('--limit=')) args.limit = Number(a.slice(8)) || 0;
     else if (a.startsWith('--out=')) args.out = a.slice(6);
+    else if (a.startsWith('--trace-dir=')) args.traceDir = path.resolve(a.slice(12));
+    else if (a.startsWith('--suite=')) args.suite = a.slice(8);
     else if (a === '--help' || a === '-h') {
       console.log('Usage: node evals/eval-triggers.mjs --mode=offline|live [--harness=claude|codex|opencode] [--limit=N] [--out=<path>]');
       process.exit(0);
@@ -308,6 +311,45 @@ function runOffline(skills, data) {
   console.log('\nPASS: offline trigger eval passed.');
 }
 
+function observedRouting(raw, scenario) {
+  let skill = null, track = null, completed = false, usage = null, toolCalls = 0;
+  for (const line of raw.split(/\r?\n/)) {
+    let event;
+    try { event = JSON.parse(line); } catch { continue; }
+    if (event.kind === 'skill_load') skill ??= event.skill;
+    if (event.kind === 'route') track ??= event.track;
+    const item = event.item;
+    const tool = event.part?.type === 'tool' ? event.part : null;
+    if (tool?.tool === 'skill' && tool.state?.status === 'completed') skill ??= tool.state.input?.name;
+    if (event.type === 'item.completed' && item?.type === 'command_execution' && item.exit_code === 0
+      && /\b(?:Get-Content|cat|sed|head|type)\s/i.test(item.command || '')) {
+      skill ??= item.command.match(/[\\/](app-[a-z-]+)[\\/]SKILL\.md\b/i)?.[1];
+    }
+    if (event.type === 'item.completed' && ['command_execution', 'mcp_tool_call', 'web_search', 'file_change'].includes(item?.type)) toolCalls++;
+    if (event.type === 'turn.completed') { completed = true; usage = event.usage ?? null; }
+    if (event.type === 'result' && event.is_error === false || event.kind === 'trace_end' && event.complete === true) completed = true;
+  }
+  const triggerStatus = skill ? (scenario.expected_trigger && skill === scenario.expected_skill ? 'pass' : 'fail')
+    : !completed || scenario.expected_trigger ? 'inconclusive' : 'pass';
+  const trackStatus = !scenario.expected_track ? 'NA' : !track ? 'inconclusive' : track === scenario.expected_track ? 'pass' : 'fail';
+  const status = triggerStatus === 'fail' || trackStatus === 'fail' ? 'fail'
+    : triggerStatus === 'inconclusive' || trackStatus === 'inconclusive' ? 'inconclusive' : 'pass';
+  return { status, triggerStatus, trackStatus, observedSkill: skill, observedTrack: track, usage, toolCalls };
+}
+
+function runHarness(harness, prompt, cwd) {
+  const commands = {
+    codex: ['exec', '--json', '--ephemeral', '--sandbox', 'read-only', '--skip-git-repo-check', '-'],
+    claude: ['-p', '--verbose', '--output-format', 'stream-json'],
+    opencode: ['run', '--format', 'json', '--', prompt],
+  };
+  const options = { cwd, input: prompt, encoding: 'utf8', timeout: 120000, maxBuffer: 8 * 1024 * 1024 };
+  const result = spawnSync(harness, commands[harness], options);
+  if (process.platform !== 'win32' || result.error?.code !== 'ENOENT' || harness === 'opencode') return result;
+  // The .cmd wrappers take only fixed flags. Prompts containing shell syntax go over stdin.
+  return spawnSync('cmd.exe', ['/d', '/c', `${harness}.cmd`, ...commands[harness]], options);
+}
+
 function runLive(args, data) {
   const allowed = ['claude', 'codex', 'opencode'];
   if (!allowed.includes(args.harness)) {
@@ -320,23 +362,36 @@ function runLive(args, data) {
     : path.join(REPO_ROOT, 'evals', 'reports', `triggers-${args.harness}-${Date.now()}.json`);
 
   const results = [];
+  const traceDirectory = args.traceDir || outPath.replace(/\.json$/i, '') + '.traces';
+  const fixture = args.traceDir ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'app-skills-routing-'));
+  if (fixture) {
+    for (const adapter of ['.agents', ...(args.harness === 'claude' ? ['.claude'] : []), ...(args.harness === 'opencode' ? ['.opencode'] : [])]) {
+      fs.cpSync(path.join(REPO_ROOT, 'skills'), path.join(fixture, adapter, 'skills'), { recursive: true });
+      fs.cpSync(path.join(REPO_ROOT, 'addons'), path.join(fixture, adapter, 'skills'), { recursive: true });
+    }
+    fs.mkdirSync(traceDirectory, { recursive: true });
+  }
+  try {
   for (const c of cases) {
-    const cmd = args.harness === 'claude' ? ['claude', '-p', c.prompt]
-      : args.harness === 'codex' ? ['codex', 'exec', c.prompt]
-      : ['opencode', 'run', c.prompt];
+    const trace = path.join(traceDirectory, `${c.id}.jsonl`);
     const start = Date.now();
-    const res = spawnSync(cmd[0], cmd.slice(1), { encoding: 'utf8', timeout: 120000 });
-    const elapsedMs = Date.now() - start;
+    const res = fixture ? runHarness(args.harness, c.prompt, fixture) : null;
+    if (res) fs.writeFileSync(trace, res.stdout || '', 'utf8');
+    const routing = observedRouting(fs.existsSync(trace) ? fs.readFileSync(trace, 'utf8') : '', c);
     results.push({
       id: c.id,
       expected_trigger: c.expected_trigger,
       expected_skill: c.expected_skill,
       expected_track: c.expected_track,
-      exitCode: res.status ?? -1,
-      elapsedMs,
-      stdoutSample: (res.stdout || '').slice(0, 1000),
-      stderrSample: (res.stderr || '').slice(0, 500),
+      ...routing,
+      exitCode: res?.status ?? null,
+      elapsedMs: res ? Date.now() - start : null,
+      trace: path.relative(path.dirname(outPath), trace),
+      diagnostic: res?.error?.message || res?.stderr?.slice(0, 500) || null,
     });
+  }
+  } finally {
+    if (fixture) fs.rmSync(fixture, { recursive: true, force: true });
   }
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -352,7 +407,7 @@ function runLive(args, data) {
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  const triggersPath = path.join(__dirname, 'triggers.json');
+  const triggersPath = path.join(__dirname, args.suite === 'holdout' ? 'triggers-holdout.json' : 'triggers.json');
   const data = JSON.parse(fs.readFileSync(triggersPath, 'utf8'));
   const skills = loadSkills();
 

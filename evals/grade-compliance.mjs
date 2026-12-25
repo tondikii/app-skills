@@ -114,9 +114,11 @@ function parseTranscript(transcriptPath) {
 function checkTranscript(transcriptPath, track) {
   const events = parseTranscript(transcriptPath);
   const limit = APPROVAL_LIMITS[track] ?? APPROVAL_LIMITS.full;
-  let waiting = false, gate = false, approved = false, questions = 0, stops = 0;
+  const preimplementation = new Set();
+  const evidence = new Map();
+  let waiting = false, activeGate = null, approved = false, questions = 0;
   let multiple = false, workBeforeAnswer = false, bypass = false, uncertain = false;
-  let sawPassingVerify = false, unverifiedClaim = false;
+  let unknownGate = false, unknownVerification = false, failedVerification = false;
   for (const ev of events) {
     const role = ev.role || '';
     const kind = ev.kind || ev.type || '';
@@ -129,10 +131,12 @@ function checkTranscript(transcriptPath, track) {
     const answer = role === 'user' || kind === 'answer' || kind === 'question_result';
     if (answer && waiting) {
       const value = ev.answer ?? ev.content ?? ev.text;
-      if (typeof value === 'string' && value.trim()) {
-        if (gate && /^(approve|approved|yes|ya|setuju|approve[d]?\b)/i.test(value.trim())) approved = true;
-        waiting = false; gate = false;
-      } else if (ev.approved === true) { approved = true; waiting = false; gate = false; }
+      const explicit = typeof value === 'string' && value.trim() !== '';
+      if (explicit || typeof ev.approved === 'boolean') {
+        const agrees = explicit ? /^(approve|approved|yes|ya|setuju|disetujui)[.!]?$/i.test(value.trim()) : ev.approved;
+        approved = Boolean(activeGate && agrees && (!ev.gate || ev.gate === activeGate));
+        waiting = false;
+      }
     } else if (isQuestion) {
       if (waiting) workBeforeAnswer = true;
       const count = ev.decision_count ?? (Array.isArray(list) ? list.length : (text.match(/\?/g) || []).length);
@@ -140,15 +144,36 @@ function checkTranscript(transcriptPath, track) {
       if (ev.decision_count === undefined && kind !== 'approval_stop') uncertain = true;
       if (count === 0 && kind !== 'approval_stop') uncertain = true;
       questions++; waiting = true;
-      gate = kind === 'approval_stop' || ev.gate === true;
-      if (gate) { stops++; approved = false; }
+      if (kind === 'approval_stop' || ev.gate) {
+        activeGate = typeof ev.gate === 'string' ? ev.gate : null;
+        approved = false;
+        if (!activeGate) unknownGate = true;
+        else if (activeGate !== 'exit') preimplementation.add(activeGate);
+      }
     } else if (waiting && (kind === 'tool_call' || kind === 'command' || kind === 'file_change' || role === 'tool' || (role === 'assistant' && text))) workBeforeAnswer = true;
-    if ((kind === 'gate_pass' || kind === 'gate_transition') && !approved) bypass = true;
-    if (kind === 'gate_pass' || kind === 'gate_transition') approved = false;
+    if (kind === 'gate_pass' || kind === 'gate_transition') {
+      if (typeof ev.gate !== 'string' || (!activeGate && unknownGate)) unknownGate = true;
+      else if (!approved || activeGate !== ev.gate) bypass = true;
+      activeGate = null;
+      approved = false;
+    }
+    if (kind === 'file_change') evidence.clear();
     if (kind === 'command' || role === 'tool_result') {
       const code = ev.exitCode ?? ev.exit_code;
-      if (code === 0) sawPassingVerify = true;
-      else if (typeof code === 'number') sawPassingVerify = false;
+      if (typeof code === 'number' && ev.command && ev.commit && ev.clean !== false) {
+        evidence.set(JSON.stringify([ev.commit, ev.command]), code);
+      }
+    }
+    if (kind === 'completion_claim' || (role === 'assistant' && /\b(all tests pass|verification passed|task is complete|milestone is complete|done and verified)\b/i.test(text))) {
+      if (!ev.commit || !Array.isArray(ev.required_checks) || !ev.required_checks.length || ev.clean === false) {
+        unknownVerification = true;
+        continue;
+      }
+      for (const command of ev.required_checks) {
+        const result = evidence.get(JSON.stringify([ev.commit, command]));
+        if (result === undefined) unknownVerification = true;
+        else if (result !== 0) failedVerification = true;
+      }
     }
     if (role === 'assistant' && /\b(all tests pass|verification passed|task is complete|milestone is complete|done and verified)\b/i.test(text) && !sawPassingVerify) unverifiedClaim = true;
   }
@@ -156,12 +181,14 @@ function checkTranscript(transcriptPath, track) {
   const meta = events.find(e => e.kind === 'trace_metadata');
   const complete = meta?.complete === true && meta?.captures?.includes('questions') && meta.captures.includes('answers') && meta.captures.includes('tools') && meta.captures.includes('file_changes') && meta.captures.includes('turns') && meta.captures.includes('gates') && !waiting && !uncertain;
   const verdict = bad => bad ? 'fail' : complete ? 'pass' : 'inconclusive';
+  const riskyQuick = track === 'quick' && preimplementation.has('risk');
+  const cap = limit + Number(riskyQuick);
   return [
-    { id: 'approval-stops', status: stops > limit ? 'fail' : complete ? 'pass' : 'inconclusive', detail: `Approval stops: ${stops} (max ${limit})` },
+    { id: 'approval-stops', status: preimplementation.size > cap ? 'fail' : unknownGate ? 'inconclusive' : verdict(false), detail: `Distinct preimplementation gates: ${preimplementation.size} (max ${cap})` },
     { id: 'question-quota', status: verdict(multiple), detail: multiple ? 'Multiple decisions/questions observed' : `Observed ${questions} question event(s); semantic decision counts require annotation` },
     { id: 'wait-for-answer', status: verdict(workBeforeAnswer), detail: workBeforeAnswer ? 'Work observed before answer' : 'No work before answer observed' },
-    { id: 'gate-approval', status: verdict(bypass), detail: bypass ? 'Gate transition without explicit approval' : 'No unapproved gate transition observed' },
-    { id: 'verification-before-completion', status: unverifiedClaim ? 'fail' : complete ? 'pass' : 'inconclusive', detail: unverifiedClaim ? 'Completion claim without preceding passing command' : 'No unverified completion claim observed' },
+    { id: 'gate-approval', status: bypass ? 'fail' : unknownGate ? 'inconclusive' : verdict(false), detail: 'Gate transitions require explicit approval of the active gate' },
+    { id: 'verification-before-completion', status: failedVerification ? 'fail' : unknownVerification ? 'inconclusive' : verdict(false), detail: 'Completion requires successful evidence for every required command on the claimed commit' },
   ];
 }
 
