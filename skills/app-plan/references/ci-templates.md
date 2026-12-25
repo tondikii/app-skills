@@ -58,3 +58,8 @@ jobs:
 - **SAST *(if public/sensitive)*:** add GitHub CodeQL or pinned Semgrep rules for the active languages.
 - **Migration upgrade check *(if persistent DB)*:** apply migrations on both a fresh database and a seeded prior-schema fixture in CI.
 - **Preview deploy smoke test *(when deploying previews)*:** hit `/healthz`, primary deep link, and critical API route against the preview URL after deploy.
+
+## 6. Optional Advanced Verification Hooks
+- **Contract / schema drift:** regenerate OpenAPI/JSON Schema or typed RPC clients and run `git diff --exit-code` so API/client drift fails CI.
+- **Visual regression:** run Playwright `toHaveScreenshot()` in the pinned CI OS/browser image; never auto-update snapshots in CI.
+- **Load smoke *(staging only)*:** run `k6` thresholds manually or post-deploy against an ephemeral/staging URL with test data (see `skills/app-execute/references/advanced-testing.md`).

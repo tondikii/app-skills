@@ -7,7 +7,7 @@
 2. Each unique complex control opened at least once (Select, Combobox, DatePicker, Dialog, Drawer): verify `aria-expanded`, keyboard selection, and that the overlay is not clipped by the viewport.
 3. Zero console errors and zero unexpected 4xx/5xx network responses.
 4. Web control check: zero raw `<select>` or `<input type="date">` elements unless documented in an `ADR-*`.
-5. Accessibility scan on key screens via `@axe-core/playwright` (see [nfr-gates.md](nfr-gates.md)).
+5. Accessibility scan on key screens via `@axe-core/playwright` (see [nfr-gates.md](nfr-gates.md)). For visual regression baselines, contract tests, load checks, or property-based tests, see [advanced-testing.md](advanced-testing.md).
 
 ## Visual Parity Screenshots
 Save screenshots to `tests/e2e/screenshots/<SCR>-<viewport>-<theme>.png` at `1440x900` (desktop) and `390x844` (mobile), light and dark if scoped. Follow the [visual QA protocol](execution-protocols.md#3-visual-qa-rule) for paired PNGs and linked prototype behavior.

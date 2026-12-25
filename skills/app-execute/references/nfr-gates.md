@@ -35,12 +35,12 @@ At the Exit Gate review layout, hierarchy, typography and density alongside the 
 ## 4. Mobile NFR & Store Readiness *(mobile archetypes)*
 - Measure cold-start time, binary/bundle size, and frame drops (60/120fps target) on representative hardware/emulator.
 - Verify Dynamic Type / system font scaling, orientation policy, and dark/light status bar contrast.
-- Before store release: confirm Privacy Labels / Play Data Safety inventory, in-app account deletion (if accounts exist), signing/keystore readiness, and API min-version / force-update strategy if backend is versioned.
+- Before store release, complete the Mobile Store Release Readiness checklist in [platform-checklists.md](platform-checklists.md).
 
 ## 5. Dependency Audit & Conditional Platform Gates
 - Node: `npm audit --audit-level=high` / `pnpm audit --audit-level=high`
 - Python: `pip-audit` | Go: `govulncheck ./...` | Rust: `cargo audit`
 Gate: **0 high/critical** unmitigated vulnerabilities (document justified exceptions in `.agents/decisions.md`).
-- **SEO & web platform *(public web)*:** verify `<title>`, meta description, canonical URL, Open Graph/social image, `robots.txt`, `sitemap.xml`, favicon, and `webmanifest` where applicable.
-- **i18n / RTL *(multi-locale)*:** verify externalized strings, `Intl.*` date/number/currency formatting, ~30–40% string-expansion resilience, and logical CSS properties when RTL is scoped.
+- **Conditional platform checklists:** Load only matching sections from [platform-checklists.md](platform-checklists.md) (SEO & web platform, i18n/RTL, mobile store release readiness).
+- **Advanced testing *(as scoped)*:** Visual regression baselines, contract testing, `k6` load smoke, and `fast-check` property-based tests — see [advanced-testing.md](advanced-testing.md).
 - **Security / Privacy / AI eval *(as scoped)*:** verify active gates from [security-and-privacy.md](../../app-architect/references/security-and-privacy.md) (security headers, rate limiting, PII redaction, account deletion, and golden CI eval set for LLM features).

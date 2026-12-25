@@ -58,7 +58,7 @@ erDiagram
 | `/api/v1/<resource>` | `GET` | Req | `ListQuerySchema` | `Paginated<Resource>` | `FR-001` |
 
 ## 5. External Integrations & Media *(or `N/A`)*
-- Wrap SDKs behind typed adapters + M1 mocks (timeouts, retries, webhook signature checks). Presigned/local media with MIME allowlist, size cap, orphan cleanup.
+- Wrap SDKs behind typed adapters + M1 mocks (timeouts, retries, webhook signature checks). Presigned/local media with MIME allowlist, size cap, orphan cleanup. For PWA/offline, email deliverability, or billing edge cases, consult [domain-edge-cases.md](domain-edge-cases.md).
 
 ## 6. Folder Structure *(Insert ONLY the matching pattern)*
 ```text

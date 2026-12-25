@@ -1,5 +1,7 @@
 # Identity, billing, and email
 
+For PWA/offline update UX, email deliverability (SPF/DKIM/DMARC, bounce suppression, unsubscribe), and billing edge cases (dunning, proration, refunds, out-of-order webhooks), see [domain-edge-cases.md](domain-edge-cases.md).
+
 | Candidate | Use when | Verify |
 | --- | --- | --- |
 | Better Auth | A TypeScript team wants to store auth data in its own database. | Adapter, session flows, and schema generation. |
