@@ -108,6 +108,18 @@ test('install-project-kit --with-hooks merges safely and --remove-hooks preserve
   const add = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=all', '--with-hooks'], { encoding: 'utf8' });
   assert.equal(add.status, 0, add.stderr);
   assert.ok(fs.existsSync(path.join(dir, '.agents', 'bin', 'session-start.mjs')));
+  const stateFile = path.join(dir, '.agents', 'workflow-state.json');
+  const installedState = structuredClone(VALID_STATE);
+  installedState.steps['app-architect'].artifacts = ['docs/ARCHITECTURE.md'];
+  fs.writeFileSync(stateFile, JSON.stringify(installedState));
+  const bin = path.join(dir, '.agents', 'bin');
+  const appctl = spawnSync(process.execPath, [path.join(bin, 'appctl.mjs'), 'status', '--json'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(appctl.status, 0, appctl.stderr);
+  const status = JSON.parse(appctl.stdout);
+  const hook = spawnSync(process.execPath, [path.join(bin, 'session-start.mjs'), '--harness=plain'], { cwd: dir, encoding: 'utf8' });
+  assert.ok(hook.stdout.includes(`next: ${status.next}`));
+  assert.ok(hook.stdout.includes(`read: ${status.read.join('; ')}`));
+  for (const mismatch of status.mismatches) assert.ok(hook.stdout.includes(`MISMATCH: ${mismatch}`));
   assert.ok(fs.existsSync(path.join(dir, '.opencode', 'plugins', 'app-skills-session.mjs')));
 
   const agy = JSON.parse(fs.readFileSync(path.join(dir, '.agents', 'hooks.json'), 'utf8'));

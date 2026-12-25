@@ -31,4 +31,4 @@
 - [ ] `README.md` Features list updated
 ```
 
-ID numbering continues from the highest ID already in `docs/SPEC.md`.
+Use existing IDs for affected requirements and allocate new ones after the highest IDs in the current specification and existing briefs. Cite the existing specification sections. Set `active_change` to this brief and link it from its milestone.

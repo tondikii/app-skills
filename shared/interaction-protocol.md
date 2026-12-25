@@ -12,9 +12,9 @@ Reply to the user in the user's language. These rules keep behavior identical ac
 
 ## Gates
 
-Approval gates exist only at: Scope (end of app-define), Architecture+Design (end of app-design), Plan (end of app-plan), and Milestone Exit.
-A gate is a 5-8 line summary plus one approve/edit question, then END THE TURN.
-Never mark a gate passed without explicit approval. Record it in `.agents/workflow-state.json` `gates`.
+Full uses Scope, Architecture+Design (architecture only for headless), Plan, and Milestone Exit. Feature uses Brief + Plan and Milestone Exit. Task mode stops for approval before risky changes.
+A gate is a short summary plus one approve/edit question. Wait for explicit approval of that gate. A refusal keeps it open. A revision reopens affected approvals and preserves matching evidence.
+For full and feature, record preimplementation approval in `.agents/workflow-state.json` `gates`.
 
 ## Autonomy
 

@@ -25,7 +25,7 @@ Before any state transition, find or copy the bundled [appctl helper](../app-wor
 
 1. Read `AGENTS.md` and `docs/SPEC.md`. Use the architecture section headers to locate constraints relevant to the proposed change. Read the affected stack or standards sections if the feature adds a new runtime, boundary, or verification need. Ask needed blocking questions one at a time, waiting for each answer.
 2. Write `docs/changes/<NNN>-<slug>.md` from [feature-brief-template.md](references/feature-brief-template.md): problem, delta `FR-*` (Given/When/Then), affected surfaces and architecture decisions, new UI yes/no.
-3. **Continue without a separate gate for the brief:** the feature track approves Brief + Plan at `app-plan`. Set `app-define` -> `done` (drafted) and follow the [workflow preparation route](../app-workflow/SKILL.md#procedure) before design if `New UI? yes`, or before planning otherwise. `SPEC.md` is back-synced when the milestone is verified.
+3. Set `active_change` to the brief path and `app-define` to `done` (drafted). For a new feature reset the old milestone and Plan approval, set `app-plan` to `pending` and set design to `pending` or `skipped` from this brief. Continue via the [router](../app-workflow/SKILL.md#procedure). Brief, design delta and plan are approved together. Back-sync the delta at milestone verification.
 
 ## Rules
 

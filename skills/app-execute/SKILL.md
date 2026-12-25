@@ -36,11 +36,11 @@ Use the relevant sections of [execution-protocols.md](references/execution-proto
    - **NFR gates** (see [nfr-gates.md](references/nfr-gates.md)): axe 0 serious/critical, Lighthouse >= `NFR-*` threshold (web), bundle size, dependency audit.
    - **Diff-scoped review** (`MILESTONE_BASE_SHA..HEAD`): inspect applicable Review rules against the diff using the repo sources above (0 CRITICAL, 0 HIGH).
    - **README & Quickstart**: run the Quickstart verbatim and verify `node .agents/bin/appctl.mjs check readme`. Rehearse the User Test Script with the actual setup and expected results.
-5. **Milestone Exit gate (stop):** check off Exit Gate items and set `verified_ready_for_user` against the verified SHA. Changes to shipped artifacts require renewed verification before handoff. Share the [Completion Report and Manual User Test Script](references/execution-protocols.md#5-completion-report-template), offer branch completion options (local merge / PR / keep branch), and stop. On approval, set `user_approved` and advance `active_milestone`.
+5. **Milestone Exit gate (stop):** include the Exit Gate checklist in the verified snapshot, then run `node .agents/bin/appctl.mjs mark-verified <full HEAD SHA>`. Share the [Completion Report and Manual User Test Script](references/execution-protocols.md#5-completion-report-template), offer branch completion options (local merge / PR / keep branch), and wait. On approval, set `user_approved` and advance `active_milestone`.
 
 ## Task Mode (`track: quick` — bug or small change)
 
-No milestone or state file needed. No gate unless the change is risky (`auth`, `money`, `migration`, `security`, destructive op).
+No milestone or state is required. Changes involving auth, money, data migration, security or destructive operations require one explicit risk approval before editing. Summarize impact and recovery, ask approve/edit and wait.
 
 1. Apply the shared skill, role, and standards rules. Work inline unless a focused specialist would materially help. Create or resume branch `fix/<slug>` per Git Safety.
 2. **Reproduce** the bug or locate the minimal change site.

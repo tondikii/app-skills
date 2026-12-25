@@ -23,7 +23,7 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) and [h
    - Self-review the draft against the approved sources, including milestone usability, task size, producer/consumer contracts, and checks for the most consequential failure paths. Fix gaps before showing the plan. Verify 100% ID coverage with `node .agents/bin/appctl.mjs check ids`. For proposed ADRs awaiting approval, verify their task references against the draft and repeat the command after recording the approved ADRs.
    - Set `steps["app-plan"].status = "in_progress"`. For a revision that requires a new Plan approval, record the changed scope and impacted tasks, set `gates.plan = false`, and retain completed tasks and evidence that still apply.
 3. **Plan gate (stop):** 5-8 lines showing:
-   - In `track: feature`, include the Feature Brief summary (`docs/changes/<NNN>-<slug>.md`) so Brief + Plan are approved in this single gate.
+   - In `track: feature`, link the active brief in the milestone and include its summary and applicable design evidence for one Brief + Plan decision.
    - Proposed architecture or standards changes and deciding tradeoffs, if applicable
    - Milestones with the user action and expected result, task count, and any prerequisite or early risk that determines the order
    - Packages/tools to be pinned (versions/SHAs from `ARCHITECTURE.md` / catalog pins)

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const kitDir = path.resolve(here, '..', 'assets', 'project-kit');
 const sessionStartSrc = path.resolve(here, '..', '..', 'app-workflow', 'scripts', 'session-start.mjs');
+const appctlSrc = path.join(path.dirname(sessionStartSrc), 'appctl.mjs');
 
 let target = process.cwd();
 let harnessArg = 'auto';
@@ -342,6 +343,7 @@ if (updateRoles) {
 }
 
 if (withHooks) {
+  write('.agents/bin/appctl.mjs', fs.readFileSync(appctlSrc, 'utf8'));
   write('.agents/bin/session-start.mjs', fs.readFileSync(sessionStartSrc, 'utf8'), { force: true });
   if (harnesses.includes('antigravity')) {
     const agyData = readJsonSafe('.agents/hooks.json');

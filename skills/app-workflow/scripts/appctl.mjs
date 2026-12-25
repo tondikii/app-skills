@@ -5,6 +5,7 @@
 // Exit code 0 = ok; non-zero = problems (one line per problem on stderr).
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const argv = process.argv.slice(2);
 let root = process.cwd();
@@ -43,6 +44,7 @@ const VALID_STATUS = ['pending', 'in_progress', 'done', 'skipped'];
 const TRACKS = ['full', 'feature', 'quick'];
 const ARCHETYPES = ['fullstack-web', 'client-only-web', 'mobile-local-db', 'mobile-fullstack', 'desktop', 'cli-api', 'hybrid'];
 const ADDONS = ['none', 'figcraft', 'opendesign'];
+const CHANGE_PATH = /^docs\/changes\/\d+-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/i;
 
 function fail(problems) {
   for (const p of problems) console.error(p);
@@ -60,6 +62,7 @@ function loadState() {
 // ---------- state ----------
 function validateState(s) {
   const p = [];
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return ['state: expected an object'];
   if (s.version !== 2) p.push(`state: version must be 2 (got ${s.version}); run "migrate"`);
   if (!s.project_name || typeof s.project_name !== 'string') p.push('state: project_name missing');
   if (!TRACKS.includes(s.track)) p.push(`state: track must be one of ${TRACKS.join('|')}`);
@@ -71,12 +74,15 @@ function validateState(s) {
     const e = s.steps && s.steps[step];
     if (!e) { p.push(`state: steps.${step} missing`); continue; }
     if (!VALID_STATUS.includes(e.status)) p.push(`state: steps.${step}.status invalid "${e.status}"`);
-    if (!Array.isArray(e.artifacts)) p.push(`state: steps.${step}.artifacts must be an array`);
+    if (!Array.isArray(e.artifacts) || e.artifacts.some(a => typeof a !== 'string')) p.push(`state: steps.${step}.artifacts must be an array of paths`);
   }
   for (const g of ['scope', 'architecture_design', 'plan']) {
     if (typeof (s.gates || {})[g] !== 'boolean') p.push(`state: gates.${g} must be boolean`);
   }
   if (s.active_milestone !== null && typeof s.active_milestone !== 'string') p.push('state: active_milestone must be string or null');
+  if (s.active_change != null && (typeof s.active_change !== 'string' || !CHANGE_PATH.test(s.active_change))) {
+    p.push('state: active_change must be a docs/changes/<NNN>-<slug>.md path or null');
+  }
   if (s.gates && s.steps) {
     if (s.gates.scope === true && s.steps['app-define'] && s.steps['app-define'].status === 'pending') {
       p.push('state: gates.scope is true while steps.app-define is pending');
@@ -94,9 +100,7 @@ function validateState(s) {
     }
   }
   if (typeof s.active_milestone === 'string' && s.active_milestone.length > 0 && exists('docs', 'tasks')) {
-    const prefix = s.active_milestone.toLowerCase();
-    const taskMdFiles = fs.readdirSync(P('docs', 'tasks')).filter((f) => f.toLowerCase().endsWith('.md'));
-    if (!taskMdFiles.some((f) => f.toLowerCase().startsWith(prefix))) {
+    if (!milestoneFiles(s.active_milestone).length) {
       p.push(`state: active_milestone "${s.active_milestone}" has no matching file in docs/tasks/`);
     }
   }
@@ -106,8 +110,8 @@ function validateState(s) {
 function combine(statuses) {
   const defined = statuses.filter(Boolean);
   if (!defined.length || defined.every((x) => x === 'pending')) return 'pending';
-  if (defined.every((x) => x === 'skipped')) return 'skipped';
-  if (defined.every((x) => x === 'done' || x === 'skipped')) return 'done';
+  if (statuses.every((x) => x === 'skipped')) return 'skipped';
+  if (statuses.every((x) => x === 'done' || x === 'skipped')) return 'done';
   return 'in_progress';
 }
 
@@ -145,8 +149,7 @@ function migrate() {
     active_milestone: old.active_milestone || null,
     migrated_from: 1,
   };
-  fs.copyFileSync(STATE, STATE + '.v1.bak');
-  fs.writeFileSync(STATE, JSON.stringify(next, null, 2) + '\n');
+  if (!fs.existsSync(STATE + '.v1.bak')) fs.copyFileSync(STATE, STATE + '.v1.bak', fs.constants.COPYFILE_EXCL);
   const notes = [];
   if (exists('docs', 'DESIGN.md')) {
     if (!exists('DESIGN.md')) {
@@ -156,19 +159,21 @@ function migrate() {
       notes.push('WARNING: both docs/DESIGN.md and root DESIGN.md exist; kept root DESIGN.md and left docs/DESIGN.md untouched');
     }
   }
+  writeState(next);
   console.log(`migrated v1 -> v2 (backup: .agents/workflow-state.json.v1.bak)`);
   notes.forEach((n) => console.log(n));
 }
 
 // Fill missing fields only; invalid existing values require manual resolution.
-function bootstrap() {
+function bootstrap(track) {
   let state;
   const fresh = !fs.existsSync(STATE);
   if (!fresh) {
     state = loadState();
     if (!state || typeof state !== 'object' || Array.isArray(state) || state.version !== 2) fail(['state: bootstrap requires v2 or no state; migrate only explicit v1']);
   } else state = { version: 2 };
-  const defaults = { project_name: path.basename(root), track: 'full', app_archetype: 'hybrid', has_ui: true, has_backend: true, design_addon: 'none', active_milestone: null };
+  if (track && !TRACKS.includes(track)) fail(['bootstrap: invalid track']);
+  const defaults = { project_name: path.basename(root), track: track || 'full', app_archetype: 'hybrid', has_ui: true, has_backend: true, design_addon: 'none', active_milestone: null };
   for (const [key, value] of Object.entries(defaults)) if (!(key in state)) state[key] = value;
   if (!('gates' in state)) state.gates = {};
   if (!state.gates || typeof state.gates !== 'object' || Array.isArray(state.gates)) fail(['state: invalid gates; resolve manually']);
@@ -176,17 +181,31 @@ function bootstrap() {
   if (!('steps' in state)) state.steps = {};
   if (!state.steps || typeof state.steps !== 'object' || Array.isArray(state.steps)) fail(['state: invalid steps; resolve manually']);
   for (const step of STEPS) {
-    if (!(step in state.steps)) state.steps[step] = { status: fresh ? 'pending' : 'in_progress', artifacts: [...STEP_ARTIFACTS[step]] };
+    if (!(step in state.steps)) state.steps[step] = {};
     const entry = state.steps[step];
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) fail([`state: invalid steps.${step}; resolve manually`]);
-    if (!('status' in entry)) entry.status = 'in_progress';
     if (!('artifacts' in entry)) entry.artifacts = [...STEP_ARTIFACTS[step]];
+    if (!('status' in entry) && Array.isArray(entry.artifacts) && entry.artifacts.every(a => typeof a === 'string')) {
+      const gate = { 'app-define': 'scope', 'app-architect': 'architecture_design', 'app-design': 'architecture_design', 'app-plan': 'plan' }[step];
+      const drafted = entry.artifacts.length > 0 && entry.artifacts.every(hasArtifact);
+      entry.status = state.gates[gate] && drafted ? 'done' : state.gates[gate] || drafted ? 'in_progress' : 'pending';
+    }
   }
   const problems = validateState(state);
   if (problems.length) fail(problems);
-  fs.mkdirSync(path.dirname(STATE), { recursive: true });
-  fs.writeFileSync(STATE, JSON.stringify(state, null, 2) + '\n');
+  writeState(state);
   console.log('state ready; review provisional project and archetype defaults');
+}
+
+function writeState(state) {
+  fs.mkdirSync(path.dirname(STATE), { recursive: true });
+  const temporary = STATE + '.' + process.pid + '.tmp';
+  try {
+    fs.writeFileSync(temporary, JSON.stringify(state, null, 2) + '\n', { flag: 'wx' });
+    fs.renameSync(temporary, STATE);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
 }
 
 // ---------- decisions ----------
@@ -227,90 +246,168 @@ function showDecisions(extraArgs) {
 }
 
 // ---------- status ----------
-function status(extraArgs = []) {
-  const asJson = extraArgs.includes('--json');
+function milestoneFiles(id) {
+  if (!id) return [];
+  const files = listFiles(P('docs', 'tasks'), file => file.toLowerCase().endsWith('.md'));
+  const named = files.filter(file => path.basename(file, '.md').toLowerCase() === id.toLowerCase());
+  return named.length ? named : files.filter(file => {
+    const name = path.basename(file, '.md').toLowerCase();
+    return ['-', '_'].some(separator => name.startsWith(id.toLowerCase() + separator));
+  });
+}
+
+function featureChange(s) {
+  if (s.active_change) return { file: s.active_change, candidates: [] };
+  const candidates = listFiles(P('docs', 'changes'), file => CHANGE_PATH.test(relative(file))).map(relative).sort();
+  const files = milestoneFiles(s.active_milestone);
+  const linked = new Set();
+  for (const task of files) {
+    for (const link of fs.readFileSync(task, 'utf8').matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+      const target = relative(path.resolve(path.dirname(task), link[1]));
+      if (candidates.includes(target)) linked.add(target);
+    }
+  }
+  if (linked.size === 1) return { file: [...linked][0], candidates };
+  if (linked.size > 1) return { file: null, candidates: [...linked] };
+  const open = candidates.filter(file => !/^\s*-\s*(?:\*\*)?Status(?:\*\*)?:\s*(?:\*\*)?shipped\b/im.test(read(file)));
+  const choices = open.length ? open : candidates;
+  return { file: choices.length === 1 ? choices[0] : null, candidates: choices };
+}
+
+function relative(file) {
+  return path.relative(root, file).split(path.sep).join('/');
+}
+
+function git(...argv) {
+  const result = spawnSync('git', argv, { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 3000 });
+  return result.status === 0 ? result.stdout.trim() : null;
+}
+
+function verificationPath() {
+  // A separate record per worktree keeps a post-verification status update out of the checked snapshot.
+  const gitDir = git('rev-parse', '--absolute-git-dir');
+  return gitDir && path.join(gitDir, 'app-skills-verification.json');
+}
+
+function verifiedCommit(s, change) {
+  const file = verificationPath();
+  if (!file || !fs.existsSync(file)) return null;
+  try {
+    const evidence = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (evidence.milestone !== s.active_milestone || evidence.change !== change) return null;
+    return evidence.commit === git('rev-parse', 'HEAD') && git('status', '--porcelain') === '' ? evidence.commit : null;
+  } catch {
+    return null;
+  }
+}
+
+function markVerified(commit) {
   const s = loadState();
   const problems = validateState(s);
   if (problems.length) fail(problems);
-  const decRows = readDecisions();
-  const decisionsSummary = {
-    count: decRows.length,
-    latest: decRows.length ? decRows[decRows.length - 1].what : null,
-  };
-  if (s.track === 'quick') {
-    const payload = {
-      version: s.version,
-      project_name: s.project_name,
-      track: s.track,
-      app_archetype: s.app_archetype,
-      has_ui: s.has_ui,
-      has_backend: s.has_backend,
-      design_addon: s.design_addon,
-      steps: s.steps,
-      gates: s.gates,
-      active_milestone: s.active_milestone,
-      next: 'app-execute (task mode)',
-      read: ['AGENTS.md (if exists)'],
-      mismatches: [],
-      decisions: decisionsSummary,
-    };
-    if (asJson) { console.log(JSON.stringify(payload, null, 2)); return; }
-    console.log(`project=${s.project_name} track=quick archetype=${s.app_archetype} ui=${s.has_ui} addon=${s.design_addon}`);
-    if (decisionsSummary.count > 0) {
-      console.log(`decisions: ${decisionsSummary.count} logged (latest: ${decisionsSummary.latest})`);
-    }
-    console.log('next: app-execute (task mode)');
-    console.log('read: AGENTS.md (if exists)');
-    return;
+  const route = workflowRoute(s);
+  if (!s.active_milestone || route.mismatches.length || !route.next.startsWith('app-execute (active_milestone=')) {
+    fail(['verification: resolve the active milestone and its gates first']);
   }
-  const rows = [];
+  if (!commit || commit !== git('rev-parse', 'HEAD') || git('status', '--porcelain') !== '') {
+    fail(['verification: provide the verified full HEAD SHA from a clean checkout']);
+  }
+  const file = verificationPath();
+  if (!file) fail(['verification: Git worktree required']);
+  fs.writeFileSync(file, JSON.stringify({ milestone: s.active_milestone, change: route.active_change, commit }) + '\n');
+  console.log('verified_ready_for_user for ' + commit);
+}
+
+function workflowRoute(s) {
+  if (s.track === 'quick') return { next: 'app-execute (task mode)', gate: null, active_change: null, read: ['AGENTS.md (if exists)'], mismatches: [], rows: [] };
+  const feature = s.track === 'feature';
+  const change = feature ? featureChange(s) : { file: null, candidates: [] };
+  const brief = change.file && exists(change.file) ? read(change.file) : '';
+  const newUi = brief.match(/^\s*(?:-\s*)?(?:\*\*)?New UI\?(?:\*\*)?:\s*(yes|no)\b/im)?.[1]?.toLowerCase();
+  const skipDesign = s.has_ui === false || newUi === 'no';
+  const ready = step => ['done', 'skipped'].includes(s.steps[step].status);
+  const drafted = step => s.steps[step].status !== 'pending' && s.steps[step].artifacts.every(hasArtifact);
   const mismatches = [];
-  let next = null;
-  const featureChanges = s.track === 'feature' ? listFiles(P('docs', 'changes'), (f) => f.endsWith('.md')) : [];
+  const rows = [];
   for (const step of STEPS) {
-    const e = s.steps[step];
-    const skipped = (step === 'app-design' && s.has_ui === false) || (step === 'app-architect' && s.track === 'feature' && e.status === 'skipped');
-    const eff = skipped ? 'skipped' : e.status;
-    const isFeatureDefine = s.track === 'feature' && step === 'app-define';
-    const artifacts = isFeatureDefine && featureChanges.length ? ['docs/changes/'] : e.artifacts;
-    const missing = isFeatureDefine && featureChanges.length
-      ? []
-      : e.artifacts.filter((a) => !hasArtifact(a));
-    if (eff === 'done' && missing.length) mismatches.push(`${step} is done but missing or empty: ${missing.join(', ')}`);
-    rows.push(`${step.padEnd(14)} ${eff.padEnd(11)} ${artifacts.join(', ')}`);
-    if (!next && !['done', 'skipped'].includes(eff)) next = step;
+    const entry = s.steps[step];
+    const skipped = (step === 'app-design' && skipDesign) || (step === 'app-architect' && feature);
+    const effective = skipped ? 'skipped' : step === 'app-design' && entry.status === 'skipped' ? 'pending' : entry.status;
+    const artifacts = step === 'app-define' && feature ? [change.file || 'docs/changes/'] : entry.artifacts;
+    const missing = artifacts.filter(file => !hasArtifact(file));
+    if (effective === 'done' && missing.length && !(feature && step === 'app-define')) {
+      mismatches.push(step + ' is done but missing or empty: ' + missing.join(', '));
+    }
+    rows.push(step.padEnd(14) + ' ' + effective.padEnd(11) + ' ' + artifacts.join(', '));
   }
-  const nextLabel = next || `app-execute (active_milestone=${s.active_milestone || 'none'})`;
-  const readList = next ? STEP_READS[next] : ['docs/tasks/INDEX.md', 'AGENTS.md'];
-  if (asJson) {
-    console.log(JSON.stringify({
-      version: s.version,
-      project_name: s.project_name,
-      track: s.track,
-      app_archetype: s.app_archetype,
-      has_ui: s.has_ui,
-      has_backend: s.has_backend,
-      design_addon: s.design_addon,
-      steps: s.steps,
-      gates: s.gates,
-      active_milestone: s.active_milestone,
-      next: nextLabel,
-      read: readList,
-      mismatches,
-      decisions: decisionsSummary,
-    }, null, 2));
+  let next, gate = null;
+  if (feature && !change.file && change.candidates.length > 1) {
+    next = 'select active change';
+    mismatches.push('active change is ambiguous: ' + change.candidates.join(', '));
+  } else if (feature && change.file && !exists(change.file)) {
+    next = 'select active change';
+    mismatches.push('active change is missing: ' + change.file);
+  } else if (!ready('app-define') || (feature ? !brief : !s.gates.scope)) {
+    next = 'app-define';
+    if (!feature && drafted(next)) gate = 'scope';
+  } else if (!feature && !ready('app-architect')) {
+    next = 'app-architect';
+  } else if (feature && s.has_ui && !newUi) {
+    next = 'confirm feature UI scope';
+  } else if (!skipDesign && (s.steps['app-design'].status !== 'done' || (!feature && !s.gates.architecture_design))) {
+    next = 'app-design';
+    if (!feature && drafted(next)) gate = 'architecture_design';
+  } else if (!feature && !s.gates.architecture_design) {
+    next = 'app-plan (Architecture+Design gate, architecture only)';
+    gate = 'architecture_design';
+  } else if (!ready('app-plan') || !s.gates.plan) {
+    next = 'app-plan';
+    if (drafted(next)) gate = 'plan';
+  } else {
+    next = 'app-execute (active_milestone=' + (s.active_milestone || 'none') + ')';
+    if (s.active_milestone && !mismatches.length && verifiedCommit(s, change.file)) gate = 'exit';
+  }
+  const milestone = milestoneFiles(s.active_milestone).map(relative);
+  const execution = next.startsWith('app-execute');
+  const planning = next === 'app-plan';
+  const inputs = execution ? [...milestone, 'AGENTS.md'] : (STEP_READS[next] || []);
+  let readList = next === 'select active change' ? change.candidates : inputs;
+  if (feature && change.file && next !== 'select active change') {
+    readList = next === 'confirm feature UI scope' ? [change.file]
+      : [change.file, ...readList.filter(file => !file.startsWith('docs/PRD.md'))];
+  }
+  if (execution && !milestone.length) readList = ['docs/tasks/INDEX.md', ...readList];
+  if (gate === 'architecture_design' && skipDesign) readList = ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'];
+  if (skipDesign) readList = readList.filter(file => !file.startsWith('DESIGN.md'));
+  if (planning || next === 'app-design') {
+    readList = [...readList, '.agents/skills-manifest.json (if exists)', '.agents/subagents/ROSTER.md (if needed)'];
+  }
+  return { next, gate, active_change: change.file, read: readList, mismatches, rows };
+}
+
+function status(extraArgs = []) {
+  const requestedQuick = extraArgs.includes('--track=quick');
+  const s = requestedQuick ? { track: 'quick', project_name: path.basename(root) } : loadState();
+  const problems = requestedQuick ? [] : validateState(s);
+  if (problems.length) fail(problems);
+  const { rows, ...route } = workflowRoute(s);
+  const decRows = s.track === 'quick' ? [] : readDecisions();
+  const decisions = { count: decRows.length, latest: decRows.at(-1)?.what || null };
+  if (extraArgs.includes('--json')) {
+    console.log(JSON.stringify({ ...s, ...route, decisions }, null, 2));
     return;
   }
-  console.log(`project=${s.project_name} track=${s.track} archetype=${s.app_archetype} ui=${s.has_ui} addon=${s.design_addon}`);
-  console.log('step           status      artifacts');
-  rows.forEach((r) => console.log(r));
-  console.log(`gates: scope=${s.gates.scope} architecture_design=${s.gates.architecture_design} plan=${s.gates.plan}`);
-  if (decisionsSummary.count > 0) {
-    console.log(`decisions: ${decisionsSummary.count} logged (latest: ${decisionsSummary.latest})`);
+  console.log('project=' + s.project_name + ' track=' + s.track + (s.app_archetype ? ' archetype=' + s.app_archetype + ' ui=' + s.has_ui + ' addon=' + s.design_addon : ''));
+  if (rows.length) {
+    console.log('step           status      artifacts');
+    rows.forEach(row => console.log(row));
+    console.log('gates: scope=' + s.gates.scope + ' architecture_design=' + s.gates.architecture_design + ' plan=' + s.gates.plan);
   }
-  mismatches.forEach((m) => console.log(`MISMATCH: ${m}`));
-  console.log(`next: ${nextLabel}`);
-  console.log('read: ' + readList.join('; '));
+  if (decisions.count) console.log('decisions: ' + decisions.count + ' logged (latest: ' + decisions.latest + ')');
+  route.mismatches.forEach(message => console.log('MISMATCH: ' + message));
+  console.log('next: ' + route.next);
+  if (route.gate) console.log('gate: ' + route.gate);
+  console.log('read: ' + route.read.join('; '));
 }
 
 // ---------- check ids ----------
@@ -333,20 +430,30 @@ function idsIn(files, re = ID_RE) {
 }
 function checkIdsProblems() {
   const defFiles = ['docs/SPEC.md', 'docs/FLOWS.md', 'DESIGN.md'].filter((f) => exists(f)).map((f) => P(f));
-  if (fs.existsSync(STATE)) {
-    try {
-      const s = JSON.parse(fs.readFileSync(STATE, 'utf8').replace(/^\uFEFF/, ''));
-      if (s.track === 'feature') defFiles.push(...listFiles(P('docs', 'changes'), (f) => f.endsWith('.md')));
-    } catch { /* ignore invalid state here; check state handles it */ }
+  let state;
+  try { if (fs.existsSync(STATE)) state = JSON.parse(read('.agents/workflow-state.json').replace(/^\uFEFF/, '')); }
+  catch { /* check state reports invalid state */ }
+  let taskFiles = listFiles(P('docs', 'tasks'), f => f.endsWith('.md'));
+  let changeFile = null;
+  if (state?.track === 'feature') {
+    const { file } = featureChange(state);
+    if (!file || !CHANGE_PATH.test(file) || !exists(file)) return { problems: ['ids: select a valid active change brief first'], count: 0 };
+    changeFile = P(file);
+    defFiles.push(changeFile);
+    const linked = taskFiles.filter(task => path.basename(task) !== 'INDEX.md' &&
+      [...fs.readFileSync(task, 'utf8').matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)]
+        .some(link => path.resolve(path.dirname(task), link[1]) === changeFile));
+    const milestones = taskFiles.filter(task => path.basename(task) !== 'INDEX.md');
+    taskFiles = state.active_milestone ? milestoneFiles(state.active_milestone) : linked.length ? linked : milestones.length === 1 ? milestones : [];
   }
-  const taskFiles = listFiles(P('docs', 'tasks'), (f) => f.endsWith('.md'));
   const problems = [];
   if (!defFiles.length) problems.push('ids: no SPEC/FLOWS/DESIGN found');
   if (!taskFiles.length) problems.push('ids: no docs/tasks/*.md found');
   if (problems.length) return { problems, count: 0 };
   const defined = idsIn(defFiles);
   const used = idsIn(taskFiles);
-  for (const id of [...defined].sort()) if (!used.has(id)) problems.push(`ids: ${id} defined but not covered in docs/tasks`);
+  const required = changeFile ? idsIn([changeFile]) : defined;
+  for (const id of [...required].sort()) if (!used.has(id)) problems.push(`ids: ${id} defined but not covered in docs/tasks`);
   for (const id of [...used].sort()) if (!defined.has(id)) problems.push(`ids: ${id} referenced in docs/tasks but not defined`);
 
   // Verify relative .md links inside docs/tasks/INDEX.md
@@ -379,7 +486,7 @@ function checkIdsProblems() {
       }
     }
   }
-  return { problems, count: defined.size };
+  return { problems, count: required.size };
 }
 function checkIds() {
   const { problems, count } = checkIdsProblems();
@@ -532,7 +639,8 @@ const [cmd, sub, ...rest] = args;
 switch (cmd) {
   case 'status': status(args.slice(1)); break;
   case 'migrate': migrate(); break;
-  case 'bootstrap': bootstrap(); break;
+  case 'bootstrap': bootstrap(args.find(arg => arg.startsWith('--track='))?.slice(8)); break;
+  case 'mark-verified': markVerified(sub); break;
   case 'decisions': showDecisions(args.slice(1)); break;
   case 'decide': decide(sub, rest[0], rest[1]); break;
   case 'check':

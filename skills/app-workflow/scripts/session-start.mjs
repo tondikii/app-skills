@@ -4,6 +4,8 @@
 // Usage: node .agents/bin/session-start.mjs [--harness=antigravity|claude|plain] [--root=<dir>]
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2);
 let harness = 'plain';
@@ -43,23 +45,6 @@ function resolveRoot() {
   return cwd;
 }
 
-function readDecisionsSummary(root) {
-  const file = path.join(root, '.agents', 'decisions.md');
-  if (!fs.existsSync(file)) return null;
-  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
-  const rows = [];
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (!line.startsWith('|') || !line.endsWith('|')) continue;
-    const cols = line.slice(1, -1).split('|').map((c) => c.trim());
-    if (cols.length < 4) continue;
-    if (/^Date$/i.test(cols[0]) || /^-+$/.test(cols[0].replace(/\s+/g, ''))) continue;
-    rows.push(cols[1]);
-  }
-  if (!rows.length) return null;
-  return { count: rows.length, latest: rows[rows.length - 1] };
-}
-
 function main() {
   const root = resolveRoot();
   const statePath = path.join(root, '.agents', 'workflow-state.json');
@@ -67,41 +52,24 @@ function main() {
     emitEmpty();
     return;
   }
-  const s = JSON.parse(fs.readFileSync(statePath, 'utf8').replace(/^\uFEFF/, ''));
-  if (!s || s.version !== 2) {
+  const appctl = fileURLToPath(new URL('./appctl.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [appctl, `--root=${root}`, 'status', '--json'], {
+    cwd: root, encoding: 'utf8', timeout: 8000, windowsHide: true,
+  });
+  if (result.status !== 0) {
     emitEmpty();
     return;
   }
-
-  const steps = s.steps || {};
-  const gates = s.gates || {};
-  const stepOrder = ['app-define', 'app-architect', 'app-design', 'app-plan'];
-  let next = null;
-  if (s.track === 'quick') {
-    next = 'app-execute (task mode)';
-  } else {
-    for (const k of stepOrder) {
-      const e = steps[k];
-      const eff = !e ? 'pending'
-        : (k === 'app-design' && s.has_ui === false) ? 'skipped'
-        : e.status;
-      if (!['done', 'skipped'].includes(eff)) {
-        next = k;
-        break;
-      }
-    }
-    if (!next) next = `app-execute (active_milestone=${s.active_milestone || 'none'})`;
-  }
-
+  const s = JSON.parse(result.stdout);
   const lines = [
     `[app-skills] project=${s.project_name || path.basename(root)} track=${s.track} archetype=${s.app_archetype} ui=${s.has_ui} addon=${s.design_addon}`,
-    `steps: define=${steps['app-define']?.status || 'pending'} architect=${steps['app-architect']?.status || 'pending'} design=${steps['app-design']?.status || 'pending'} plan=${steps['app-plan']?.status || 'pending'}`,
-    `gates: scope=${Boolean(gates.scope)} arch_design=${Boolean(gates.architecture_design)} plan=${Boolean(gates.plan)} active_milestone=${s.active_milestone || 'none'}`,
-    `next: ${next}`,
+    `next: ${s.next}`,
+    `read: ${s.read.join('; ')}`,
+    ...s.mismatches.map(message => `MISMATCH: ${message}`),
   ];
-  const dec = readDecisionsSummary(root);
-  if (dec) lines.push(`decisions: ${dec.count} logged (latest: ${dec.latest})`);
-  const summary = lines.slice(0, 6).join('\n');
+  if (s.gate) lines.push(`gate: ${s.gate}`);
+  if (s.decisions.count) lines.push(`decisions: ${s.decisions.count} logged (latest: ${s.decisions.latest})`);
+  const summary = lines.join('\n');
 
   if (harness === 'antigravity') {
     process.stdout.write(JSON.stringify({

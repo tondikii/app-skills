@@ -161,7 +161,7 @@ test('feature track uses docs/changes/ in status and check ids', () => {
   fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'docs', 'changes'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'docs', 'tasks'), { recursive: true });
-  fs.writeFileSync(path.join(dir, 'docs', 'changes', '001-list.md'), 'FR-010 shopping list\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'changes', '001-list.md'), 'New UI?: no\nFR-010 shopping list\n');
   fs.writeFileSync(path.join(dir, 'docs', 'SPEC.md'), 'FR-001 existing\n');
   fs.writeFileSync(path.join(dir, 'docs', 'tasks', 'M2.md'), 'Covers FR-001 and FR-010.\n');
   fs.writeFileSync(path.join(dir, '.agents', 'workflow-state.json'), JSON.stringify({
@@ -367,4 +367,86 @@ test('decisions subcommand and status --json include decision summary', () => {
   fs.writeFileSync(file, '{broken');
   assert.notEqual(run(dir, 'migrate').code, 0);
   assert.equal(fs.readFileSync(file, 'utf8'), '{broken');
+});
+
+test('full track requires its three approvals even when drafts were marked done', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, '.agents'));
+  const file = path.join(dir, '.agents/workflow-state.json');
+  const state = baseV2State({ gates: { scope: false, architecture_design: false, plan: false } });
+  for (const step of Object.values(state.steps)) step.artifacts = [];
+  const route = () => {
+    fs.writeFileSync(file, JSON.stringify(state));
+    return JSON.parse(run(dir, 'status', '--json').out);
+  };
+  assert.equal(route().next, 'app-define');
+  state.gates.scope = true;
+  assert.equal(route().gate, 'architecture_design');
+  assert.equal(route().next, 'app-design');
+  state.has_ui = false;
+  assert.equal(route().gate, 'architecture_design');
+  assert.match(route().next, /architecture only/);
+  assert.ok(route().read.every(file => !file.includes('DESIGN.md')));
+  state.gates.architecture_design = true;
+  assert.equal(route().next, 'app-plan');
+  assert.equal(route().gate, 'plan');
+});
+
+test('quick status bypasses state and feature routing and coverage use the active brief', () => {
+  const dir = sandbox();
+  assert.equal(JSON.parse(run(dir, 'status', '--json', '--track=quick').out).next, 'app-execute (task mode)');
+  const write = (file, value) => {
+    const target = path.join(dir, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, value);
+  };
+  const state = baseV2State({ track: 'feature', active_milestone: 'M2', gates: { scope: false, architecture_design: false, plan: false } });
+  state.steps['app-design'].status = 'skipped';
+  write('docs/changes/001-old.md', '- **New UI?**: no\nFR-020 old');
+  write('docs/changes/002-new.md', '- **New UI?**: yes\nFR-031 new');
+  write('docs/SPEC.md', 'FR-001 existing\nFR-002 out of scope');
+  write('docs/tasks/M2-filter.md', 'FR-001 FR-031');
+  const route = () => {
+    write('.agents/workflow-state.json', JSON.stringify(state));
+    return JSON.parse(run(dir, 'status', '--json').out);
+  };
+  assert.equal(route().next, 'select active change');
+  write('docs/tasks/M2-filter.md', '[Brief](../changes/002-new.md)\nFR-001 FR-031');
+  assert.equal(route().next, 'app-design');
+  assert.ok(route().read.includes('docs/changes/002-new.md'));
+  assert.equal(run(dir, 'check', 'ids').code, 0);
+  state.active_change = 'docs/changes/001-old.md';
+  assert.equal(route().next, 'app-plan');
+  assert.match(run(dir, 'check', 'ids').err, /FR-031 referenced .* not defined/);
+  state.active_change = '../external.md';
+  write('.agents/workflow-state.json', JSON.stringify(state));
+  assert.notEqual(run(dir, 'check', 'state').code, 0);
+});
+
+test('milestone resumes at Exit Gate only for the verified clean snapshot', () => {
+  const dir = sandbox();
+  const git = (...args) => {
+    const result = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git('init', '-q');
+  fs.mkdirSync(path.join(dir, '.agents'));
+  fs.mkdirSync(path.join(dir, 'docs/tasks'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs/tasks/M1.md'), '# Milestone');
+  const state = baseV2State({ active_milestone: 'M1' });
+  for (const step of Object.values(state.steps)) step.artifacts = [];
+  fs.writeFileSync(path.join(dir, '.agents/workflow-state.json'), JSON.stringify(state));
+  git('add', '.');
+  git('-c', 'user.name=Workflow Test', '-c', 'user.email=workflow@example.invalid', 'commit', '-qm', 'fixture');
+  const commit = git('rev-parse', 'HEAD');
+  const route = () => JSON.parse(run(dir, 'status', '--json').out);
+  assert.equal(run(dir, 'mark-verified', commit).code, 0);
+  assert.equal(route().gate, 'exit');
+  fs.appendFileSync(path.join(dir, 'docs/tasks/M1.md'), '\nchanged');
+  assert.equal(route().gate, null);
+  assert.equal(run(dir, 'mark-verified', commit).code, 1);
+  git('add', '.');
+  git('-c', 'user.name=Workflow Test', '-c', 'user.email=workflow@example.invalid', 'commit', '-qm', 'second');
+  assert.equal(route().gate, null);
 });
