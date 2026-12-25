@@ -25,6 +25,12 @@ const flows = [
   // { id: 'FLW-01', start: captures[0], async run(page) { ... } },
 ];
 
+// One case for every visible enabled button/link in each captured view.
+// effect must assert the expected outcome, e.g. assert.equal(await page.locator('[role=status]').innerText(), 'Saved').
+const controls = [
+  // { start: captures[0], selector: '[data-control="save"]', async effect(page) { ... } },
+];
+
 function captureCase({ link, viewport, canonical = false }) {
   const [file, query] = (link || '').split('?');
   assert.equal(path.resolve(file), path.resolve(index), 'Use a project prototype deep link');
@@ -76,6 +82,44 @@ async function scan(page, view) {
   }
 }
 
+async function checkControls(browser, view) {
+  const cases = controls.filter((item) => {
+    const start = captureCase(item.start);
+    return start.url.href === view.url.href && start.viewport === view.viewport;
+  });
+  await openView(browser, view, async (page) => {
+    const active = page.locator('button, a[href]');
+    for (let i = 0; i < await active.count(); i++) {
+      const control = active.nth(i);
+      if (!await control.isVisible() || !await control.isEnabled() || await control.evaluate((el) => !!el.closest('[inert], [aria-hidden="true"], [aria-disabled="true"]'))) continue;
+      let covered = false;
+      for (const item of cases) if (await control.evaluate((el, selector) => el.matches(selector), item.selector)) covered = true;
+      assert.ok(covered, `Untested active control in ${view.file}: ${await control.evaluate((el) => el.outerHTML)}`);
+    }
+  });
+  for (const item of cases) {
+    await openView(browser, view, async (page) => {
+      assert.equal(typeof item.effect, 'function', `Missing effect assertion for ${item.selector}`);
+      const control = page.locator(item.selector);
+      assert.equal(await control.count(), 1, `Control selector must match exactly once: ${item.selector}`);
+      const before = await page.evaluate(() => ({ url: location.href.replace(/#$/, ''), html: document.documentElement.outerHTML, storage: JSON.stringify(localStorage) }));
+      let event = false;
+      page.on('popup', () => { event = true; });
+      page.on('download', () => { event = true; });
+      await control.click();
+      await item.effect(page);
+      const deadline = Date.now() + 2000;
+      let changed = event;
+      while (!changed && Date.now() < deadline) {
+        const after = await page.evaluate(() => ({ url: location.href.replace(/#$/, ''), html: document.documentElement.outerHTML, storage: JSON.stringify(localStorage) }));
+        changed = event || JSON.stringify(before) !== JSON.stringify(after);
+        if (!changed) await page.waitForTimeout(100);
+      }
+      assert.ok(changed, `No observable effect for ${item.selector} in ${view.file}`);
+    });
+  }
+}
+
 const flags = new Map(process.argv.slice(2).map((arg) => {
   const equal = arg.indexOf('=');
   assert.ok(equal > 0, `Expected --name=value, got ${arg}`);
@@ -91,6 +135,12 @@ const only = flags.get('--only')?.split(',');
 if (only) assert.ok(only.every((file) => allViews.some((view) => view.file === file)), 'Unknown --only screenshot');
 if (!extra) {
   assert.ok(allViews.length, 'Fill in capture cases from FLOWS.md');
+  assert.ok(flows.length, 'Fill in flow cases from FLOWS.md');
+  const source = await fs.readFile('docs/FLOWS.md', 'utf8');
+  for (const id of new Set(source.match(/\bSCR-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b/g) || []))
+    assert.ok(allViews.some((view) => view.screen === id), 'Missing screen capture: ' + id);
+  for (const id of new Set(source.match(/\bFLW-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b/g) || []))
+    assert.ok(flows.some((flow) => flow.id === id && typeof flow.run === 'function'), 'Missing flow case: ' + id);
 }
 
 const lint = spawnSync(process.execPath, [
@@ -110,6 +160,7 @@ try {
     }
   }
   for (const view of checked) {
+    if (!extra) await checkControls(browser, view);
     await openView(browser, view, async (page) => {
       await scan(page, view);
       if (!only || only.includes(view.file)) {

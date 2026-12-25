@@ -13,6 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install test dependencies and browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
       - name: Check shared files in sync
         run: node scripts/sync-shared.mjs --check
       - name: Validate skills and addons

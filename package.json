@@ -16,5 +16,10 @@
     "eval:offline": "node evals/eval-triggers.mjs --mode=offline",
     "bench:summarize": "node bench/summarize.mjs --input=bench/results.csv --out=bench/RESULTS.md",
     "release:check": "node scripts/prepare-release.mjs --check"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
+    "@google/design.md": "0.5.0",
+    "playwright": "1.66.1"
   }
 }

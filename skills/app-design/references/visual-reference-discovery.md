@@ -18,6 +18,6 @@ Show the counts, candidate links and rejection reasons. Present 3–5 references
 
 | Ref / image | Score / 100 | Adopt | Avoid | Related SCR |
 |---|---|---|---|---|
-| R1 / candidate link | Domain 30 + structure 30 + hierarchy 25 + state relevance 15 | Concrete pattern | Concrete mismatch | SCR IDs |
+| R1 / candidate link | Domain/platform 25 + UI signal 20 + component/flow coverage 20 + visual craft/anti-slop 20 + feasibility 15 | Concrete pattern | Concrete mismatch | SCR IDs |
 
 Give one recommendation. Ask the user to select, mix, request more, or supply references. Stop here. A user-supplied selection in the current project can serve as explicit approval. Record that choice and promote the selected images via `promote --id=<id> --slot=R1`. Keep the evidence in the shortlist and manifest. Put design decisions and prototype links in root `DESIGN.md`. Existing projects may cite an existing `direction.md`.
