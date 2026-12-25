@@ -310,7 +310,7 @@ test('check all aggregates failures and passes when clean', () => {
   fs.writeFileSync(path.join(dir, '.agents', 'skills-lock.json'), JSON.stringify({ version: 1, skills: {} }));
   const ok = run(dir, 'check', 'all');
   assert.equal(ok.code, 0, ok.err);
-  assert.match(ok.out, /all ok \(state, ids, agents, readme, lock\)/);
+  assert.match(ok.out, /all ok \(state, ids, agents, readme, lock, links\)/);
 
   // Break multiple checks at once
   fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\nTODO fix\n');
@@ -449,4 +449,48 @@ test('milestone resumes at Exit Gate only for the verified clean snapshot', () =
   git('add', '.');
   git('-c', 'user.name=Workflow Test', '-c', 'user.email=workflow@example.invalid', 'commit', '-qm', 'second');
   assert.equal(route().gate, null);
+});
+
+test('inspect, transition, next-ids, check links, and check brief work atomically', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'docs', 'changes'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'demo', scripts: { test: 'node --test' } }));
+  fs.writeFileSync(path.join(dir, 'docs', 'SPEC.md'), '# Spec\n## Requirements\n- FR-005\n- BR-002\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'ARCHITECTURE.md'), '# Arch\n## Stack\nADR-003\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'changes', '004-export.md'), '# Export\n- New UI?: no\n\n## Delta\nFR-006\n\n## Non-goals\nNone\n\n## Acceptance\nWorks\n');
+
+  const boot = run(dir, 'bootstrap', '--track=feature');
+  assert.equal(boot.code, 0, boot.err);
+
+  const insp = run(dir, 'inspect', '--json');
+  assert.equal(insp.code, 0, insp.err);
+  const info = JSON.parse(insp.out);
+  assert.equal(info.workflow.exists, true);
+  assert.equal(info.manifests.package_manager, 'npm');
+  assert.deepEqual(info.manifests.scripts, ['test']);
+  assert.deepEqual(info.docs['docs/SPEC.md'], ['Requirements']);
+  assert.ok(info.prepare.inputs_fingerprint);
+
+  const ids = run(dir, 'next-ids', '--json');
+  assert.equal(ids.code, 0, ids.err);
+  const next = JSON.parse(ids.out);
+  assert.equal(next.FR, 'FR-07');
+  assert.equal(next.BR, 'BR-03');
+  assert.equal(next.ADR, 'ADR-04');
+  assert.equal(next.CHANGE, '005');
+
+  // Invalid transition: gate=scope=true while app-define is pending must fail without modifying state
+  const badTr = run(dir, 'transition', '--gate=scope=true');
+  assert.notEqual(badTr.code, 0);
+  assert.match(badTr.err, /gates\.scope is true while steps\.app-define is pending/);
+
+  const goodTr = run(dir, 'transition', '--step=app-define=done', '--gate=scope=true', '--active-change=docs/changes/004-export.md');
+  assert.equal(goodTr.code, 0, goodTr.err);
+
+  assert.equal(run(dir, 'check', 'brief').code, 0);
+  fs.writeFileSync(path.join(dir, 'docs', 'bad.md'), '[bad](SPEC.md#nonexistent-heading)\n');
+  const badLinks = run(dir, 'check', 'links');
+  assert.notEqual(badLinks.code, 0);
+  assert.match(badLinks.err, /broken anchor/);
 });

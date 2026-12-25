@@ -11,7 +11,8 @@ v2.0.0 is a breaking change in skill names and workflow state schema. Project do
 | `app-architecture`, `app-flows` | `app-architect` |
 | `app-design` | `app-design` (Google `DESIGN.md` + HTML prototype + screenshots) |
 | `app-figcraft-design` | `addons/app-design-figcraft` (optional) |
-| `app-curate-skills`, `app-design-subagents`, `app-plan-milestones`, `app-agents-md` | `app-plan` |
+| `app-curate-skills`, `app-design-subagents` | `app-prepare` (outputs consumed by `app-design` / `app-plan`) |
+| `app-plan-milestones`, `app-agents-md` | `app-plan` |
 | `app-execute-milestone` | `app-execute` (milestone mode + quick task mode) |
 
 ## Migrating an Existing v1 Project

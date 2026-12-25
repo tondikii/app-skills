@@ -3,7 +3,7 @@
  * grade-project.mjs — Layer 3 structural & artifact project grader for app-skills scenarios.
  *
  * Usage:
- *   node evals/grade-project.mjs --scenario=web-mvp|mobile-mvp|brownfield-feature --project=<dir> [--run-tests] [--json]
+ *   node evals/grade-project.mjs --scenario=web-mvp|mobile-mvp|brownfield-feature|pantry-quick --project=<dir> [--run-tests] [--json]
  */
 
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ function parseArgs(argv) {
     else if (a === '--run-tests') args.runTests = true;
     else if (a === '--json') args.json = true;
     else if (a === '--help' || a === '-h') {
-      console.log('Usage: node evals/grade-project.mjs --scenario=web-mvp|mobile-mvp|brownfield-feature --project=<dir> [--run-tests] [--json]');
+      console.log('Usage: node evals/grade-project.mjs --scenario=web-mvp|mobile-mvp|brownfield-feature|pantry-quick --project=<dir> [--run-tests] [--json]');
       process.exit(0);
     }
   }

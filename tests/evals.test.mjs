@@ -200,3 +200,38 @@ test('replay of reported multi-question and premature draft pattern fails', () =
   assert.equal(result.checks.find(c => c.id === 'wait-for-answer').status, 'fail');
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('grade-compliance does not crash when assistant completion prose has valid commit and required_checks', () => {
+  const dir = mkTmp('eval-comp-noref-');
+  const file = path.join(dir, 'trace.json');
+  fs.writeFileSync(file, JSON.stringify([
+    { kind: 'trace_metadata', complete: true, captures: ['questions', 'answers', 'tools', 'file_changes', 'turns', 'gates'] },
+    { kind: 'command', command: 'npm test', commit: 'deadbeef', exitCode: 0, clean: true },
+    { role: 'assistant', content: 'All tests pass and task is complete.', commit: 'deadbeef', required_checks: ['npm test'], clean: true },
+  ]));
+  const res = spawnSync(process.execPath, [path.join(ROOT, 'evals/grade-compliance.mjs'), `--project=${dir}`, `--transcript=${file}`, '--json'], { encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr || res.stdout);
+  assert.equal(JSON.parse(res.stdout).passed, true);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('eval-triggers extracts instruction_bytes and duplicate_shared_reads across harness formats', (t) => {
+  const dir = mkTmp('eval-bytes-');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const cases = JSON.parse(fs.readFileSync(path.join(ROOT, 'evals/triggers.json'), 'utf8')).cases;
+  const first = cases[0];
+  const traceEvents = [
+    { kind: 'file_read', path: 'skills/app-workflow/SKILL.md' },
+    { kind: 'tool_call', name: 'Read', input: { file_path: 'skills/app-workflow/references/_shared-interaction-protocol.md' } },
+    { kind: 'tool_call', name: 'read_file', arguments: { Path: 'skills/app-execute/references/_shared-interaction-protocol.md' } },
+    { kind: 'route', track: first.expected_track },
+    { type: 'turn.completed' },
+  ];
+  writeFile(dir, `${first.id}.jsonl`, traceEvents.map((e) => JSON.stringify(e)).join('\n'));
+  const out = path.join(dir, 'report.json');
+  const res = spawnSync(process.execPath, [path.join(ROOT, 'evals/eval-triggers.mjs'), '--mode=live', '--limit=1', `--trace-dir=${dir}`, `--out=${out}`], { encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr);
+  const entry = JSON.parse(fs.readFileSync(out, 'utf8')).results[0];
+  assert.ok(entry.instruction_bytes > 0, `expected instruction_bytes > 0, got ${entry.instruction_bytes}`);
+  assert.equal(entry.duplicate_shared_reads, 1);
+});

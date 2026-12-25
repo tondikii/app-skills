@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.0 — 2026-12-26
+
+### Added
+- **`appctl.mjs` speed & safety commands:** `inspect [--json]` (single-shot workspace/git/manifest/docs/prepare-fingerprint probe), `transition` (atomic invariant-checked state mutator), `next-ids [--json]`, `check links` (relative + GFM `#anchor` check), and `check brief`.
+- **Parallel design tooling:** `check-prototype.mjs` adds bounded `--concurrency` pool, in-context `emulateMedia` reduced-motion audit, and automated UI craft checks (raw `<select>`/`input[type=date]` lock, `<16px` mobile input font, placeholder/AI-filler text, `tokens.css` sanity). `fetch-references.mjs` adds parallel `itunes` downloads and single-browser `capture --batch=<json|-> --contact-sheet`.
+- **Byte/token budget & validator gates:** `.gitattributes` (LF normalized), `scripts/budgets.json`, `scripts/measure-budgets.mjs`, GFM `#anchor` verification, LF drift checks, SDO frontmatter checks, TOC enforcement (`>100` lines), and `npm run budgets`.
+- **Eval & telemetry upgrades:** `eval-triggers.mjs` validates `triggers-holdout.json` schema, runs TF-IDF description retrieval against actual `SKILL.md` descriptions, tightens `MAX_JACCARD` to `0.35`, and extracts `instruction_bytes` + `duplicate_shared_reads` across Codex/Claude/OpenCode/Antigravity traces.
+
+### Changed
+- **Context & token optimization:** Read-once session protocol (`shared/interaction-protocol.md` + `shared/harness-adapters.md`), trigger-only SDO descriptions across all 13 skills/add-ons/kit skills, centralized direct-invocation state setup in `state-schema.md#direct-invocation`, and deduplicated `app-architect`, `app-design`, `app-plan`, and `app-prepare` references (`full_nextjs_ui`: `155,217 B` -> `102,199 B`, `-34.2%`; `feature_no_ui`: `44,142 B` -> `32,151 B`, `-27.2%`; `quick_recovery`: `22,113 B` -> `11,116 B`, `-49.8%`).
+- **Split `execution-protocols.md`** into three focused one-level-deep files: `delegation-and-parallel.md`, `recovery-and-review.md`, and `exit-gate-report.md`.
+- **Faster test suite:** parallelized `tests/check-prototype.test.mjs`, cutting full `node --test` duration from `~104.6 s` to `~21 s` (with 81 tests).
+- **Docs parity:** updated `README.md`, `WORKFLOW_CONTRACT.md`, `MIGRATION.md`, `COMPATIBILITY.md`, `state-schema.md`, `bench/README.md`, and `evals/README.md`.
+
+### Fixed
+- `ReferenceError` crash in `evals/grade-compliance.mjs` (`sawPassingVerify` / `unverifiedClaim` dead line).
+- Broken `#3-visual-qa-rule` anchors in `e2e-web.md` and `e2e-mobile.md`, plus stale `execution-protocols.md` link in `git-safety.md` and `#task-mode` anchor in `app-workflow/SKILL.md`.
+- Dangling `temp.md` reference in `bench/README.md` and missing `pantry-quick` usage doc in `evals/grade-project.mjs`.
+
 ## 2.0.0 — 2026-12-25
 
 ### Breaking Changes

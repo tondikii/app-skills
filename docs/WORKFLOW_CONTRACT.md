@@ -55,11 +55,13 @@ Between gates, agents work autonomously and pause for required decisions, destru
 
 ## 6. Authoring & CI Rules
 
-Every skill and add-on must pass `node scripts/validate-skills.mjs`:
-- YAML frontmatter `name` matches folder name.
-- `description` is 15-30 words.
-- `SKILL.md` <= 400 lines.
-- All relative links resolve.
+Every skill and add-on must pass `node scripts/validate-skills.mjs` (and `node scripts/measure-budgets.mjs --check`):
+- YAML frontmatter `name` matches folder name (lowercase `[a-z0-9-]`, max 64 chars).
+- Trigger-only SDO `description` starts with `Use when `, 12–35 words, `<= 300` chars, third-person (including `project-kit/skills/`).
+- `SKILL.md` <= 400 lines; reference `.md` files > 100 lines include a `## Contents` TOC near the top.
+- All relative links and GFM `#anchors` resolve across `skills/`, `addons/`, `docs/`, `evals/`, `bench/`, `examples/`, and `README.md` (no Windows backslashes).
+- LF line endings enforced via `.gitattributes` and validator.
+- Byte/token budgets in `scripts/budgets.json` pass with zero regressions.
 - No harness-specific tool names outside `shared/harness-adapters.md` (and synced `_shared-*.md` copies).
 - `node scripts/sync-shared.mjs --check` passes with zero drift.
 

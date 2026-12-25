@@ -287,3 +287,28 @@ test('concurrent same-name uploads preserve separate images and reject explicit 
   assert.match(result.stderr, /ID already exists/);
   assert.equal(fs.readFileSync(manifestPath, 'utf8'), before);
 });
+
+test('capture --batch validates public-browse sources, array bounds, and viewport before launching browser', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fref-batch-'));
+  try {
+    const emptyFile = path.join(tmp, 'empty.json');
+    fs.writeFileSync(emptyFile, '[]');
+    const emptyRes = runCli(['capture', `--batch=${emptyFile}`]);
+    assert.equal(emptyRes.status, 1);
+    assert.match(emptyRes.stderr, /1–10 items/);
+
+    const gatedFile = path.join(tmp, 'gated.json');
+    fs.writeFileSync(gatedFile, JSON.stringify([{ source_id: 'mobbin', url: 'https://mobbin.com/apps/demo' }]));
+    const gatedRes = runCli(['capture', `--batch=${gatedFile}`]);
+    assert.equal(gatedRes.status, 1);
+    assert.match(gatedRes.stderr, /public-browse source_id/);
+
+    const badVpFile = path.join(tmp, 'vp.json');
+    fs.writeFileSync(badVpFile, JSON.stringify([{ source_id: 'linear', viewport: 'watch' }]));
+    const vpRes = runCli(['capture', `--batch=${badVpFile}`]);
+    assert.equal(vpRes.status, 1);
+    assert.match(vpRes.stderr, /invalid viewport/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

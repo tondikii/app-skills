@@ -21,15 +21,42 @@ test('installed skills resolve bundled references, helpers, add-ons and adapters
   const installed = run(path.join(bundle, 'app-plan/scripts/install-project-kit.mjs'), '--harness=all', '--with-hooks');
   assert.equal(installed.status, 0, installed.stderr);
 
+  function gfmSlug(heading) {
+    return heading.replace(/<[^>]+>/g, '').replace(/`([^`]*)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_~]/g, '').trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
+  }
+  function getAnchors(file) {
+    const slugs = new Set();
+    const counts = new Map();
+    let inFence = false;
+    for (const line of fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').split('\n')) {
+      if (/^```/.test(line.trim())) { inFence = !inFence; continue; }
+      if (inFence) continue;
+      const m = line.match(/^#{1,6}\s+(.+?)(?:\s+#+)?\s*$/);
+      if (!m) continue;
+      const base = gfmSlug(m[1]);
+      if (!base) continue;
+      const n = counts.get(base) || 0;
+      counts.set(base, n + 1);
+      slugs.add(n === 0 ? base : `${base}-${n}`);
+    }
+    return slugs;
+  }
   function checkLinks(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const file = path.join(directory, entry.name);
       if (entry.isDirectory()) checkLinks(file);
       if (!entry.name.endsWith('.md')) continue;
       const text = fs.readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]+`/g, '');
-      for (const [, destination] of text.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)) {
-        if (/^[a-z]+:/i.test(destination)) continue;
-        assert.ok(fs.existsSync(path.resolve(path.dirname(file), destination)), `${file}: ${destination}`);
+      for (const [, rawTarget] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+        if (/^(?:https?:|mailto:|data:)/i.test(rawTarget)) continue;
+        const hashIdx = rawTarget.indexOf('#');
+        const dest = hashIdx >= 0 ? rawTarget.slice(0, hashIdx) : rawTarget;
+        const anchor = hashIdx >= 0 ? rawTarget.slice(hashIdx + 1).toLowerCase() : '';
+        const resolved = dest ? path.resolve(path.dirname(file), dest) : file;
+        assert.ok(fs.existsSync(resolved), `${file}: ${rawTarget}`);
+        if (anchor && resolved.endsWith('.md')) {
+          assert.ok(getAnchors(resolved).has(anchor), `${file}: broken anchor ${rawTarget}`);
+        }
       }
     }
   }

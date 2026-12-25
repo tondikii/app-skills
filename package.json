@@ -1,6 +1,6 @@
 {
   "name": "app-skills",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "Cross-harness workflow skills for building, extending, and fixing apps with AI coding agents.",
@@ -12,6 +12,7 @@
     "sync": "node scripts/sync-shared.mjs",
     "sync:check": "node scripts/sync-shared.mjs --check",
     "validate": "node scripts/validate-skills.mjs",
+    "budgets": "node scripts/measure-budgets.mjs --check --markdown",
     "test": "node --test",
     "eval:offline": "node evals/eval-triggers.mjs --mode=offline",
     "bench:summarize": "node bench/summarize.mjs --input=bench/results.csv --out=bench/RESULTS.md",

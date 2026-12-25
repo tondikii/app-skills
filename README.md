@@ -173,10 +173,12 @@ All scripts run on Node.js >= 18 using built-in modules only:
 
 | Script | Key commands / flags | What it does |
 | --- | --- | --- |
-| [`skills/app-workflow/scripts/appctl.mjs`](skills/app-workflow/scripts/appctl.mjs) | `status [--json]`, `migrate`, `check <all\|ids\|state\|agents\|readme\|lock>`, `decide "<what>" "<why>" "<risk>"`, `decisions [--limit=N]` | Reconciles state with disk, migrates v1→v2 (with `.v1.bak`), validates ID/link/ADR/lockfile integrity, logs decisions. |
+| [`skills/app-workflow/scripts/appctl.mjs`](skills/app-workflow/scripts/appctl.mjs) | `status [--json]`, `inspect [--json]`, `bootstrap`, `migrate`, `transition [flags]`, `next-ids [--json]`, `mark-verified <sha>`, `check <all\|ids\|state\|agents\|readme\|lock\|links\|brief>`, `decide`, `decisions [--limit=N]` | Single-shot workspace probe, atomic state transitions, ID allocation, v1->v2 migration, and ID/link/brief/ADR/lockfile checks. |
 | [`skills/app-plan/scripts/install-project-kit.mjs`](skills/app-plan/scripts/install-project-kit.mjs) | `--target=<dir>`, `--harness=auto\|all\|antigravity,claude,codex,opencode`, `--skills=<names>`, `--roles=<names>`, `--dry-run`, `--no-overwrite`, `--check`, `--with-hooks`, `--remove-hooks` | Installs kit skills, updates the active roster and harness adapters, and optionally installs `SessionStart` hooks. |
 | [`skills/app-design/scripts/export-tokens.mjs`](skills/app-design/scripts/export-tokens.mjs) | `export-tokens.mjs DESIGN.md out/tokens.css [--tailwind]` | Exports design tokens from `DESIGN.md` to CSS variables (and optional Tailwind config). |
-| [`skills/app-design/scripts/fetch-references.mjs`](skills/app-design/scripts/fetch-references.mjs) | `catalog --archetype=<archetype>`, `promote` | Gathers and manages visual reference candidates in `docs/design/references/`. |
+| [`skills/app-design/scripts/fetch-references.mjs`](skills/app-design/scripts/fetch-references.mjs) | `catalog`, `itunes`, `capture --batch=<json> --contact-sheet`, `contact-sheet`, `register`, `promote` | Gathers and manages visual reference candidates in `docs/design/references/` (parallel iTunes + single-browser batch capture). |
+| [`skills/app-design/references/check-prototype.mjs`](skills/app-design/references/check-prototype.mjs) | `--concurrency=4`, `--only=<pngs>`, `--link=<url> --viewport=<vp>` | Parallel Playwright/axe checker with in-context reduced-motion and craft guards (raw controls, `<16px` mobile input, anti-slop). |
+| [`scripts/measure-budgets.mjs`](scripts/measure-budgets.mjs) | `--check`, `--markdown`, `--json` | Enforces byte & token budgets from `scripts/budgets.json` across skills, shared protocols, and tracks. |
 | [`skills/app-plan/scripts/audit-external-skill.mjs`](skills/app-plan/scripts/audit-external-skill.mjs) | Audits external skills with SHA-256 hashing & lockfile checks | Verifies third-party skills before bringing them into a project. |
 | [`skills/app-workflow/scripts/session-start.mjs`](skills/app-workflow/scripts/session-start.mjs) | Installed via `--with-hooks` | Read-only session startup context injection for Antigravity, Claude Code, and OpenCode. |
 
@@ -267,7 +269,8 @@ Run the repo checks before opening a PR (all use Node >= 18):
 ```bash
 npm run sync:check       # node scripts/sync-shared.mjs --check
 npm run validate         # node scripts/validate-skills.mjs
-npm test                 # node --test "tests/*.test.mjs"
+npm run budgets          # node scripts/measure-budgets.mjs --check --markdown
+npm test                 # node --test
 npm run eval:offline     # node evals/eval-triggers.mjs --mode=offline
 npm run release:check    # node scripts/prepare-release.mjs --check
 ```
@@ -286,7 +289,7 @@ npm run sync             # node scripts/sync-shared.mjs
 | --- | --- |
 | [`docs/WORKFLOW_CONTRACT.md`](docs/WORKFLOW_CONTRACT.md) | Authoritative v2 contract (skills, tracks, gates, state, CI rules) |
 | [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | Honest harness compatibility matrix & E2E promotion protocol |
-| [`docs/MIGRATION.md`](docs/MIGRATION.md) | Upgrading projects from v1 (11 skills) to v2 (6 skills) |
+| [`docs/MIGRATION.md`](docs/MIGRATION.md) | Upgrading projects from v1 (11 skills) to v2 (7 skills) |
 | [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md) | Verified third-party package versions, licenses, and caveats |
 | [`evals/README.md`](evals/README.md) | 3-layer automated evaluation suite (EN + ID triggers, compliance, project grading) |
 | [`bench/README.md`](bench/README.md) | Open benchmark kit comparing `app-skills` vs `obra/superpowers` |

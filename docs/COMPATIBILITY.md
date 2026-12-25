@@ -1,6 +1,6 @@
 # Harness Compatibility Matrix
 
-Honest capability and verification status for `app-skills` v2.0.0. No harness is marked **Verified E2E** until a full live scenario run is recorded in `bench/RESULTS.md` with exact harness and model versions.
+Honest capability and verification status for `app-skills` v2.1.0. No harness is marked **Verified E2E** until a full live scenario run is recorded in `bench/RESULTS.md` with exact harness and model versions.
 
 ## Status Tiers
 
