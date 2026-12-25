@@ -18,7 +18,7 @@ test('home passes automated WCAG checks', async ({ page }) => {
 Gate: **0 WCAG violations** on key screens and representative open/error states.
 
 ## 2. Visual & Deep Accessibility Spot Check *(beyond axe + `check-prototype.mjs`)*
-Compare layout, hierarchy, typography, and density beside prototype PNGs (craft rules in [motion-and-anti-slop.md](../../app-design/references/motion-and-anti-slop.md)). Optional diagnostic: `npx --yes impeccable@4.13.20 detect src/`.
+Compare layout, hierarchy, typography, and density beside prototype PNGs (craft rules in [motion-and-anti-slop.md](../../app-design/references/motion-and-anti-slop.md)).
 - Screen reader smoke test (VoiceOver / TalkBack / NVDA): landmarks, form errors, `aria-live` status/toast announcements.
 - Skip-to-content link, roving tabindex for toolbars/tabs, keyboard alternative for drag/swipe.
 - 200% zoom / 320px reflow without loss of content or clipped dialogs; `forced-colors: active` and `prefers-reduced-motion: reduce` usable.

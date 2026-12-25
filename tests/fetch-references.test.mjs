@@ -11,8 +11,11 @@ import {
   buildImageWarnings,
   itunesSearchUrl,
   filterAndNormalizeItunes,
+  isPrivateOrLocalHost,
   parseImageDimensions,
+  sanitizeMetadataText,
   slugify,
+  validateHttpsUrl,
 } from '../skills/app-design/scripts/fetch-references.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -311,4 +314,14 @@ test('capture --batch validates public-browse sources, array bounds, and viewpor
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('validateHttpsUrl blocks private/local hosts and sanitizeMetadataText strips control/bidi chars', () => {
+  for (const host of ['localhost', '127.0.0.1', '10.0.0.1', '192.168.1.5', '172.16.0.1', '169.254.169.254', '[::1]', 'intranet.local']) {
+    assert.equal(isPrivateOrLocalHost(host), true, `expected blocked host: ${host}`);
+    assert.throws(() => validateHttpsUrl(`https://${host}/shot.png`), /Blocked local or private host/);
+  }
+  assert.equal(isPrivateOrLocalHost('is1-ssl.mzstatic.com'), false);
+  assert.equal(validateHttpsUrl('https://is1-ssl.mzstatic.com/a.png').hostname, 'is1-ssl.mzstatic.com');
+  assert.equal(sanitizeMetadataText('App\u202E\u200B  Name\n\tDemo'), 'App Name Demo');
 });

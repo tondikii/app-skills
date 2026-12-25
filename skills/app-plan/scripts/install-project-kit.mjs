@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Installs the ready-made project-kit into a target project and emits per-harness adapters.
+// --with-hooks is opt-in, project-local only (never writes user-global config), and reversible via --remove-hooks.
 // Usage: node install-project-kit.mjs --target=<dir> [--harness=auto|all|antigravity,claude,codex,opencode] [--skills=<names>] [--roles=<names>] [--dry-run] [--no-overwrite] [--check] [--with-hooks] [--remove-hooks] [--help]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +23,7 @@ const withHooks = process.argv.includes('--with-hooks');
 const removeHooks = process.argv.includes('--remove-hooks');
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log('Usage: node install-project-kit.mjs --target=<dir> [--harness=auto|all|antigravity,claude,codex,opencode] [--skills=<names>] [--roles=<names>] [--dry-run] [--no-overwrite] [--check] [--with-hooks] [--remove-hooks]');
+  console.log('Note: --with-hooks is opt-in, writes project-local files only, and is reversible via --remove-hooks.');
   process.exit(0);
 }
 for (const a of process.argv.slice(2)) {

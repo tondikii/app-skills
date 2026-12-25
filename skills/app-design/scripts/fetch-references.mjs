@@ -25,6 +25,39 @@ const VALID_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_IMAGES_PER_RUN = 12;
 const FETCH_TIMEOUT_MS = 15000;
+const MAX_REDIRECTS = 5;
+const UNSAFE_UNICODE_RE = /[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]+/g;
+
+export function sanitizeMetadataText(value, maxLen = 160) {
+  return String(value ?? '')
+    .replace(UNSAFE_UNICODE_RE, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function isPrivateOrLocalHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (!host) return true;
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return true;
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+  if (host.includes(':')) {
+    if (host === '::' || host === '::1') return true;
+    if (host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')) return true;
+    const mapped = host.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+    if (mapped) return isPrivateOrLocalHost(mapped[1]);
+    if (host.startsWith('::ffff:')) return true;
+  }
+  return false;
+}
 
 export function parseArgs(argv) {
   const positional = [];
@@ -70,6 +103,9 @@ export function validateHttpsUrl(rawUrl) {
   }
   if (u.protocol !== 'https:') {
     throw new Error(`Only HTTPS URLs are allowed (got ${u.protocol}): ${rawUrl}`);
+  }
+  if (isPrivateOrLocalHost(u.hostname)) {
+    throw new Error(`Blocked local or private host: ${u.hostname}`);
   }
   return u;
 }
@@ -258,12 +294,12 @@ export function filterAndNormalizeItunes(payload, { device = 'iphone', maxImages
       }
       items.push({
         id: `${safeSlug}-${count}`,
-        name: app.trackName || safeSlug,
+        name: sanitizeMetadataText(app.trackName || safeSlug),
         slug: safeSlug,
         index: count,
         imageUrl: u,
         appUrl: typeof app.trackViewUrl === 'string' && app.trackViewUrl.startsWith('https://') ? app.trackViewUrl : null,
-        bundleId: app.bundleId || null,
+        bundleId: app.bundleId ? sanitizeMetadataText(app.bundleId, 120) : null,
         device,
         fileName: `${safeSlug}-${count}${ext}`,
       });
@@ -353,24 +389,37 @@ async function saveCandidate(outDir, { baseId, explicit = false, buf, dims, meta
   });
 }
 
-async function fetchWithLimits(url, { accept = '*/*' } = {}) {
-  validateHttpsUrl(url);
-  const res = await fetch(url, {
-    headers: { accept, 'user-agent': 'app-skills-fetch-references/1.0' },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    redirect: 'follow',
-  });
+async function fetchWithLimits(url, { accept = '*/*', checkUrl = null } = {}) {
+  let current = validateHttpsUrl(url).href;
+  checkUrl?.(current);
+  let res;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    res = await fetch(current, {
+      headers: { accept, 'user-agent': 'app-skills-fetch-references/1.0' },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      redirect: 'manual',
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) throw new Error(`Redirect without Location header from ${current}`);
+      if (hop === MAX_REDIRECTS) throw new Error(`Too many redirects fetching ${url}`);
+      current = validateHttpsUrl(new URL(loc, current).href).href;
+      checkUrl?.(current);
+      continue;
+    }
+    break;
+  }
   if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`);
+    throw new Error(`HTTP ${res.status} fetching ${current}`);
   }
   const contentLen = Number(res.headers.get('content-length') || 0);
   if (contentLen > MAX_FILE_BYTES) {
-    throw new Error(`Response exceeds max size (${MAX_FILE_BYTES} bytes): ${url}`);
+    throw new Error(`Response exceeds max size (${MAX_FILE_BYTES} bytes): ${current}`);
   }
   const ab = await res.arrayBuffer();
   const buf = Buffer.from(ab);
   if (buf.length > MAX_FILE_BYTES) {
-    throw new Error(`Downloaded payload exceeds max size (${MAX_FILE_BYTES} bytes): ${url}`);
+    throw new Error(`Downloaded payload exceeds max size (${MAX_FILE_BYTES} bytes): ${current}`);
   }
   return { buf, contentType: res.headers.get('content-type') || '' };
 }

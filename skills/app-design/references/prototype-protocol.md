@@ -24,4 +24,4 @@ The checker lints `DESIGN.md`, runs `flows`, `controls`, and `captures` in a bou
 
 ## Review Loop (≤2 Rounds)
 
-Open captures beside selected reference PNGs. Check hierarchy, typography, density, focus/Escape/containment/restoration, layering, wrapping, and actionable empty/loading/error states. Optional diagnostic: `npx --yes impeccable@4.13.20 detect docs/design/prototype/`. Fix specific defects and refresh only changed PNGs. If images cannot be viewed, report DOM/metric evidence and mark visual review pending.
+Open captures beside selected reference PNGs. Check hierarchy, typography, density, focus/Escape/containment/restoration, layering, wrapping, and actionable empty/loading/error states. Fix specific defects and refresh only changed PNGs. If images cannot be viewed, report DOM/metric evidence and mark visual review pending.

@@ -67,4 +67,4 @@ Every skill and add-on must pass `node scripts/validate-skills.mjs` (and `node s
 
 ## 7. Upstream Tooling Policy
 
-Third-party tools are pinned in [UPSTREAM_PINS.md](UPSTREAM_PINS.md). Never auto-run installer scripts that pipe from curl or attach agent hooks (e.g., `impeccable install`). Use deterministic checks only (`impeccable detect`, `@google/design.md lint`).
+Third-party tools are pinned in [UPSTREAM_PINS.md](UPSTREAM_PINS.md). Never auto-run installer scripts that pipe from curl or attach agent hooks (e.g., `impeccable install`). Use bundled scripts and audited, pinned checks only (e.g., `@google/design.md lint`).

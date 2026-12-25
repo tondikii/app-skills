@@ -22,7 +22,7 @@ Facts re-verified against primary sources on 2026-12-24, before writing the v2 c
 - Integrity: `sha512-HJ/IN6eqQUlLemDCgxU4wMXxqrF5v5QEd1MEA1gh5NdZapQLoQM0m76gyKcIOs4sM/kUbmi3CmEH72r06m0upA==`
 - Git: release tag `skill-v4.13.20`; `main` HEAD at check time `d4e8ca0c553560ed57cd5a7bebf036a187c12d7c`.
 - Commands: `npx impeccable install`, `npx impeccable detect <dir|url>`, with `--json`, `--github` and `--sarif`. The detector is deterministic (63 rules, no LLM).
-- Decision: **passes the license gate.** Pin `impeccable@4.13.20` in the catalog (`npx impeccable@4.13.20 detect src/`). The security audit of its code and install hooks (plan, caution) is still open. Run `detect` only. Do not run `install` automatically, because it wires agent hooks.
+- Decision: **deferred pending security audit.** Removed from active `app-design` and `app-execute` commands until its code and install hooks are audited; do not auto-run `npx --yes impeccable` or `impeccable install`. Use bundled `check-prototype.mjs` craft checks instead.
 
 ## Additional npm tooling pins (re-verified 2026-12-25)
 

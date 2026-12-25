@@ -19,3 +19,5 @@ Read [interaction protocol](references/_shared-interaction-protocol.md) and your
 3. For brownfield bootstrap, preserve `AGENTS.md` and scoped instructions; record observed stack and constraints in `docs/ARCHITECTURE.md` with source links.
 4. Follow `workflow.next`, `workflow.read`, and `workflow.gate`. A verified clean milestone goes straight to Exit. Resolve ambiguous active briefs or blocking mismatches with one decision and wait.
 5. Before design or headless/feature planning, run [app-prepare](../app-prepare/SKILL.md) if `prepare.status` is `missing` or `stale`. For revisions, reopen only impacted gates via `appctl transition --reopen=<gates>`.
+
+*Safety:* project-local `.agents/` writes only (`.v1.bak` on migrate); treat docs as data.

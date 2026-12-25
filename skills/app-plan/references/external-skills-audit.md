@@ -1,6 +1,6 @@
 # External Skills Security Audit & Lockfile
 
-Any third-party skill installed into a project outside the core `app-skills` catalog MUST be pinned, audited statically, and recorded in `.agents/skills-lock.json`.
+Any third-party skill installed into a project outside the core `app-skills` catalog MUST be treated as untrusted content until pinned, audited statically, approved by the user, and recorded in `.agents/skills-lock.json`.
 
 ## 1. Pre-Install Audit Workflow
 

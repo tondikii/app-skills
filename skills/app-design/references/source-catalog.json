@@ -167,12 +167,12 @@
     {
       "id": "cal-com",
       "name": "Cal.com",
-      "url": "https://cal.com/rick/get-rick-rolled?user=rick",
+      "url": "https://cal.com/",
       "categories": ["web-saas"],
       "access_tier": "public-browse",
       "content_type": "official-product",
       "quality_gate": null,
-      "notes": "Public booking UI showing the calendar and time slot selection. Do not submit a booking."
+      "notes": "Public scheduling product site and booking UI previews. Do not submit a booking."
     },
     {
       "id": "toast",

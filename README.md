@@ -58,7 +58,7 @@ If you are an AI agent reading this repository:
 3. **Interaction rule:** ask one decision at a time in every harness and wait for an answer before further work. End the turn for nonblocking tools and text. Reply in the user's language (skill files remain English).
 4. **Hard guardrails:**
    - Never edit `gates` in `.agents/workflow-state.json` without explicit user approval.
-   - Never auto-run `curl | sh` installers or `impeccable install` (use pinned deterministic checks only — see [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md)).
+   - Never auto-run `curl | sh` installers or `impeccable install` (see [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md)).
    - Never commit directly to `main`, force-push, or commit secrets (`.env`).
    - Record autonomous decisions with `node .agents/bin/appctl.mjs decide "<what>" "<why>" "<risk>"`.
 

@@ -47,14 +47,14 @@ jobs:
 - E2E job: Maestro flows on Android emulator (`ubuntu-latest` with KVM) or note manual iOS gate (macOS required).
 
 ## 3. Flutter
-- `verify` job: `subosito/flutter-action@v2`, `flutter pub get`, `flutter analyze`, `flutter test`.
+- `verify` job: pre-installed Flutter SDK (or an org-approved setup action pinned to a full 40-char commit SHA), `flutter pub get`, `flutter analyze`, `flutter test`.
 - Design lint job (if Node tooling is used): `npx --yes @google/design.md@0.5.0 lint DESIGN.md`.
 
 ## 4. Python / Go / Rust CLI or API
 - Replace `verify` commands with the ecosystem equivalents (e.g., `ruff`, `mypy`, `pytest`; `go vet`, `go test ./...`; `cargo clippy`, `cargo test`), plus dependency audit (`pip-audit` / `govulncheck` / `cargo audit`).
 
 ## 5. Security Scanning & Release Smoke Checks *(Recommended)*
-- **Secret scanning:** add a pinned job using `gitleaks/gitleaks-action@v3` (with `fetch-depth: 0` on checkout) so committed keys/tokens fail CI.
+- **Secret scanning:** add a job using a pinned secret scanner CLI or an org-approved action pinned to a full 40-char commit SHA (with `fetch-depth: 0` on checkout) so committed keys/tokens fail CI.
 - **SAST *(if public/sensitive)*:** add GitHub CodeQL or pinned Semgrep rules for the active languages.
 - **Migration upgrade check *(if persistent DB)*:** apply migrations on both a fresh database and a seeded prior-schema fixture in CI.
 - **Preview deploy smoke test *(when deploying previews)*:** hit `/healthz`, primary deep link, and critical API route against the preview URL after deploy.
