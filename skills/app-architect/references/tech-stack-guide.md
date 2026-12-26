@@ -30,4 +30,4 @@
 
 - In `docs/ARCHITECTURE.md`: record version/range, requirement link, and status (`Verified` + evidence or `Pending` + proof command/stage) per active layer; mark omitted layers `N/A - <reason>`.
 - Record costly forks as `ADR-*` (shortlist, eliminated options, tradeoff, revisit condition).
-- Schedule baseline compatibility proofs in Wave 0; feature-specific proofs in their owning task. Link rules via [code-standard-guide.md](code-standard-guide.md).
+- Schedule baseline compatibility proofs in Wave 0; feature-specific proofs in their owning task. Emit standalone `docs/CODE_STANDARD.md` (greenfield) or link existing convention docs (brownfield) via [code-standard-guide.md](code-standard-guide.md).

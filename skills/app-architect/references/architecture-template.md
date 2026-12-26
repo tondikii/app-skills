@@ -77,9 +77,11 @@ Keep active layers only:
 
 ## 8. Code Standards
 
-| Rule | Scope | Enforcement | Mechanism / command or diff evidence |
+See standalone `docs/CODE_STANDARD.md` (greenfield, assembled from [code-standard-guide.md](code-standard-guide.md) + [code-standard-template.md](code-standard-template.md) + active layer modules) or existing repo convention docs (brownfield). Record only critical repo-specific overrides here:
+
+| Rule | Override / Exception | Rationale | Enforcement |
 | :--- | :--- | :--- | :--- |
-| `<Label & rule>` | `<paths/op>` | Automated / Review | `<command + pass condition, or diff evidence>` |
+| `<Rule or N/A>` | `<override>` | `<ADR or reason>` | Automated / Review |
 
 ## 9. Env, Local Dev & Deployment
 Startup-validated env schema, synced `.env.example`, strict client/server prefixes, one-command local bootstrap.

@@ -19,7 +19,7 @@ Keep small slices flat until a role needs its own directory. Use disjoint featur
 
 ## 2. Web & Fullstack
 - **2A. SPA (React+Vite / Vue / Svelte):** `src/{app/ (router, providers), features/<d>/{components,hooks,services,__tests__,index.ts}, components/{ui,shared}, hooks/, schemas/, lib/, config/, styles/, repositories/{mock,local-db}}` + `tests/e2e/`.
-- **2B. Next.js App Router:** `src/{app/ (thin routes), features/<d>/{components,hooks,actions,services,schemas,index.ts,server.ts}, components/{ui,shared}, db/, lib/}` (client-safe `index.ts`, guarded `server.ts`; see [code-standard-patterns.md](code-standard-patterns.md)).
+- **2B. Next.js App Router:** `src/{app/ (thin routes), features/<d>/{components,hooks,actions,services,schemas,index.ts,server.ts}, components/{ui,shared}, db/, lib/}` (client-safe `index.ts`, guarded `server.ts`; see [code-standard-frontend.md](code-standard-frontend.md) and [code-standard-backend.md](code-standard-backend.md)).
 - **2C. SvelteKit:** `src/routes/` (thin `+page`/`+server`) + `src/lib/server/{db,services,repositories,auth,integrations}/` + `src/lib/{features,components/{ui,shared},schemas,utils,config}/`.
 - **2D. Nuxt 3/4:** `app/{pages,layouts,features/<d>,components/{ui,shared},composables,assets/styles}/` + `server/{api,services,repositories,db,utils}/` + `shared/{schemas,types,utils}/`.
 - **2E. Astro:** thin `src/pages/` with active `layouts/`, `components/`, and content collections; add server modules only when scoped.
