@@ -39,7 +39,7 @@ Use `references/prototype-protocol.md` in the installed `app-design` skill to re
   "version": 1,
   "source_file": "docs/design/app.figcraft",
   "generated_at": "YYYY-MM-DD",
-  "reference_direction": { "evidence": "docs/design/references/shortlist.md", "selected_references": ["docs/design/references/selected/ref.png"] },
+  "design_direction": { "design_md": "DESIGN.md", "user_references": [] },
   "themes": ["light", "dark"],
   "viewports": { "desktop": { "width": 1440, "height": 900 }, "mobile": { "width": 390, "height": 844 } },
   "tokens": {

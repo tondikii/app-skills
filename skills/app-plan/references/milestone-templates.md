@@ -72,7 +72,7 @@ Append post-milestone tweaks as `M<n>-FIX-01`, verify, back-sync `docs/`, mark `
 **Interfaces:** Consumes: `<contract>` | Produces: `<signature/schema>`
 **Acceptance:** <input/state, action, observable outcome, failure path, IDs>
 **Steps:**
-- **UI handoff** *(if UI)*: `SCR/FLW/CMP`, [default](../design/prototype/index.html?screen=SCR-01&state=populated&theme=light), [state](../design/prototype/index.html?screen=SCR-01&state=filter-open&theme=light), `tokens.css`, locked primitive, matching PNG.
+- **UI handoff** *(if UI)*: `SCR/FLW/CMP`, [default](../design/prototype/index.html?screen=SCR-01&state=populated&theme=light), [state](../design/prototype/index.html?screen=SCR-01&state=filter-open&theme=light), `screens/SCR-01.js`, `tokens.css`/`.json`, primitive, PNG.
 - [ ] RED: test + input + assertion -> `<cmd>` fails for expected reason *(or direct proof for config/scaffold)*.
 - [ ] Implement reusing shared layers & locked controls.
 - [ ] GREEN: `<exact commands>` exit `0`; inspect diff against Review criteria; atomic commit.

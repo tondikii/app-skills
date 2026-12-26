@@ -1,6 +1,6 @@
 # DESIGN.md Template (Google DESIGN.md + app-skills extensions)
 
-Write root `DESIGN.md`. YAML holds normative tokens (`{path.to.token}` refs); validate with `npx @google/design.md@0.5.0 lint DESIGN.md` (after installing `@google/design.md@0.5.0` as a devDep). `export-tokens.mjs` reads `colors-dark`, `motion`, `elevation`, `z-index`, and `breakpoints` as app-skills extensions (warnings for `token-like-ignored` on those extensions or `orphaned-tokens` on semantic colors are expected). Craft rules: [motion-and-anti-slop.md](motion-and-anti-slop.md).
+Write root `DESIGN.md`. YAML holds normative tokens (`{path.to.token}`); validate via `npx @google/design.md@0.5.0 lint DESIGN.md`. `export-tokens.mjs` reads `colors-dark`, `motion`, `elevation`, `z-index`, `breakpoints` extensions and outputs CSS, `--tailwind`, or `--json` (`token-like-ignored`/`orphaned-tokens` warnings expected). Craft: [motion-and-anti-slop.md](motion-and-anti-slop.md).
 
 ````markdown
 ---
@@ -61,7 +61,17 @@ components:
 ---
 
 ## Overview
-<Character, density, approved theme.>
+<Character, density tier, approved themes, platform surfaces.>
+
+## Design Direction
+<Product tone from PRD, density/data complexity from SPEC, cohesive visual signature rationale (palette mood, type voice, surface/elevation character, rhythm, motion feel), and any explicit user brand constraints.>
+
+## User-Provided References
+*None — model-native direction.* *(Or replace with the table below when the user supplies references.)*
+
+| Source | Modality & intent | Adopt | Avoid / Adapt | Target `SCR`/`CMP`/tokens |
+|---|---|---|---|---|
+| `<path or URL>` | `<image/video/web/design/notes>` | `<principles>` | `<what to adapt/avoid>` | `<IDs or tokens>` |
 
 ## Colors
 <Token roles + verified WCAG 2.2 AA contrast pairs.>
@@ -73,9 +83,9 @@ components:
 <Variants and states: default, hover, focus, disabled, loading, error.>
 
 ## Design handoff
-| Selected ref | Decision & layout | `SCR-*` / `FLW-*` / `CMP-*` | Prototype views | Architecture reuse |
+| Surface & module | Decision & layout | `SCR-*` / `FLW-*` / `CMP-*` | Prototype views | Architecture reuse |
 |---|---|---|---|---|
-| R1 (evidence link) | Adopted/adapted/avoided | IDs | [Default](docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light) | Primitive / owner |
+| `web (screens/SCR-01.js)` | Key layout, density & interaction decisions | IDs | [Default](docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light) | Primitive / owner |
 
 ### Complex controls
 | Control / CMP | Non-visual behavior | Keyboard & focus | Mobile adaptation | Prototype state |

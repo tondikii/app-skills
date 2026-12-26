@@ -129,7 +129,7 @@ function getTrackSets(root) {
     'skills/app-prepare/references/curate-skills.md',
     'skills/app-prepare/references/design-subagents.md',
     'skills/app-design/SKILL.md',
-    'skills/app-design/references/visual-reference-discovery.md',
+    'skills/app-design/references/design-direction-guide.md',
     'skills/app-design/references/motion-and-anti-slop.md',
     'skills/app-design/references/prototype-protocol.md',
     'skills/app-design/references/design-md-template.md',

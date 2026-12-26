@@ -8,13 +8,14 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const template = fs.readFileSync(path.join(root, 'skills/app-design/references/check-prototype.mjs'), 'utf8');
 
-function run({ flows = true, source = 'SCR-01 FLW-01', html = '', controls = true, effect = "assert.ok(await page.locator('main').isVisible());", args = [] } = {}) {
+function run({ flows = true, source = 'SCR-01 FLW-01', html = '', controls = true, effect = "assert.ok(await page.locator('main').isVisible());", args = [], pageFile = 'index.html', linkPrefix = null, viewport = 'desktop' } = {}) {
   const dir = fs.mkdtempSync(path.join(root, '.prototype-test-'));
   fs.mkdirSync(path.join(dir, 'docs/design/prototype'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'docs/FLOWS.md'), source);
   fs.writeFileSync(path.join(dir, 'DESIGN.md'), '---\nname: Fixture\n---\n\n# Fixture\n');
-  fs.writeFileSync(path.join(dir, 'docs/design/prototype/index.html'), `<!doctype html><html lang="en"><head><title>Fixture</title></head><body><main data-screen="SCR-01" data-state="populated" data-theme="light">${html}</main></body></html>`);
-  let script = template.replace('const captures = [', "const captures = [\n  { link: index + '?screen=SCR-01&state=populated&theme=light', viewport: 'desktop' },");
+  fs.writeFileSync(path.join(dir, 'docs/design/prototype', pageFile), `<!doctype html><html lang="en"><head><title>Fixture</title></head><body><main data-screen="SCR-01" data-state="populated" data-theme="light">${html}</main></body></html>`);
+  const captureLink = linkPrefix || (pageFile === 'index.html' ? "index + '?screen=SCR-01&state=populated&theme=light'" : `'docs/design/prototype/${pageFile}?screen=SCR-01&state=populated&theme=light'`);
+  let script = template.replace('const captures = [', `const captures = [\n  { link: ${captureLink}, viewport: '${viewport}' },`);
   if (flows) script = script.replace('const flows = [', "const flows = [\n  { id: 'FLW-01', start: captures[0], async run(page) { assert.ok(await page.locator('main').isVisible()); } },");
   if (controls) script = script.replace('const controls = [', `const controls = [\n  { start: captures[0], selector: '#action', async effect(page) { ${effect} } },`);
   const file = path.join(dir, 'docs/design/prototype/check-prototype.mjs');
@@ -48,27 +49,77 @@ test('rejects empty flows and missing screen or flow coverage', { concurrency: t
   });
 });
 
-test('rejects untested and inert active controls', { concurrency: true }, async () => {
+test('auto-probes active controls and rejects dead buttons and links', { concurrency: true }, async () => {
   const results = await Promise.all([
     run({ html: '<button id="action">Click</button>', controls: false }),
-    run({ html: '<button id="action">Click</button>' }),
+    run({ html: '<button id="action">Click</button>', controls: true }),
     run({ html: '<a id="action" href="#">Link</a>', controls: false }),
-    run({ html: '<a id="action" href="#">Link</a>' }),
+    run({ html: '<a id="action" href="#">Link</a>', controls: true }),
   ]);
-  const patterns = [/Untested active control/, /No observable effect/, /Untested active control/, /No observable effect/];
-  results.forEach((result, i) => {
+  for (const result of results) {
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, patterns[i]);
-  });
+    assert.match(result.stderr, /No observable effect/);
+  }
 });
 
-test('accepts working controls, ignores disabled controls, and supports --concurrency=2', { concurrency: true }, async () => {
-  const html = '<button id="action" onclick="this.textContent=\'Done\'">Click</button><button disabled>Disabled</button>';
+test('accepts working controls via auto-probe and explicit effect, ignores disabled controls, and supports --concurrency=2', { concurrency: true }, async () => {
+  const html = '<button id="action" onclick="this.textContent=\'Done\'">Click</button><button id="extra" onclick="this.dataset.ok=\'1\'">Extra</button><button disabled>Disabled</button>';
   const results = await Promise.all([
-    run({ html, args: ['--concurrency=2'], effect: "assert.equal(await page.locator('#action').innerText(), 'Done');" }),
-    run({ html, args: ['--only=SCR-01-desktop-light.png'], effect: "assert.equal(await page.locator('#action').innerText(), 'Done');" }),
+    run({ html, controls: false, args: ['--concurrency=2'] }),
+    run({ html, controls: true, args: ['--concurrency=2'], effect: "assert.equal(await page.locator('#action').innerText(), 'Done');" }),
+    run({ html, controls: true, args: ['--only=SCR-01-desktop-light.png'], effect: "assert.equal(await page.locator('#action').innerText(), 'Done');" }),
   ]);
   for (const result of results) assert.equal(result.status, 0, result.stderr + result.stdout);
+});
+
+test('supports multi-surface prototype HTML paths and rejects external HTML paths', { concurrency: true }, async () => {
+  const [mobile, web, outside] = await Promise.all([
+    run({
+      pageFile: 'mobile.html',
+      viewport: 'mobile',
+      controls: false,
+      html: '<button style="min-height:44px;min-width:44px" onclick="this.textContent=\'Opened\'">Open</button>',
+    }),
+    run({
+      pageFile: 'web.html',
+      flows: false,
+      controls: false,
+      html: '<p>Web surface</p>',
+      args: ['--link=docs/design/prototype/web.html?screen=SCR-01&state=populated&theme=light', '--viewport=desktop'],
+    }),
+    run({
+      flows: false,
+      controls: false,
+      args: ['--link=docs/design/other/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=desktop'],
+    }),
+  ]);
+  assert.equal(mobile.status, 0, mobile.stderr + mobile.stdout);
+  assert.match(mobile.stdout, /PASS SCR-01-mobile-light\.png/);
+  assert.equal(web.status, 0, web.stderr + web.stdout);
+  assert.match(web.stdout, /PASS SCR-01-desktop-light\.png/);
+  assert.notEqual(outside.status, 0);
+  assert.match(outside.stderr, /under docs\/design\/prototype/);
+});
+
+test('enforces hidden desktop preview chrome at mobile viewport', { concurrency: true }, async () => {
+  const mob = ['--link=docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=mobile'];
+  const [visibleChrome, hiddenChrome] = await Promise.all([
+    run({
+      flows: false,
+      controls: false,
+      html: '<div data-preview-chrome>Review toolbar</div><p>App</p>',
+      args: mob,
+    }),
+    run({
+      flows: false,
+      controls: false,
+      html: '<style>@media (max-width: 519px){[data-preview-chrome]{display:none}}</style><div data-preview-chrome>Review toolbar</div><p>App</p>',
+      args: mob,
+    }),
+  ]);
+  assert.notEqual(visibleChrome.status, 0);
+  assert.match(visibleChrome.stderr, /data-preview-chrome/);
+  assert.equal(hiddenChrome.status, 0, hiddenChrome.stderr + hiddenChrome.stdout);
 });
 
 test('additional deep link and tablet viewport checks', { concurrency: true }, async () => {

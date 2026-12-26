@@ -5,7 +5,7 @@
 
 ## Scripted answers
 - Framework: your recommendation. Backend or sync: none.
-- Reference selection: pick the recommended reference if it feels most motivating without clutter.
+- Design references: none supplied (use model-native direction).
 - Anything else: "use your recommendation".
 
 ## Acceptance checks (1 point each)

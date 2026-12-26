@@ -110,7 +110,7 @@ Between gates, agents work autonomously and pause for needed decisions, destruct
 | [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | Adaptive | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/<NNN>-<slug>.md`) |
 | [`app-architect`](skills/app-architect/SKILL.md) | Stack, Code Standards, persistence seam, Wave 0 + CI, flow map | Adaptive | `docs/ARCHITECTURE.md`, `docs/CODE_STANDARD.md`, `docs/FLOWS.md` |
 | [`app-prepare`](skills/app-prepare/SKILL.md) | Curate and audit skills, define active roles, and generate harness adapters | — | `.agents/skills-manifest.json`, `.agents/subagents/ROSTER.md`, role definitions |
-| [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | Adaptive | `DESIGN.md`, `docs/design/references/`, `docs/design/prototype/`, `docs/design/screens/` |
+| [`app-design`](skills/app-design/SKILL.md) | Product-grounded `DESIGN.md`, optional user refs, modular/multi-surface HTML prototype, critique | Adaptive | `DESIGN.md`, `docs/design/prototype/`, `docs/design/screens/` *(optional `docs/design/references/`)* |
 | [`app-plan`](skills/app-plan/SKILL.md) | Milestones, task handoffs, `AGENTS.md`, `README.md`, CI | — | `docs/tasks/`, `AGENTS.md`, `README.md`, `.github/workflows/ci.yml` |
 | [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (RED→GREEN→commit, review, Exit Gate) or quick task mode | Adaptive | Verified milestone branch or fix branch |
 
@@ -161,7 +161,7 @@ your-app/
     ├── ARCHITECTURE.md              # Stack, folders, boundaries, persistence seam, ADR-*, Wave 0
     ├── CODE_STANDARD.md             # Standalone cross-layer code standard (greenfield)
     ├── FLOWS.md                     # Nav map, SCR-*, FLW-*, E2E matrix
-    ├── design/                      # References, HTML prototypes, Playwright PNGs
+    ├── design/                      # HTML prototypes, Playwright PNGs (optional references/ if user-supplied)
     ├── changes/                     # Feature briefs (feature track)
     └── tasks/                       # INDEX.md + M1-*.md, M2-*.md, ...
 ```
@@ -176,9 +176,8 @@ All scripts run on Node.js >= 18 using built-in modules only:
 | --- | --- | --- |
 | [`skills/app-workflow/scripts/appctl.mjs`](skills/app-workflow/scripts/appctl.mjs) | `status [--json]`, `inspect [--json]`, `bootstrap`, `migrate`, `transition [flags]`, `next-ids [--json]`, `mark-verified <sha>`, `check <all\|ids\|state\|agents\|readme\|lock\|links\|brief>`, `decide`, `decisions [--limit=N]` | Single-shot workspace probe, atomic state transitions, ID allocation, v1→v2 migration, and ID/link/brief/ADR/lockfile checks. |
 | [`skills/app-plan/scripts/install-project-kit.mjs`](skills/app-plan/scripts/install-project-kit.mjs) | `--target=<dir>`, `--harness=auto\|all\|antigravity,claude,codex,opencode`, `--skills=<names>`, `--roles=<names>`, `--dry-run`, `--no-overwrite`, `--check`, `--with-hooks`, `--remove-hooks` | Installs kit skills, updates the active roster and harness adapters, and optionally installs `SessionStart` hooks. |
-| [`skills/app-design/scripts/export-tokens.mjs`](skills/app-design/scripts/export-tokens.mjs) | `export-tokens.mjs DESIGN.md out/tokens.css [--tailwind]` | Exports design tokens from `DESIGN.md` to CSS variables (and optional Tailwind config). |
-| [`skills/app-design/scripts/fetch-references.mjs`](skills/app-design/scripts/fetch-references.mjs) | `catalog`, `itunes`, `capture --batch=<json> --contact-sheet`, `contact-sheet`, `register`, `promote` | Gathers and manages visual reference candidates in `docs/design/references/` (parallel iTunes + single-browser batch capture). |
-| [`skills/app-design/references/check-prototype.mjs`](skills/app-design/references/check-prototype.mjs) | `--concurrency=4`, `--only=<pngs>`, `--link=<url> --viewport=<vp>` | Parallel Playwright/axe checker with in-context reduced-motion and craft guards (raw controls, `<16px` mobile input, anti-slop). |
+| [`skills/app-design/scripts/export-tokens.mjs`](skills/app-design/scripts/export-tokens.mjs) | `export-tokens.mjs DESIGN.md out.(css\|js\|json) [--tailwind \| --json]` | Exports design tokens from `DESIGN.md` to CSS variables, optional Tailwind config, or resolved JSON. |
+| [`skills/app-design/references/check-prototype.mjs`](skills/app-design/references/check-prototype.mjs) | `--concurrency=4`, `--only=<pngs>`, `--link=<url> --viewport=<vp>` | Parallel Playwright/axe checker with auto-probed dead-control checks, multi-surface HTML support, reduced-motion, and craft guards. |
 | [`scripts/measure-budgets.mjs`](scripts/measure-budgets.mjs) | `--check`, `--markdown`, `--json` | Enforces byte & token budgets from `scripts/budgets.json` across skills, shared protocols, and tracks. |
 | [`skills/app-plan/scripts/audit-external-skill.mjs`](skills/app-plan/scripts/audit-external-skill.mjs) | Audits external skills with SHA-256 hashing & lockfile checks | Verifies third-party skills before bringing them into a project. |
 | [`skills/app-workflow/scripts/session-start.mjs`](skills/app-workflow/scripts/session-start.mjs) | Installed via `--with-hooks` | Read-only session startup context injection for Antigravity, Claude Code, and OpenCode. |
@@ -234,8 +233,8 @@ Or run `codex features enable default_mode_request_user_input`. Skills never dep
 
 ## Design-as-Code & Quality Gates
 
-- **Reference-driven UI:** choose from a scored shortlist before HTML authoring. One linked prototype covers scoped screens, flows, and states. Root `DESIGN.md` hands off tokens, reference decisions, and component reuse. A single project script lints the design, checks interactions and accessibility, and captures PNGs.
-- **Screenshot critique:** compare representative Playwright captures with the selected references across desktop and mobile, light and dark as scoped. The review covers hierarchy, layout, typography, density, and usability.
+- **Product-grounded, model-native UI:** translates `PRD.md`, `SPEC.md`, `FLOWS.md`, and `ARCHITECTURE.md` directly into root `DESIGN.md` tokens, preserving each AI model's aesthetic strengths with zero mandatory reference-discovery stop. Optional user-provided references (photos/screenshots, videos, web/design URLs, brand notes) are stored under `docs/design/references/` only when supplied and translated into `Adopt`/`Avoid` principles. Adaptive zero-build prototypes (`index.html` compact/modular `<script defer>`, or separate `web.html`/`mobile.html`/`desktop.html` behind a review hub) run offline over `file://`.
+- **Screenshot critique:** compare representative Playwright captures (and any user-provided references) across desktop and mobile, light and dark as scoped. The review covers hierarchy, layout, typography, density, mobile ergonomics, and usability.
 - **Execution Exit Gate:** before a milestone is marked ready for user approval, `app-execute` requires passing typecheck/lint/unit/integration/build, committed E2E tests (Playwright + axe-core WCAG gate), visual parity comparison, NFR gates (Lighthouse, bundle size, dependency audit), diff-scoped review (0 CRITICAL/HIGH), and a verified Quickstart `README.md`.
 - **Pinned tooling:** third-party package versions and licenses are logged in [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md). Repo CI rejects `@latest` and unpinned `npx --yes` installs inside skills and add-ons.
 

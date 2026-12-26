@@ -42,7 +42,7 @@ const STEP_READS = {
   'app-define': ['docs/PRD.md (if exists)', 'docs/SPEC.md (if exists)', '.agents/decisions.md'],
   'app-architect': ['docs/PRD.md', 'docs/SPEC.md', 'docs/ARCHITECTURE.md (if exists)'],
   'app-prepare': ['docs/ARCHITECTURE.md', 'docs/FLOWS.md', 'docs/SPEC.md', '.agents/skills-manifest.json (if exists)', '.agents/subagents/ROSTER.md (if exists)'],
-  'app-design': ['docs/SPEC.md (SCR-* and content)', 'docs/FLOWS.md', 'docs/ARCHITECTURE.md (UI primitives)', 'DESIGN.md (if exists)'],
+  'app-design': ['docs/PRD.md (personas & tone)', 'docs/SPEC.md (SCR-* and content)', 'docs/FLOWS.md', 'docs/ARCHITECTURE.md (UI primitives)', 'DESIGN.md (if exists)'],
   'app-plan': ['docs/SPEC.md', 'docs/ARCHITECTURE.md', 'docs/CODE_STANDARD.md (if exists)', 'docs/FLOWS.md', 'DESIGN.md'],
 };
 const VALID_STATUS = ['pending', 'in_progress', 'done', 'skipped'];

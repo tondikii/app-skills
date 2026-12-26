@@ -12,5 +12,5 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) *(read
 ## Procedure
 
 1. **Detect:** check `od --version` or active MCP. If missing, explain setup, show `od mcp install <agent> --print`, ask once (install manually / fall back to `design_addon: none` via `appctl transition --design-addon=none`), and stop until answered.
-2. **Design on canvas:** load selected references, root `DESIGN.md` tokens, and scoped `docs/FLOWS.md` inventory with real product copy.
+2. **Design on canvas:** load root `DESIGN.md` direction/tokens, any user-provided references, and scoped `docs/FLOWS.md` inventory with real product copy.
 3. **Iterate & export:** apply pin-to-comment edits, sync token changes to `DESIGN.md`, consolidate into `docs/design/prototype/index.html` with shared `tokens.css` per `app-design`'s `prototype-protocol.md`, then run `check-prototype.mjs` and return to the `app-design` gate.

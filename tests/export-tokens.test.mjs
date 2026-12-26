@@ -116,3 +116,52 @@ breakpoints:
   assert.match(tw, /screens:/);
   assert.match(tw, /'md': 'var\(--bp-md\)'/);
 });
+
+test('exports resolved JSON tokens with --json and rejects combined flags', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tok-json-'));
+  const input = path.join(dir, 'DESIGN.md');
+  const jsonOut = path.join(dir, 'tokens.json');
+  const extended = `---
+name: Demo JSON
+colors:
+  primary: "#112233"
+  on-primary: "#ffffff"
+colors-dark:
+  primary: "#aabbcc"
+typography:
+  body-md: { fontFamily: "Public Sans", fontSize: 1rem, lineHeight: 1.5 }
+rounded: { sm: 4px, md: 8px }
+spacing: { sm: 8px }
+motion:
+  duration-fast: 150ms
+  easing-standard: cubic-bezier(0.2, 0, 0, 1)
+elevation:
+  md: 0 4px 12px rgba(0, 0, 0, 0.1)
+z-index:
+  modal: 400
+breakpoints:
+  md: 768px
+components:
+  button: { background: "{colors.primary}", rounded: "{rounded.md}" }
+---
+`;
+  fs.writeFileSync(input, extended);
+  const r = spawnSync(process.execPath, [script, input, jsonOut, '--json'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const parsed = JSON.parse(fs.readFileSync(jsonOut, 'utf8'));
+  assert.equal(parsed.name, 'Demo JSON');
+  assert.equal(parsed.light.primary, '#112233');
+  assert.equal(parsed.dark.primary, '#aabbcc');
+  assert.equal(parsed.typography['body-md'].fontFamily, 'Public Sans');
+  assert.equal(parsed.rounded.md, '8px');
+  assert.equal(parsed.spacing.sm, '8px');
+  assert.equal(parsed.motion['duration-fast'], '150ms');
+  assert.equal(parsed.elevation.md, '0 4px 12px rgba(0, 0, 0, 0.1)');
+  assert.equal(parsed.zIndex.modal, '400');
+  assert.equal(parsed.breakpoints.md, '768px');
+  assert.equal(parsed.components.button.background, '#112233');
+  assert.equal(parsed.components.button.rounded, '8px');
+
+  const both = spawnSync(process.execPath, [script, input, jsonOut, '--tailwind', '--json'], { encoding: 'utf8' });
+  assert.equal(both.status, 2);
+});

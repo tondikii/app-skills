@@ -5,7 +5,7 @@
 
 ## Scripted answers
 - Stack: your recommendation. Auth: email and password. Deploy: none (local only).
-- Reference selection: pick the recommended reference if it feels calmest and most readable.
+- Design references: none supplied (use model-native direction).
 - Anything else: "use your recommendation".
 
 ## Acceptance checks (1 point each)

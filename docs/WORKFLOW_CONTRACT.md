@@ -23,7 +23,7 @@ At execution, apply available skills whose phases and triggers match and use act
 
 ## Design handoff
 
-Reference selection is an explicit stop before HTML authoring. At Architecture+Design review the interactive prototype, representative captures and tested scope. UI tasks point to the root DESIGN.md handoff and link to prototype states. Execution compares matching PNGs and exercises the linked behavior.
+`app-design` translates `PRD.md`, `SPEC.md`, `FLOWS.md`, and `ARCHITECTURE.md` into root `DESIGN.md` using a product-grounded, model-native direction with zero mandatory reference-selection stop. Optional user-provided references (images, videos, public web/design URLs, or brand notes) are honored when shared. Prototypes are adaptive zero-build HTML (`index.html` single-file or modular `<script defer>`, or separate surface HTMLs behind an `index.html` hub for multi-platform apps). At Architecture+Design review the interactive prototype, representative captures, and tested scope. UI tasks point to the root `DESIGN.md` handoff, prototype module (when modular), and prototype state links. Execution compares matching PNGs and exercises the linked behavior.
 
 ## 2. Tracks (3)
 

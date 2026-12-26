@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-// Export tokens from a Google-format DESIGN.md front matter to CSS variables or a Tailwind theme snippet.
-// Usage: node export-tokens.mjs DESIGN.md out.css [--tailwind]
+// Export tokens from a Google-format DESIGN.md front matter to CSS variables, a Tailwind theme snippet, or JSON.
+// Usage: node export-tokens.mjs DESIGN.md out.(css|js|json) [--tailwind | --json]
 // Supports the YAML subset used by design-md-template.md: block maps, inline {a: b} maps, quoted scalars, comments.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const [input, output] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const tailwind = process.argv.includes('--tailwind');
-if (!input || !output) {
-  console.error('usage: export-tokens.mjs DESIGN.md out.css [--tailwind]');
+const jsonOut = process.argv.includes('--json');
+if (!input || !output || (tailwind && jsonOut)) {
+  console.error('usage: export-tokens.mjs DESIGN.md out.(css|js|json) [--tailwind | --json]');
   process.exit(2);
 }
 
@@ -128,9 +129,35 @@ function tailwindMap(prefix, src, filterKey = () => true, stripPrefix = '') {
   return entries.join('\n');
 }
 
+const resolveDeep = (val) => {
+  if (val === null || val === undefined) return val;
+  if (Array.isArray(val)) return val.map(resolveDeep);
+  if (typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) out[k] = resolveDeep(v);
+    return out;
+  }
+  return resolveRefs(val);
+};
+
 fs.mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
 let outText;
-if (tailwind) {
+if (jsonOut) {
+  const payload = {
+    name: tokens.name ?? null,
+    light: resolveDeep(tokens.colors || {}),
+    dark: resolveDeep(tokens['colors-dark'] || {}),
+    typography: resolveDeep(tokens.typography || {}),
+    rounded: resolveDeep(tokens.rounded || {}),
+    spacing: resolveDeep(tokens.spacing || {}),
+    motion: resolveDeep(tokens.motion || {}),
+    elevation: resolveDeep(tokens.elevation || {}),
+    zIndex: resolveDeep(tokens['z-index'] || {}),
+    breakpoints: resolveDeep(tokens.breakpoints || {}),
+    components: resolveDeep(tokens.components || {}),
+  };
+  outText = JSON.stringify(payload, null, 2) + '\n';
+} else if (tailwind) {
   const sections = [];
   if (tokens.colors) sections.push(`      colors: {\n${tailwindMap('color', tokens.colors)}\n      },`);
   if (tokens.rounded) sections.push(`      borderRadius: {\n${tailwindMap('radius', tokens.rounded)}\n      },`);

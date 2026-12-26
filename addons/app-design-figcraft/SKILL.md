@@ -12,7 +12,7 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) *(read
 
 ## Procedure
 
-Load [figcraft-handoff-schema.md](references/figcraft-handoff-schema.md) before authoring. Reference discovery stays in `app-design` (`docs/design/references/`).
+Load [figcraft-handoff-schema.md](references/figcraft-handoff-schema.md) before authoring. Optional user-provided assets live in `docs/design/references/` when supplied.
 
 1. **Detect mode:** read `.agents/workflow-state.json`, `DESIGN.md`, `docs/FLOWS.md`; probe FigCraft MCP or `figcraft-cli` (schema §1A). MCP active -> use it; CLI found `(Recommended)` -> headless `figcraft-cli run`; Live Canvas requested -> show §1B checklist and stop; missing -> ask once (install with consent / manual download / skip). Verify `--help` and `figcraft-cli commands --filter <area>`.
 2. **Author artboards:** build selected artboards and overlay states with shared tokens (single writer for `app.figcraft`). View renders, fix defects, export requested frames, and run `figcraft-cli info docs/design/app.figcraft --json` for font checks.

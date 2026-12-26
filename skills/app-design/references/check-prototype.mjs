@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 
+const prototypeDir = path.resolve('docs/design/prototype');
 const index = 'docs/design/prototype/index.html';
 const viewports = {
   desktop: { width: 1440, height: 900 },
@@ -15,11 +16,13 @@ const viewports = {
   mobile: { width: 390, height: 844 },
 };
 const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
+const autoProbeControls = true;
 
 // Add every default screen and representative viewport, theme and overlay variants.
+// Multi-surface apps may link any *.html directly under docs/design/prototype/ (e.g. web.html, mobile.html, desktop.html).
 const captures = [
   // { link: index + '?screen=SCR-01&state=populated&theme=light', viewport: 'desktop', canonical: true },
-  // { link: index + '?screen=SCR-01&state=filter-open&theme=dark', viewport: 'mobile' },
+  // { link: 'docs/design/prototype/mobile.html?screen=SCR-01&state=filter-open&theme=dark', viewport: 'mobile' },
 ];
 
 // Add UI-driven assertions for every scoped FLW, including recovery and keyboard behavior.
@@ -27,18 +30,22 @@ const flows = [
   // { id: 'FLW-01', start: captures[0], async run(page) { ... } },
 ];
 
-// One case for every visible enabled button/link in each captured view.
-// effect must assert the expected outcome, e.g. assert.equal(await page.locator('[role=status]').innerText(), 'Saved').
+// Optional custom assertions for specific controls. Remaining visible enabled button/a[href]
+// controls are auto-probed for observable effects (use data-probe-skip only if covered exclusively by flows).
 const controls = [
   // { start: captures[0], selector: '[data-control="save"]', async effect(page) { ... } },
 ];
 
 function captureCase({ link, viewport, canonical = false }) {
   const [file, query] = (link || '').split('?');
-  assert.equal(path.resolve(file), path.resolve(index), 'Use a project prototype deep link');
+  const resolved = path.resolve(file || '');
+  assert.ok(
+    path.dirname(resolved) === prototypeDir && resolved.toLowerCase().endsWith('.html'),
+    'Use a project prototype HTML deep link under docs/design/prototype/',
+  );
   assert.ok(Object.hasOwn(viewports, viewport), 'Choose --viewport=desktop, tablet, or mobile');
-  const url = pathToFileURL(path.resolve(file));
-  url.search = query;
+  const url = pathToFileURL(resolved);
+  url.search = query || '';
   const screen = url.searchParams.get('screen');
   const state = url.searchParams.get('state');
   const theme = url.searchParams.get('theme');
@@ -47,6 +54,21 @@ function captureCase({ link, viewport, canonical = false }) {
   assert.match(theme || '', /^(light|dark)$/);
   const suffix = canonical || state === 'populated' ? '' : `--${state}`;
   return { url, viewport, file: `${screen}-${viewport}-${theme}${suffix}.png`, screen, state, theme };
+}
+
+function attachErrorListeners(page, errors) {
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+  });
+  page.on('requestfailed', (req) => {
+    errors.push(`requestfailed: ${req.url()} (${req.failure()?.errorText || 'unknown'})`);
+  });
+}
+
+async function waitForView(page, view) {
+  await page.locator(`[data-screen="${view.screen}"][data-state="${view.state}"][data-theme="${view.theme}"]`)
+    .waitFor({ state: 'visible', timeout: 5000 });
 }
 
 async function openView(browser, view, run, { reducedMotion = 'no-preference' } = {}) {
@@ -58,16 +80,9 @@ async function openView(browser, view, run, { reducedMotion = 'no-preference' } 
   try {
     const page = await context.newPage();
     const errors = [];
-    page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
-    });
-    page.on('requestfailed', (req) => {
-      errors.push(`requestfailed: ${req.url()} (${req.failure()?.errorText || 'unknown'})`);
-    });
+    attachErrorListeners(page, errors);
     await page.goto(view.url.href);
-    await page.locator(`[data-screen="${view.screen}"][data-state="${view.state}"][data-theme="${view.theme}"]`)
-      .waitFor({ state: 'visible', timeout: 5000 });
+    await waitForView(page, view);
     await run(page);
     assert.deepEqual(errors, [], `Runtime errors at ${view.url}`);
   } finally {
@@ -109,11 +124,15 @@ async function scan(page, view) {
       nativeControls.push(el.tagName.toLowerCase() + (el.id ? `#${el.id}` : ''));
     }
     const smallInputs = [];
+    const visiblePreviewChrome = [];
     if (isMobile) {
       for (const el of document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea')) {
         if (el.closest('[inert], [aria-hidden="true"]') || !el.checkVisibility()) continue;
         const size = parseFloat(getComputedStyle(el).fontSize) || 0;
         if (size < 16) smallInputs.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''} (${size}px)`);
+      }
+      for (const el of document.querySelectorAll('[data-preview-chrome]')) {
+        if (el.checkVisibility()) visiblePreviewChrome.push(el.tagName.toLowerCase() + (el.id ? `#${el.id}` : ''));
       }
     }
     const bodyText = (document.body?.innerText || '').trim();
@@ -132,16 +151,17 @@ async function scan(page, view) {
       const cs = getComputedStyle(document.documentElement);
       missingTokens = !cs.getPropertyValue('--color-primary').trim() && !cs.getPropertyValue('--color-surface').trim();
     }
-    return { nativeControls, smallInputs, slopMatches, missingTokens };
+    return { nativeControls, smallInputs, visiblePreviewChrome, slopMatches, missingTokens };
   }, view.viewport === 'mobile');
   assert.deepEqual(craft.nativeControls, [], `Raw native control in ${view.file} (use accessible custom primitive or mark data-native-allowed)`);
   assert.deepEqual(craft.smallInputs, [], `Mobile input font-size below 16px (triggers iOS zoom) in ${view.file}`);
+  assert.deepEqual(craft.visiblePreviewChrome, [], `Desktop preview chrome [data-preview-chrome] must be hidden at mobile viewport in ${view.file}`);
   assert.deepEqual(craft.slopMatches, [], `Placeholder or cliché copy in ${view.file}`);
   assert.equal(craft.missingTokens, false, `tokens.css linked in ${view.file} but neither --color-primary nor --color-surface is defined on :root`);
   if (view.viewport === 'mobile') {
     const small = await page.locator('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=switch], [role=radio]').evaluateAll(
       (controls) => controls.filter((control) => {
-        if (control.closest('[inert], [aria-hidden=true]') || !control.checkVisibility()) return false;
+        if (control.closest('[inert], [aria-hidden=true], [data-preview-chrome]') || !control.checkVisibility()) return false;
         const { width, height } = control.getBoundingClientRect();
         return width < 44 || height < 44;
       }).map((control) => control.getAttribute('aria-label') || control.innerText || control.outerHTML),
@@ -181,46 +201,120 @@ function controlCases(view) {
   });
 }
 
-async function checkControlCoverage(page, view, cases) {
-  const selectors = cases.map((item) => item.selector);
-  const untested = await page.evaluate((sels) => {
-    const missing = [];
+async function listAutoProbeTargets(page, explicitSelectors) {
+  if (!autoProbeControls) return [];
+  return page.evaluate((sels) => {
+    const list = [];
     for (const el of document.querySelectorAll('button, a[href]')) {
-      if (el.disabled || !el.checkVisibility() || el.closest('[inert], [aria-hidden="true"], [aria-disabled="true"]')) continue;
-      if (!sels.some((sel) => { try { return el.matches(sel); } catch { return false; } })) {
-        missing.push(el.outerHTML);
-      }
+      if (el.disabled || !el.checkVisibility()) continue;
+      if (el.closest('[inert], [aria-hidden="true"], [aria-disabled="true"], [data-preview-chrome], [data-probe-skip]')) continue;
+      if (sels.some((sel) => { try { return el.matches(sel); } catch { return false; } })) continue;
+      const label = (el.getAttribute('aria-label') || el.innerText || el.id || el.tagName.toLowerCase()).trim().replace(/\s+/g, ' ').slice(0, 60);
+      list.push(label || el.tagName.toLowerCase());
     }
-    return missing;
-  }, selectors);
-  assert.equal(untested.length, 0, `Untested active control in ${view.file}: ${untested[0]}`);
+    return list;
+  }, explicitSelectors);
 }
 
-async function checkSingleControl(browser, view, item) {
-  await openView(browser, view, async (page) => {
-    assert.equal(typeof item.effect, 'function', `Missing effect assertion for ${item.selector}`);
-    const control = page.locator(item.selector);
-    assert.equal(await control.count(), 1, `Control selector must match exactly once: ${item.selector}`);
-    const snap = () => page.evaluate(() => ({
+async function snapshotDom(page) {
+  return page.evaluate(() => {
+    const el = document.activeElement;
+    const focusKey = el ? `${el.tagName}:${el.id || ''}:${el.getAttribute('role') || ''}:${(el.textContent || '').trim().slice(0, 32)}` : '';
+    return {
       url: location.href.replace(/#$/, ''),
       html: document.documentElement.outerHTML,
       storage: JSON.stringify(localStorage),
-    }));
-    const before = await snap();
-    const same = (after) => after.url === before.url && after.html === before.html && after.storage === before.storage;
-    let event = false;
-    page.on('popup', () => { event = true; });
-    page.on('download', () => { event = true; });
-    await control.click();
-    await item.effect(page);
-    let changed = event || !same(await snap());
-    const deadline = Date.now() + 2000;
-    while (!changed && Date.now() < deadline) {
-      await page.waitForTimeout(50);
-      changed = event || !same(await snap());
-    }
-    assert.ok(changed, `No observable effect for ${item.selector} in ${view.file}`);
+      focusKey,
+    };
   });
+}
+
+async function probeClickEffect(page, view, locator, label, effectFn, eventState) {
+  const before = await snapshotDom(page);
+  const clickedFocusKey = await locator.evaluate((el) =>
+    `${el.tagName}:${el.id || ''}:${el.getAttribute('role') || ''}:${(el.textContent || '').trim().slice(0, 32)}`,
+  );
+  const changedSince = (after) =>
+    eventState.fired ||
+    after.url !== before.url ||
+    after.html !== before.html ||
+    after.storage !== before.storage ||
+    (after.focusKey !== before.focusKey && after.focusKey !== clickedFocusKey);
+
+  eventState.fired = false;
+  await locator.click();
+  if (effectFn) await effectFn(page);
+  let changed = changedSince(await snapshotDom(page));
+  const deadline = Date.now() + 2000;
+  while (!changed && Date.now() < deadline) {
+    await page.waitForTimeout(50);
+    changed = changedSince(await snapshotDom(page));
+  }
+  assert.ok(changed, `No observable effect for ${label} in ${view.file}`);
+}
+
+async function probeViewControls(browser, view, explicitCases, autoLabels) {
+  const context = await browser.newContext({
+    viewport: viewports[view.viewport], colorScheme: view.theme,
+    hasTouch: view.viewport === 'mobile' || view.viewport === 'tablet',
+  });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    const eventState = { fired: false };
+    attachErrorListeners(page, errors);
+    page.on('popup', () => { eventState.fired = true; });
+    page.on('download', () => { eventState.fired = true; });
+    page.on('dialog', (dialog) => {
+      eventState.fired = true;
+      dialog.dismiss().catch(() => {});
+    });
+
+    const resetView = async (first) => {
+      if (!first) {
+        try { await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); } catch { /* ignore cross-origin/about:blank */ }
+      }
+      await page.goto(view.url.href);
+      await waitForView(page, view);
+    };
+
+    let first = true;
+    for (const item of explicitCases) {
+      assert.equal(typeof item.effect, 'function', `Missing effect assertion for ${item.selector}`);
+      await resetView(first);
+      first = false;
+      const control = page.locator(item.selector);
+      assert.equal(await control.count(), 1, `Control selector must match exactly once: ${item.selector}`);
+      await probeClickEffect(page, view, control, item.selector, item.effect, eventState);
+    }
+
+    const explicitSelectors = explicitCases.map((item) => item.selector);
+    for (let i = 0; i < autoLabels.length; i++) {
+      await resetView(first);
+      first = false;
+      const marked = await page.evaluate(({ sels, targetIndex }) => {
+        for (const prev of document.querySelectorAll('[data-__probe-target]')) prev.removeAttribute('data-__probe-target');
+        const candidates = [];
+        for (const el of document.querySelectorAll('button, a[href]')) {
+          if (el.disabled || !el.checkVisibility()) continue;
+          if (el.closest('[inert], [aria-hidden="true"], [aria-disabled="true"], [data-preview-chrome], [data-probe-skip]')) continue;
+          if (sels.some((sel) => { try { return el.matches(sel); } catch { return false; } })) continue;
+          candidates.push(el);
+        }
+        const target = candidates[targetIndex];
+        if (!target) return false;
+        target.setAttribute('data-__probe-target', '1');
+        return true;
+      }, { sels: explicitSelectors, targetIndex: i });
+      assert.ok(marked, `Auto-probe target #${i} (${autoLabels[i]}) vanished in ${view.file}`);
+      const label = `auto-probed control "${autoLabels[i]}"`;
+      await probeClickEffect(page, view, page.locator('[data-__probe-target="1"]'), label, null, eventState);
+    }
+
+    assert.deepEqual(errors, [], `Runtime errors while probing controls at ${view.url}`);
+  } finally {
+    await context.close();
+  }
 }
 
 const flags = new Map(process.argv.slice(2).map((arg) => {
@@ -277,23 +371,27 @@ try {
       console.log(`PASS ${flow.id}`);
     });
   }
-  const controlJobs = [];
+  const probeJobs = [];
   await runPool(checked, concurrency, async (view) => {
     const cases = extra ? [] : controlCases(view);
+    let autoLabels = [];
     await openView(browser, view, async (page) => {
-      if (!extra) await checkControlCoverage(page, view, cases);
+      if (!extra) autoLabels = await listAutoProbeTargets(page, cases.map((item) => item.selector));
       await scan(page, view);
       await page.screenshot({ path: path.join('docs/design/screens', view.file), animations: 'disabled' });
       await checkReducedMotion(page, view);
     });
-    for (const item of cases) controlJobs.push({ view, item });
-    if (!cases.length) console.log(`PASS ${view.file}`);
-  });
-  if (controlJobs.length) {
-    await runPool(controlJobs, concurrency, ({ view, item }) => checkSingleControl(browser, view, item));
-    for (const view of checked) {
-      if (controlCases(view).length) console.log(`PASS ${view.file}`);
+    if (!extra && (cases.length || autoLabels.length)) {
+      probeJobs.push({ view, cases, autoLabels });
+    } else {
+      console.log(`PASS ${view.file}`);
     }
+  });
+  if (probeJobs.length) {
+    await runPool(probeJobs, concurrency, ({ view, cases, autoLabels }) =>
+      probeViewControls(browser, view, cases, autoLabels),
+    );
+    for (const { view } of probeJobs) console.log(`PASS ${view.file}`);
   }
 } finally {
   await browser.close();
