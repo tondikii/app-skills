@@ -9,18 +9,6 @@
       "version": "2.1.0",
       "source": "./",
       "description": "App workflow with app-prepare for skill curation and subagent roster design."
-    },
-    {
-      "name": "app-design-figcraft",
-      "version": "2.1.0",
-      "source": "./addons/app-design-figcraft",
-      "description": "Optional FigCraft artboard design add-on for app-design."
-    },
-    {
-      "name": "app-design-opendesign",
-      "version": "2.1.0",
-      "source": "./addons/app-design-opendesign",
-      "description": "Optional Open Design canvas add-on for app-design."
     }
   ]
 }

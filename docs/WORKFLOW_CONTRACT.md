@@ -1,13 +1,12 @@
 # Workflow Contract (v2)
 
-Authoritative contract for `app-skills` v2. Shared fragments live in `shared/` and are synced into every skill and add-on via `node scripts/sync-shared.mjs`.
+Authoritative contract for `app-skills` v2. Shared fragments live in `shared/` and are synced into every skill via `node scripts/sync-shared.mjs`.
 
 ## 1. Core Skills (7)
 
 `app-workflow` -> `app-define` -> `app-architect` -> `app-prepare` -> `app-design` -> `app-plan` -> `app-execute`.
 
 `app-prepare` is tracked in `.agents/workflow-state.json` and curates project skills and designs the subagent roster when its step is pending or its inputs changed. Feature preparation uses the active brief and existing architecture. Headless preparation precedes `app-plan`. The same skill can update either selection on request. The manifest and active roster table guide design and execution, and the plan carries `Role` and `Skills` hints per task.
-Optional add-ons under `addons/` (`app-design-figcraft`, `app-design-opendesign`) support canvas or artboard authoring within `app-design`. The handoff still includes a complete interactive prototype.
 
 ## Stack and standards handoff
 
@@ -45,21 +44,21 @@ Between gates, agents work autonomously and pause for required decisions, destru
 ## 4. Interaction Rules
 
 - Follow `shared/interaction-protocol.md` and `shared/harness-adapters.md`.
-- Ask one decision per question in every harness; wait for a real answer before any further work. End the turn for nonblocking tools and text.
+- Auto-log safe reversible defaults via batched `appctl decide`; batch 1–4 independent unsettled decisions per turn and wait for a real answer before any further work. End the turn for nonblocking tools and text.
 - Interview adaptively without quotas. Only explicit, presented defaults may be accepted; never infer approval for gates or consequential decisions.
 - Skill content is English; agent replies match the user's language.
 
 ## 5. State Schema (v2)
 
-`.agents/workflow-state.json` uses `version: 2`, `track`, `design_addon`, 5 planning steps (`app-define`, `app-architect`, `app-prepare`, `app-design`, `app-plan`), `gates`, `active_milestone`, and `migrated_from`. Validate with `node .agents/bin/appctl.mjs check state`.
+`.agents/workflow-state.json` uses `version: 2`, `track`, 5 planning steps (`app-define`, `app-architect`, `app-prepare`, `app-design`, `app-plan`), `gates`, `active_milestone`, and `migrated_from`. Legacy v2 files containing `design_addon` remain accepted. Validate with `node .agents/bin/appctl.mjs check state`.
 
 ## 6. Authoring & CI Rules
 
-Every skill and add-on must pass `node scripts/validate-skills.mjs` (and `node scripts/measure-budgets.mjs --check`):
+Every skill must pass `node scripts/validate-skills.mjs` (and `node scripts/measure-budgets.mjs --check`):
 - YAML frontmatter `name` matches folder name (lowercase `[a-z0-9-]`, max 64 chars).
 - Trigger-only SDO `description` starts with `Use when `, 12–35 words, `<= 300` chars, third-person (including `project-kit/skills/`).
 - `SKILL.md` <= 400 lines; reference `.md` files > 100 lines include a `## Contents` TOC near the top.
-- All relative links and GFM `#anchors` resolve across `skills/`, `addons/`, `docs/`, `evals/`, `bench/`, `examples/`, and `README.md` (no Windows backslashes).
+- All relative links and GFM `#anchors` resolve across `skills/`, `docs/`, `evals/`, `bench/`, `examples/`, and `README.md` (no Windows backslashes).
 - LF line endings enforced via `.gitattributes` and validator.
 - Byte/token budgets in `scripts/budgets.json` pass with zero regressions.
 - No harness-specific tool names outside `shared/harness-adapters.md` (and synced `_shared-*.md` copies).

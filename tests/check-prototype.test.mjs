@@ -199,3 +199,51 @@ test('rejects invalid --concurrency and --only skips untouched views and flows',
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
+
+test('dedupe-controls skips redundant dark-theme probe by default, --full-probe re-probes both, and --no-screenshots omits PNGs', { concurrency: true }, async () => {
+  const dir = fs.mkdtempSync(path.join(root, '.prototype-flags-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'docs/design/prototype'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'docs/FLOWS.md'), 'SCR-01 FLW-01');
+    fs.writeFileSync(path.join(dir, 'DESIGN.md'), '---\nname: Fixture\n---\n\n# Fixture\n');
+    // Dead ONLY in dark theme — dedupe-controls skips dark probe; --full-probe catches it!
+    fs.writeFileSync(
+      path.join(dir, 'docs/design/prototype/index.html'),
+      `<!doctype html><html lang="en"><head><title>Fixture</title></head><body><main data-screen="SCR-01" data-state="populated" data-theme="light"><button id="b">Act</button></main><script>
+        const q = new URLSearchParams(location.search);
+        const theme = q.get('theme') || 'light';
+        document.querySelector('main').dataset.theme = theme;
+        if (theme === 'light') {
+          document.getElementById('b').addEventListener('click', (e) => { e.currentTarget.textContent = 'Clicked'; });
+        }
+      </script></body></html>`,
+    );
+    let script = template
+      .replace('const captures = [', "const captures = [\n  { link: index + '?screen=SCR-01&state=populated&theme=light', viewport: 'desktop' },\n  { link: index + '?screen=SCR-01&state=populated&theme=dark', viewport: 'desktop' },")
+      .replace('const flows = [', "const flows = [\n  { id: 'FLW-01', start: captures[0], async run(page) { assert.ok(await page.locator('main').isVisible()); } },");
+    const file = path.join(dir, 'docs/design/prototype/check-prototype.mjs');
+    fs.writeFileSync(file, script);
+
+    const exec = (extraArgs) => new Promise((resolve) => {
+      const child = spawn(process.execPath, [file, ...extraArgs], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (c) => { stdout += c; });
+      child.stderr.on('data', (c) => { stderr += c; });
+      const timer = setTimeout(() => child.kill('SIGTERM'), 60000);
+      child.on('close', (status) => { clearTimeout(timer); resolve({ status, stdout, stderr }); });
+    });
+
+    const noShot = await exec(['--no-screenshots']);
+    assert.equal(noShot.status, 0, noShot.stderr + noShot.stdout);
+    const screensDir = path.join(dir, 'docs/design/screens');
+    const pngs = fs.existsSync(screensDir) ? fs.readdirSync(screensDir).filter((f) => f.endsWith('.png')) : [];
+    assert.equal(pngs.length, 0, `expected no PNGs with --no-screenshots, found ${pngs.join(', ')}`);
+
+    const full = await exec(['--full-probe']);
+    assert.notEqual(full.status, 0, 'expected --full-probe to detect dead button in dark theme');
+    assert.match(full.stderr, /No observable effect/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});

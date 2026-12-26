@@ -4,8 +4,7 @@
 // Usage: node .agents/bin/session-start.mjs [--harness=antigravity|claude|plain] [--root=<dir>]
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { inspectWorkspace } from './appctl.mjs';
 
 const argv = process.argv.slice(2);
 let harness = 'plain';
@@ -54,24 +53,16 @@ function main() {
     emitEmpty();
     return;
   }
-  const appctl = fileURLToPath(new URL('./appctl.mjs', import.meta.url));
-  const result = spawnSync(process.execPath, [appctl, `--root=${root}`, 'inspect', '--json'], {
-    cwd: root, encoding: 'utf8', shell: false, timeout: 8000, windowsHide: true,
-  });
-  if (result.status !== 0) {
-    emitEmpty();
-    return;
-  }
-  const info = JSON.parse(result.stdout);
+  const info = inspectWorkspace(root);
   const s = info.workflow;
-  if (!s || !s.exists) {
+  if (!s || !s.exists || s.valid === false) {
     emitEmpty();
     return;
   }
   const gitHint = info.git?.is_repo ? ` git=${info.git.branch || 'detached'}${info.git.clean ? '(clean)' : '(dirty)'}` : '';
   const prepHint = info.prepare?.status ? ` prep=${info.prepare.status}` : '';
   const lines = [
-    `[app-skills] project=${s.project_name || path.basename(root)} track=${s.track} archetype=${s.app_archetype} ui=${s.has_ui} addon=${s.design_addon}${gitHint}${prepHint}`,
+    `[app-skills] project=${s.project_name || path.basename(root)} track=${s.track} archetype=${s.app_archetype} ui=${s.has_ui}${gitHint}${prepHint}`,
     `next: ${s.next}`,
     `read: ${s.read.join('; ')}`,
     ...(s.mismatches || []).map(message => `MISMATCH: ${message}`),

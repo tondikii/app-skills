@@ -10,6 +10,8 @@ Supplemental PNGs use `--<state>` (`--link` accepts prototype HTML under `docs/d
 
 ## Completion Report Template
 
+*(Run local chain, `e2e-qa`, `reviewer`, and active `security-auditor` in 1 parallel turn.)*
+
 ```markdown
 ## Milestone `M<n>` Verified — Ready for Testing
 **Delivered:** <3-5 bullets>

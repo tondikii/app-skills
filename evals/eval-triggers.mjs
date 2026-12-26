@@ -62,7 +62,7 @@ function parseFrontmatter(content) {
 
 function loadSkills() {
   const skills = [];
-  for (const group of ['skills', 'addons']) {
+  for (const group of ['skills']) {
     const dir = path.join(REPO_ROOT, group);
     if (!fs.existsSync(dir)) continue;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -160,7 +160,7 @@ function validateTriggersSchema(data, skillNames) {
   }
   for (const skillName of skillNames) {
     if (!skillsSeen.has(skillName)) {
-      errors.push(`Missing trigger coverage for skill/addon "${skillName}"`);
+      errors.push(`Missing trigger coverage for skill "${skillName}"`);
     }
   }
   if (negCount < 6) errors.push(`Need >= 6 negative non-trigger cases (found ${negCount})`);
@@ -182,14 +182,6 @@ function classifyPrompt(prompt) {
     /^(explain|jelaskan|what is|apa kegunaan|summarize|ringkas|translate|terjemahkan|write a regex|buatkan contoh query sql)\b/.test(p)
   ) {
     return { trigger: false, skill: null, track: null };
-  }
-
-  // Add-ons
-  if (/\bfigcraft\b/.test(p)) {
-    return { trigger: true, skill: 'app-design-figcraft', track: null };
-  }
-  if (/\bopen\s*design\b|\bopendesign\b/.test(p)) {
-    return { trigger: true, skill: 'app-design-opendesign', track: null };
   }
 
   // Direct core skill intents
@@ -351,7 +343,7 @@ function runOffline(skills, data, holdoutData = null) {
   const ok = mainOk && retrievalOk;
 
   console.log(`=== app-skills trigger eval (offline) ===`);
-  console.log(`Skills/addons scanned: ${skills.length}`);
+  console.log(`Skills scanned: ${skills.length}`);
   console.log(`Main cases: ${data.cases.length} (TP=${mainRes.tp} FP=${mainRes.fp} FN=${mainRes.fn} TN=${mainRes.tn})`);
   console.log(`Precision: ${(mainRes.precision * 100).toFixed(1)}%  Recall: ${(mainRes.recall * 100).toFixed(1)}%  F1: ${(mainRes.f1 * 100).toFixed(1)}% (min ${MIN_F1 * 100}%)`);
   console.log(`Negative FP rate: ${(mainRes.negFpRate * 100).toFixed(1)}% (max ${MAX_NEG_FP_RATE * 100}%)`);
@@ -391,7 +383,7 @@ function resolveSkillFileBytes(relPath) {
   const norm = relPath.replace(/\\/g, '/');
   const m = norm.match(/(?:^|\/)(app-[a-z-]+)\/((?:SKILL\.md|references\/[a-z0-9_.-]+\.md))$/i);
   if (!m) return null;
-  for (const group of ['skills', 'addons']) {
+  for (const group of ['skills']) {
     const candidate = path.join(REPO_ROOT, group, m[1], m[2]);
     if (fs.existsSync(candidate)) {
       return { key: `${m[1]}/${m[2]}`, bytes: fs.statSync(candidate).size, isShared: /_shared-/.test(m[2]) };
@@ -508,7 +500,6 @@ function runLive(args, data) {
   if (fixture) {
     for (const adapter of ['.agents', ...(args.harness === 'claude' ? ['.claude'] : []), ...(args.harness === 'opencode' ? ['.opencode'] : [])]) {
       fs.cpSync(path.join(REPO_ROOT, 'skills'), path.join(fixture, adapter, 'skills'), { recursive: true });
-      fs.cpSync(path.join(REPO_ROOT, 'addons'), path.join(fixture, adapter, 'skills'), { recursive: true });
     }
     fs.mkdirSync(traceDirectory, { recursive: true });
   }

@@ -3,7 +3,7 @@
 Three-layer evaluation suite for `app-skills` v2. All scripts use Node >= 18 built-ins with zero external dependencies.
 
 ## Layer 1 — Trigger & Routing Eval (`eval-triggers.mjs`)
-Validates `evals/triggers.json` (>= 36 EN + ID prompts across `full`, `feature`, `quick`, `resume`, `migrate`, all core skills, both design add-ons, and negative non-triggers) plus `evals/triggers-holdout.json` schema. Enforces pairwise Jaccard description overlap (`<= 0.35`), TF-IDF description retrieval against actual `SKILL.md` YAML descriptions (`top-2 >= 50%` on EN main + holdout prompts), offline trigger F1 (`>= 0.85`), and negative false-positive rate (`<= 0.10`).
+Validates `evals/triggers.json` (>= 36 EN + ID prompts across `full`, `feature`, `quick`, `resume`, `migrate`, all core skills, and negative non-triggers) plus `evals/triggers-holdout.json` schema. Enforces pairwise Jaccard description overlap (`<= 0.35`), TF-IDF description retrieval against actual `SKILL.md` YAML descriptions (`top-2 >= 50%` on EN main + holdout prompts), offline trigger F1 (`>= 0.85`), and negative false-positive rate (`<= 0.10`).
 
 Holdout semantic routing is evaluated in `--mode=live` (never overfit with offline regexes). Live trace parsing extracts skill/reference reads across Codex, Claude Code, OpenCode, and Antigravity and emits `instruction_bytes`, `files_read`, and `duplicate_shared_reads`.
 
@@ -16,7 +16,7 @@ node evals/eval-triggers.mjs --mode=live --harness=codex --limit=10 --out=evals/
 ```
 
 ## Layer 2 — Protocol Compliance Grader (`grade-compliance.mjs`)
-Checks git safety (no tracked `.env`, active work off `main`), `.agents/decisions.md` 4-column table validity, and optional normalized transcript rules (approval stop caps, question quota `<= 1` per turn, wait-for-answer, gate approval, verification command `exitCode === 0` before completion claims).
+Checks git safety (no tracked `.env`, active work off `main`), `.agents/decisions.md` 4-column table validity, and optional normalized transcript rules (approval stop caps, question quota `<= 4` independent decisions per turn, wait-for-answer, gate approval, verification command `exitCode === 0` before completion claims).
 
 ```bash
 node evals/grade-compliance.mjs --project=/path/to/app --track=full --transcript=/path/to/transcript.jsonl

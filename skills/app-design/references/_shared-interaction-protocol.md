@@ -1,27 +1,26 @@
 <!-- SHARED FILE: edit in /shared, then run `node scripts/sync-shared.mjs`. Do not edit copies. -->
 # Interaction Protocol
 
-Read this file and your column of `_shared-harness-adapters.md` once per session (re-read only after compaction). Batch independent reads and checks in parallel. Keep generated docs tabular and concise. Reply in the user's language.
+Read once per session with your `_shared-harness-adapters.md` column (re-read after compaction). Batch independent reads, writes, and checks; chain dependent commands quietly. Keep docs concise. Reply in the user's language.
 
 ## Asking & Waiting
 
-1. Ask only decisions needed to proceed that cannot be inferred: **one decision per question**, one question per native call or text turn, `(Recommended)` first.
-2. After asking, **stop all work** until a real answer arrives — no drafting, edits, or tool calls. Empty answer, timeout, interruption, or refusal is not approval.
-3. Never re-ask answered decisions. Log safe reversible defaults with `node .agents/bin/appctl.mjs decide "<what>" "<why>" "<risk>"`.
-4. Never infer consent from silence for money, permissions, security, or data loss. Saying `"defaults"` accepts only shown recommendations — not gates or undisclosed consequential choices.
+1. **Proposal-First + Smart Batching:** log safe reversible defaults in one `appctl decide --batch='[...]'`. Ask only unsettled decisions: batch **1–4 independent** items in one native call or card (`1)–4)`), `(Recommended)` first (never dependent follow-ups).
+2. After asking, **stop all work** until a real answer arrives — no drafts, edits, or tool calls. Empty/timeout/interruption/refusal ≠ approval.
+3. Never re-ask answered decisions or infer consent for money, permissions, security, or data loss. `"defaults"` accepts shown recommendations only — never gates or undisclosed choices.
 
 ## Gates & Autonomy
 
-- **Full:** Scope -> Architecture+Design *(architecture-only if headless)* -> Plan -> Milestone Exit. **Feature:** Brief + Plan -> Milestone Exit. **Task:** stop before risky changes.
-- A gate is a brief summary + one approve/edit question. Record pre-implementation approvals in `.agents/workflow-state.json` `gates` only after explicit approval. Revisions reopen affected gates and preserve matching evidence.
-- Between gates, work autonomously except for needed decisions, destructive actions, secrets/credentials, external effects, or 3 failed recovery attempts.
-- Before showing screenshots, open them with your harness image-view method (otherwise state you cannot view images and cite DOM/metric checks only).
+- **Full:** Scope -> Arch+Design *(arch-only if headless)* -> Plan -> Exit. **Feature:** Brief+Plan -> Exit. **Task:** stop before risky edits.
+- A gate is a brief summary + approve/edit question. Flip `gates` in `.agents/workflow-state.json` only on explicit approval. Revisions reopen affected gates and keep valid evidence.
+- Between gates, work autonomously except for needed decisions, destructive ops, secrets, external effects, or 3 failed recoveries.
+- Open screenshots in 1 parallel batch before showing (else cite DOM/metrics only).
 
 ## Red Flags — STOP
 
 | Thought / impulse | Action |
 |---|---|
-| Bundling >1 decision in one turn | Split to 1 decision and wait |
-| Drafting or running tools before an answer arrives | Stop all work immediately |
-| Flipping `gates.*` from silence, `"defaults"`, or a draft | Require explicit gate approval |
-| Claiming pass/done/fixed from memory or prior commit | Run a fresh command on current snapshot |
+| Batching >4 or dependent decisions | Split to 1–4 independent items and wait |
+| Drafting/tools before an answer arrives | Stop all work immediately |
+| Flipping `gates.*` from silence or `"defaults"` | Require explicit gate approval |
+| Claiming pass/done from memory or old commit | Run fresh chained checks on HEAD |

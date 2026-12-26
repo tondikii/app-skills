@@ -10,7 +10,7 @@ v2.0.0 is a breaking change in skill names and workflow state schema. Project do
 | `app-prd`, `app-spec` | `app-define` |
 | `app-architecture`, `app-flows` | `app-architect` |
 | `app-design` | `app-design` (Google `DESIGN.md` + HTML prototype + screenshots) |
-| `app-figcraft-design` | `addons/app-design-figcraft` (optional) |
+| `app-figcraft-design` | retired into `app-design` (HTML prototype workflow) |
 | `app-curate-skills`, `app-design-subagents` | `app-prepare` (outputs consumed by `app-design` / `app-plan`) |
 | `app-plan-milestones`, `app-agents-md` | `app-plan` |
 | `app-execute-milestone` | `app-execute` (milestone mode + quick task mode) |
@@ -26,7 +26,7 @@ v2.0.0 is a breaking change in skill names and workflow state schema. Project do
 3. What `migrate` does:
    - Saves a backup at `.agents/workflow-state.json.v1.bak`.
    - Maps v1's 10 steps to v2's 5 planning steps (`done` only if every source step is `done` or `skipped`).
-   - Maps `has_figcraft: true` to `design_addon: "figcraft"`.
+   - Omits legacy `design_addon` (if `has_figcraft: true` or `app-figcraft-design: done`, prints a one-line notice that FigCraft add-on support was removed and `app-design` uses the built-in HTML prototype workflow).
    - Moves `docs/DESIGN.md` to root `DESIGN.md` if root `DESIGN.md` does not already exist.
 4. After migrating:
    - Update any pointers to `docs/DESIGN.md` in `AGENTS.md` or docs to root `DESIGN.md`.

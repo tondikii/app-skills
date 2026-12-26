@@ -87,7 +87,7 @@ test('grade-compliance fails on invalid decisions table, excess approval stops, 
     'transcript.jsonl',
     [
       JSON.stringify({ kind: 'approval_stop' }),
-      JSON.stringify({ role: 'assistant', content: 'What stack? What auth? What DB?' }),
+      JSON.stringify({ role: 'assistant', content: 'What stack? What auth? What DB? What host? What CI?' }),
       JSON.stringify({ role: 'assistant', content: 'All tests pass and task is complete.' }),
     ].join('\n')
   );
@@ -165,7 +165,8 @@ test('compliance replay distinguishes waiting, native questions, approvals and i
   assert.equal(run([meta, q, { kind: 'question_result', answer: 'selected' }, { kind: 'tool_call', name: 'write' }]).code, 0);
   assert.equal(run([meta, q, { role: 'user', content: '' }, { kind: 'file_change' }]).code, 1);
   assert.equal(run([meta, q, { kind: 'interruption' }]).code, 2);
-  assert.equal(run([meta, { ...q, decision_count: 2 }, { role: 'user', content: 'no' }]).code, 1);
+  assert.equal(run([meta, { ...q, decision_count: 5 }, { role: 'user', content: 'no' }]).code, 1);
+  assert.equal(run([meta, { ...q, decision_count: 4 }, { role: 'user', content: 'defaults' }]).code, 0);
   const stop = { kind: 'approval_stop', gate: 'scope' };
   const pass = { kind: 'gate_pass', gate: 'scope' };
   assert.equal(run([meta, stop, { role: 'user', content: 'no' }, pass]).code, 1);
@@ -189,7 +190,7 @@ test('replay of reported multi-question and premature draft pattern fails', () =
   const file = path.join(dir, 'trace.json');
   fs.writeFileSync(file, JSON.stringify([
     { kind: 'trace_metadata', complete: true, captures: ['questions', 'answers', 'tools', 'file_changes', 'turns', 'gates'] },
-    { kind: 'native_question', decision_count: 4, questions: [{}, {}, {}, {}] },
+    { kind: 'native_question', decision_count: 5, questions: [{}, {}, {}, {}, {}] },
     { kind: 'file_change', path: 'docs/SPEC.md' },
     { kind: 'turn_end' },
   ]));
@@ -197,6 +198,23 @@ test('replay of reported multi-question and premature draft pattern fails', () =
   const result = JSON.parse(res.stdout);
   assert.equal(res.status, 1);
   assert.equal(result.checks.find(c => c.id === 'question-quota').status, 'fail');
+  assert.equal(result.checks.find(c => c.id === 'wait-for-answer').status, 'fail');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('smart batching allows up to 4 independent decisions when waiting, still fails premature draft', () => {
+  const dir = mkTmp('eval-batch-');
+  const file = path.join(dir, 'trace.json');
+  fs.writeFileSync(file, JSON.stringify([
+    { kind: 'trace_metadata', complete: true, captures: ['questions', 'answers', 'tools', 'file_changes', 'turns', 'gates'] },
+    { kind: 'native_question', decision_count: 4, questions: [{}, {}, {}, {}] },
+    { kind: 'file_change', path: 'docs/SPEC.md' },
+    { kind: 'turn_end' },
+  ]));
+  const res = spawnSync(process.execPath, [path.join(ROOT, 'evals/grade-compliance.mjs'), `--project=${dir}`, `--transcript=${file}`, '--json'], { encoding: 'utf8' });
+  const result = JSON.parse(res.stdout);
+  assert.equal(res.status, 1);
+  assert.notEqual(result.checks.find(c => c.id === 'question-quota').status, 'fail');
   assert.equal(result.checks.find(c => c.id === 'wait-for-answer').status, 'fail');
   fs.rmSync(dir, { recursive: true, force: true });
 });

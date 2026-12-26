@@ -9,14 +9,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const installer = path.resolve(here, '..', 'skills', 'app-plan', 'scripts', 'install-project-kit.mjs');
 
-test('installed skills resolve bundled references, helpers, add-ons and adapters outside the checkout', async t => {
+test('installed skills resolve bundled references, helpers, and adapters outside the checkout', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-package-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const project = path.join(dir, 'project with spaces');
   const bundle = path.join(dir, 'installed skills');
   const root = path.resolve(here, '..');
   fs.mkdirSync(project);
-  for (const group of ['skills', 'addons']) fs.cpSync(path.join(root, group), bundle, { recursive: true });
+  for (const group of ['skills']) fs.cpSync(path.join(root, group), bundle, { recursive: true });
   const run = (file, ...args) => spawnSync(process.execPath, [file, ...args], { cwd: project, encoding: 'utf8' });
   const installed = run(path.join(bundle, 'app-plan/scripts/install-project-kit.mjs'), '--harness=all', '--with-hooks');
   assert.equal(installed.status, 0, installed.stderr);

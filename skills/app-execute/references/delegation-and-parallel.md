@@ -30,6 +30,9 @@ Return: status, commit SHA, changed paths, command/exit counts, findings/blocker
 2. Branch each writer worktree from the **current integrated milestone HEAD**; confirm readable instructions, skills, and runnable checks.
 3. Integrate commits sequentially, run combined interface/typecheck suites, and check for **semantic merge conflicts** even when Git reports clean merges: duplicate migration timestamps/schema versions, conflicting route/API payload shapes, mismatched env names, duplicate utility/component names, and modified shared fixtures.
 
+## 1-Turn Exit Gate Fan-Out
+On the clean Exit snapshot, run concurrently: (1) local chain (`typecheck && lint && format:check && test && build && audit && appctl check all`), (2) `e2e-qa`, (3) `reviewer`, (4) `security-auditor` *(if active)*.
+
 ## Context & Compaction Discipline
 
 - Anchor state in committed Git history, `MILESTONE_BASE_SHA`, and the compact milestone execution log (one entry per task: ID, commit/range, check outcomes, open findings).

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Validates skills/, addons/, docs/, scripts/, manifests, anchors, EOL, SDO, and byte budgets.
+// Validates skills/, docs/, scripts/, manifests, anchors, EOL, SDO, and byte budgets.
 // Exit 1 with one line per problem.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -179,7 +179,7 @@ function checkProjectKit(gates) {
 }
 
 function checkScripts() {
-  for (const dirName of ['scripts', 'skills', 'addons', 'tests', 'evals', 'bench']) {
+  for (const dirName of ['scripts', 'skills', 'tests', 'evals', 'bench']) {
     const d = path.join(root, dirName);
     if (!fs.existsSync(d)) continue;
     for (const f of walk(d)) {
@@ -273,7 +273,7 @@ function checkManifests() {
 const budgetReport = measureBudgets(root);
 const gates = budgetReport.budgets?.gates || {};
 
-for (const group of ['skills', 'addons']) {
+for (const group of ['skills']) {
   const dir = path.join(root, group);
   if (!fs.existsSync(dir)) continue;
   for (const name of fs.readdirSync(dir)) {
@@ -325,7 +325,7 @@ for (const name of ['app-define', 'app-architect', 'app-design']) {
 }
 
 const protocol = fs.readFileSync(path.join(root, 'shared', 'interaction-protocol.md'), 'utf8');
-if (!/one decision per question/i.test(protocol) || !/stop all work/i.test(protocol)) bad('shared protocol: missing question or waiting rule');
+if (!/1–4 independent|independent.*decision/i.test(protocol) || !/stop all work/i.test(protocol)) bad('shared protocol: missing question or waiting rule');
 
 const sync = spawnSync(process.execPath, [path.join(root, 'scripts', 'sync-shared.mjs'), '--check'], { encoding: 'utf8' });
 if (sync.status !== 0) (sync.stderr || sync.stdout).trim().split('\n').forEach((l) => bad(l));

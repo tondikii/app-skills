@@ -26,16 +26,10 @@ Inline for `1–3` screens. For `>=4` screens or multi-surface, lock `DESIGN.md`
 
 ## 4. Check, Capture & Critique (<=2 Rounds)
 
-Copy [check-prototype.mjs](check-prototype.mjs) into `docs/design/prototype/`. Install `playwright`, `@axe-core/playwright`, and `@google/design.md@0.5.0` as devDeps (+ `npx playwright install chromium`). Keep `captures` lean:
-- **1 canonical PNG per `SCR-*`** at primary viewport/theme (`desktop` light web/desktop; `mobile` light mobile).
-- **Secondary viewport:** primary + 1 complex form/overlay (`mobile` web; `tablet` if scoped).
-- **Dark mode (if scoped):** 1–2 representative screens.
-- **States:** key states only (`empty`, `error`, primary modal/sheet/dropdown open).
-
-Fill `captures` and `flows` (optional `controls` only for custom `effect(page)`; visible enabled `button, a[href]` are **auto-probed** in a reused BrowserContext per view):
+Run `node <app-design-dir>/scripts/scaffold-prototype.mjs --topology=<auto|compact|modular|multi-surface>` *(add `--surfaces=web,mobile`, `--tailwind`, `--json-tokens` as needed)* to generate the skeleton, export `tokens.css`, and pre-populate `check-prototype.mjs`. Fill `captures` and `flows` (optional `controls` only for custom `effect(page)`; visible enabled `button, a[href]` are **auto-probed** via fast `MutationObserver` once per unique `(urlPath, screen, state)` in pooled contexts):
 
 ```sh
-node docs/design/prototype/check-prototype.mjs [--concurrency=4]
+node docs/design/prototype/check-prototype.mjs [--concurrency=4] [--no-screenshots] [--full-probe] [--probe-timeout=300]
 ```
 
 Checks `DESIGN.md` lint, `SCR/FLW`, auto-probed controls, axe WCAG 2.2 AA, runtime/network errors, overflow, broken images, raw controls, `<16px` mobile inputs, hidden `[data-preview-chrome]` at `390x844`, placeholder/AI copy, `tokens.css`, `44x44` targets, and `prefers-reduced-motion: reduce`.

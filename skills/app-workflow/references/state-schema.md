@@ -10,7 +10,6 @@ File: `.agents/workflow-state.json`. Validate with `node .agents/bin/appctl.mjs 
   "app_archetype": "fullstack-web | client-only-web | mobile-local-db | mobile-fullstack | desktop | cli-api | hybrid",
   "has_ui": true,
   "has_backend": true,
-  "design_addon": "none | figcraft | opendesign",
   "steps": {
     "app-define":    { "status": "pending", "artifacts": ["docs/PRD.md", "docs/SPEC.md"] },
     "app-architect": { "status": "pending", "artifacts": ["docs/ARCHITECTURE.md", "docs/FLOWS.md"] },
@@ -55,7 +54,7 @@ When invoking any workflow skill directly (without `app-workflow`):
 | `app-design` | `app-design` (`docs/DESIGN.md` moves to root `DESIGN.md`) |
 | `app-curate-skills`, `app-design-subagents` | `app-prepare` (outputs consumed by `app-design` / `app-plan`) |
 | `app-plan-milestones`, `app-agents-md` | `app-plan` |
-| `app-figcraft-design`, `has_figcraft: true` | `design_addon: figcraft` |
+| `app-figcraft-design`, `has_figcraft: true` | removed — use built-in `app-design` HTML prototype workflow |
 | `app-execute-milestone` | `app-execute` (no state step; uses `active_milestone`) |
 
 A v2 step is `done` only if every source step is `done` or `skipped`.

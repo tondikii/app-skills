@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Copies shared/*.md into references/_shared-<name>.md of every skill and addon.
+// Copies shared/*.md into references/_shared-<name>.md of every skill.
 // Usage: node scripts/sync-shared.mjs [--check]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,7 @@ const shared = fs.existsSync(sharedDir)
   : [];
 
 const targets = [];
-for (const group of ['skills', 'addons']) {
+for (const group of ['skills']) {
   const dir = path.join(root, group);
   if (!fs.existsSync(dir)) continue;
   for (const name of fs.readdirSync(dir)) {

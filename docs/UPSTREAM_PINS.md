@@ -9,12 +9,6 @@ Facts re-verified against primary sources on 2026-12-24, before writing the v2 c
 - Enable: `[features]` → `default_mode_request_user_input = true` in `~/.codex/config.toml`, or `codex features enable default_mode_request_user_input`.
 - Caveat: the flag is **under development (unstable)**. Skills must never depend on it. The one-question-per-turn text fallback stays mandatory, and the README must label the flag experimental.
 
-## Open Design (`nexu-io/open-design`, Apache-2.0)
-
-- Agent install (per its README): `curl -fsSL https://open-design.ai/install.sh | sh -s <agent>` (`claude`, `codex`, `opencode`, `antigravity`, ...). It is a thin wrapper over `od mcp install <agent>`.
-- With the CLI: `od mcp install <agent>`. Use `--print` for a dry run and `--uninstall` to remove.
-- Caveat: the first form pipes a remote script into `sh`. The add-on must show the `od mcp install <agent> --print` dry-run first and must never run the `curl | sh` form without user approval. `install.sh` is POSIX, so on Windows use `od` directly.
-
 ## Impeccable (`pbakaus/impeccable`)
 
 - License: **Apache-2.0** (GitHub and npm agree).

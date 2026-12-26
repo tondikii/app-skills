@@ -3,12 +3,13 @@
 // Usage: node .agents/bin/appctl.mjs [--root=<dir>] <command> [args]
 //   status [--json] | inspect [--json] | bootstrap [--track=full|feature|quick] | migrate |
 //   transition [flags] | next-ids [--json] | mark-verified <sha> |
-//   check <all|ids|state|agents|readme|lock|links|brief> | decisions [--limit=N] | decide "<what>" "<why>" "<risk>"
+//   check <all|ids|state|agents|readme|lock|links|brief|flow-coverage> | decisions [--limit=N] | decide "<what>" "<why>" "<risk>" | decide --batch='<json>'
 // Exit code 0 = ok; non-zero = problems (one line per problem on stderr).
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2);
 let root = process.cwd();
@@ -28,7 +29,11 @@ const hasArtifact = (p) => {
   return true;
 };
 const read = (...p) => fs.readFileSync(P(...p), 'utf8');
-const STATE = P('.agents', 'workflow-state.json');
+let STATE = P('.agents', 'workflow-state.json');
+function setRoot(targetRoot) {
+  root = path.resolve(targetRoot);
+  STATE = P('.agents', 'workflow-state.json');
+}
 
 const STEPS = ['app-define', 'app-architect', 'app-prepare', 'app-design', 'app-plan'];
 const STEP_ARTIFACTS = {
@@ -48,7 +53,6 @@ const STEP_READS = {
 const VALID_STATUS = ['pending', 'in_progress', 'done', 'skipped'];
 const TRACKS = ['full', 'feature', 'quick'];
 const ARCHETYPES = ['fullstack-web', 'client-only-web', 'mobile-local-db', 'mobile-fullstack', 'desktop', 'cli-api', 'hybrid'];
-const ADDONS = ['none', 'figcraft', 'opendesign'];
 const CHANGE_PATH = /^docs\/changes\/\d+-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/i;
 
 function fail(problems) {
@@ -74,7 +78,6 @@ function validateState(s) {
   if (!ARCHETYPES.includes(s.app_archetype)) p.push(`state: app_archetype must be one of ${ARCHETYPES.join('|')}`);
   if (typeof s.has_ui !== 'boolean') p.push('state: has_ui must be boolean');
   if (typeof s.has_backend !== 'boolean') p.push('state: has_backend must be boolean');
-  if (!ADDONS.includes(s.design_addon)) p.push(`state: design_addon must be one of ${ADDONS.join('|')}`);
   for (const step of STEPS) {
     const e = s.steps && s.steps[step];
     if (!e) { p.push(`state: steps.${step} missing`); continue; }
@@ -154,7 +157,6 @@ function migrate() {
     app_archetype: old.app_archetype || 'hybrid',
     has_ui: hasUi,
     has_backend: old.has_backend !== false,
-    design_addon: old.has_figcraft || figcraftDone ? 'figcraft' : 'none',
     steps,
     gates: {
       scope: steps['app-define'].status === 'done',
@@ -166,6 +168,9 @@ function migrate() {
   };
   if (!fs.existsSync(STATE + '.v1.bak')) fs.copyFileSync(STATE, STATE + '.v1.bak', fs.constants.COPYFILE_EXCL);
   const notes = [];
+  if (old.has_figcraft || figcraftDone) {
+    notes.push('FigCraft add-on removed; use built-in app-design HTML prototype workflow');
+  }
   if (exists('docs', 'DESIGN.md')) {
     if (!exists('DESIGN.md')) {
       fs.renameSync(P('docs', 'DESIGN.md'), P('DESIGN.md'));
@@ -188,7 +193,7 @@ function bootstrap(track) {
     if (!state || typeof state !== 'object' || Array.isArray(state) || state.version !== 2) fail(['state: bootstrap requires v2 or no state; migrate only explicit v1']);
   } else state = { version: 2 };
   if (track && !TRACKS.includes(track)) fail(['bootstrap: invalid track']);
-  const defaults = { project_name: path.basename(root), track: track || 'full', app_archetype: 'hybrid', has_ui: true, has_backend: true, design_addon: 'none', active_milestone: null };
+  const defaults = { project_name: path.basename(root), track: track || 'full', app_archetype: 'hybrid', has_ui: true, has_backend: true, active_milestone: null };
   for (const [key, value] of Object.entries(defaults)) if (!(key in state)) state[key] = value;
   if (!('gates' in state)) state.gates = {};
   if (!state.gates || typeof state.gates !== 'object' || Array.isArray(state.gates)) fail(['state: invalid gates; resolve manually']);
@@ -302,6 +307,31 @@ function relative(file) {
 function git(...argv) {
   const result = spawnSync('git', argv, { cwd: root, encoding: 'utf8', shell: false, windowsHide: true, timeout: 3000 });
   return result.status === 0 ? result.stdout.trim() : null;
+}
+
+function gitProbe() {
+  const raw = git('status', '--porcelain=v2', '--branch');
+  if (raw === null) return { is_repo: false, branch: null, head_short: null, clean: null };
+  let branch = null;
+  let headShort = null;
+  let dirty = false;
+  for (const line of raw.split(/\r?\n/)) {
+    if (!line) continue;
+    if (line.startsWith('# branch.oid ')) {
+      const oid = line.slice(13).trim();
+      headShort = oid && oid !== '(initial)' ? oid.slice(0, 7) : null;
+    } else if (line.startsWith('# branch.head ')) {
+      const h = line.slice(14).trim();
+      branch = h === '(detached)' ? '' : h;
+    } else if (!line.startsWith('#')) {
+      dirty = true;
+    }
+  }
+  if (!headShort) {
+    const rev = git('rev-parse', '--short', 'HEAD');
+    if (rev) headShort = rev;
+  }
+  return { is_repo: true, branch, head_short: headShort, clean: !dirty };
 }
 
 function verificationPath() {
@@ -420,7 +450,7 @@ function status(extraArgs = []) {
     console.log(JSON.stringify({ ...s, ...route, decisions }, null, 2));
     return;
   }
-  console.log('project=' + s.project_name + ' track=' + s.track + (s.app_archetype ? ' archetype=' + s.app_archetype + ' ui=' + s.has_ui + ' addon=' + s.design_addon : ''));
+  console.log('project=' + s.project_name + ' track=' + s.track + (s.app_archetype ? ' archetype=' + s.app_archetype + ' ui=' + s.has_ui : ''));
   if (rows.length) {
     console.log('step           status      artifacts');
     rows.forEach(row => console.log(row));
@@ -723,6 +753,26 @@ function checkBrief(fileArg) {
   console.log(`brief ok (${file})`);
 }
 
+// ---------- check flow-coverage ----------
+function checkFlowCoverageProblems() {
+  if (!exists('docs', 'SPEC.md') || !exists('docs', 'FLOWS.md')) {
+    return { problems: ['flow-coverage: requires both docs/SPEC.md and docs/FLOWS.md'], count: 0 };
+  }
+  const frRe = /\bFR-[A-Z0-9]+(?:-[A-Z0-9]+)*\b/g;
+  const specFrs = idsIn([P('docs', 'SPEC.md')], frRe);
+  const flowFrs = idsIn([P('docs', 'FLOWS.md')], frRe);
+  const missing = [...specFrs].filter((id) => !flowFrs.has(id)).sort();
+  if (missing.length) {
+    return { problems: missing.map((id) => `flow-coverage: ${id} in docs/SPEC.md not mapped in docs/FLOWS.md`), count: specFrs.size };
+  }
+  return { problems: [], count: specFrs.size };
+}
+function checkFlowCoverage() {
+  const { problems, count } = checkFlowCoverageProblems();
+  if (problems.length) fail(problems);
+  console.log(`flow-coverage ok (${count} FRs covered)`);
+}
+
 // ---------- inspect ----------
 function computePrepInfo() {
   const manifestPath = P('.agents', 'skills-manifest.json');
@@ -828,41 +878,59 @@ function listDocHeaders() {
   return out;
 }
 
-function inspect(extraArgs = []) {
-  const hasState = fs.existsSync(STATE);
-  let workflow;
-  if (hasState) {
-    const s = loadState();
-    const problems = validateState(s);
-    const { rows, ...route } = problems.length ? { rows: [], next: 'fix state', gate: null, active_change: null, read: [], mismatches: problems } : workflowRoute(s);
+export function inspectWorkspace(targetRoot = process.cwd()) {
+  const prevRoot = root;
+  setRoot(targetRoot);
+  try {
+    const hasState = fs.existsSync(STATE);
     const decRows = readDecisions();
-    workflow = { exists: true, valid: problems.length === 0, ...s, ...route, decisions: { count: decRows.length, latest: decRows.at(-1)?.what || null } };
-  } else {
-    const hasAppFiles = exists('package.json') || exists('pyproject.toml') || exists('go.mod') || exists('Cargo.toml') || exists('pubspec.yaml');
-    workflow = { exists: false, track_hint: hasAppFiles ? 'feature' : 'full' };
+    const decisions = { count: decRows.length, latest: decRows.at(-1)?.what || null, recent: decRows.slice(-5) };
+    let workflow;
+    if (hasState) {
+      let s = null;
+      let loadError = null;
+      try {
+        s = JSON.parse(fs.readFileSync(STATE, 'utf8').replace(/^\uFEFF/, ''));
+      } catch (e) {
+        loadError = `state: invalid JSON (${e.message})`;
+      }
+      if (loadError) {
+        workflow = { exists: true, valid: false, next: 'fix state', gate: null, active_change: null, read: [], mismatches: [loadError], decisions };
+      } else {
+        const problems = validateState(s);
+        const { rows, ...route } = problems.length ? { rows: [], next: 'fix state', gate: null, active_change: null, read: [], mismatches: problems } : workflowRoute(s);
+        workflow = { exists: true, valid: problems.length === 0, ...s, ...route, decisions };
+      }
+    } else {
+      const hasAppFiles = exists('package.json') || exists('pyproject.toml') || exists('go.mod') || exists('Cargo.toml') || exists('pubspec.yaml');
+      workflow = { exists: false, track_hint: hasAppFiles ? 'feature' : 'full' };
+    }
+    const gitInfo = gitProbe();
+    const { next_ids, id_counts } = computeIdSummary();
+    return {
+      root,
+      workflow,
+      git: gitInfo,
+      manifests: detectManifests(),
+      docs: listDocHeaders(),
+      prepare: computePrepInfo(),
+      next_ids,
+      id_counts,
+      decisions,
+    };
+  } finally {
+    setRoot(prevRoot);
   }
-  const gitBranch = git('branch', '--show-current');
-  const gitHead = git('rev-parse', '--short', 'HEAD');
-  const gitStatus = git('status', '--porcelain');
-  const gitInfo = {
-    is_repo: gitHead !== null || gitBranch !== null,
-    branch: gitBranch,
-    head_short: gitHead,
-    clean: gitStatus === '' ? true : gitStatus === null ? null : false,
-  };
-  const info = {
-    root,
-    workflow,
-    git: gitInfo,
-    manifests: detectManifests(),
-    docs: listDocHeaders(),
-    prepare: computePrepInfo(),
-  };
+}
+
+function inspect(extraArgs = []) {
+  const info = inspectWorkspace(root);
+  const { workflow, git: gitInfo } = info;
   if (extraArgs.includes('--json')) {
     console.log(JSON.stringify(info, null, 2));
     return;
   }
-  console.log(`root=${root}`);
+  console.log(`root=${info.root}`);
   console.log(workflow.exists
     ? `workflow: track=${workflow.track} next="${workflow.next}"${workflow.gate ? ` gate=${workflow.gate}` : ''}`
     : `workflow: none (track_hint=${workflow.track_hint})`);
@@ -871,6 +939,7 @@ function inspect(extraArgs = []) {
   if (info.manifests.scripts.length) console.log(`scripts: ${info.manifests.scripts.join(', ')}`);
   console.log(`docs: ${Object.keys(info.docs).join(', ') || 'none'}`);
   console.log(`prepare: status=${info.prepare.status} roles=${info.prepare.active_roles.join(',') || 'none'} fp=${info.prepare.inputs_fingerprint || 'none'}`);
+  console.log(`next_ids: ${Object.entries(info.next_ids).map(([k, v]) => `${k}=${v}`).join(' ')}`);
 }
 
 // ---------- transition ----------
@@ -922,8 +991,6 @@ function transition(flagArgs) {
       next.has_ui = parseBoolFlag('has-ui', a.slice(9));
     } else if (a.startsWith('--has-backend=')) {
       next.has_backend = parseBoolFlag('has-backend', a.slice(14));
-    } else if (a.startsWith('--design-addon=')) {
-      next.design_addon = a.slice(15);
     } else {
       fail([`transition: unknown flag "${a}"`]);
     }
@@ -936,7 +1003,7 @@ function transition(flagArgs) {
 }
 
 // ---------- next-ids ----------
-function nextIds(extraArgs = []) {
+function computeIdSummary() {
   const prefixes = ['FR', 'BR', 'NFR', 'SCR', 'FLW', 'CMP', 'ADR'];
   const scanFiles = [
     'docs/SPEC.md', 'docs/FLOWS.md', 'docs/ARCHITECTURE.md', 'DESIGN.md',
@@ -950,11 +1017,13 @@ function nextIds(extraArgs = []) {
   const defaultWidths = { FR: 3, BR: 3, NFR: 3, SCR: 2, FLW: 2, CMP: 2, ADR: 3 };
   const maxByPrefix = Object.fromEntries(prefixes.map((p) => [p, 0]));
   const widthByPrefix = Object.fromEntries(prefixes.map((p) => [p, 0]));
+  const seenByPrefix = Object.fromEntries(prefixes.map((p) => [p, new Set()]));
   const idNumRe = /\b(FR|BR|NFR|SCR|FLW|CMP|ADR)-(\d+)\b/g;
   for (const f of scanFiles) {
     const text = fs.readFileSync(f, 'utf8');
     for (const m of text.matchAll(idNumRe)) {
       const n = Number(m[2]);
+      seenByPrefix[m[1]].add(m[0]);
       if (n > maxByPrefix[m[1]]) maxByPrefix[m[1]] = n;
       if (m[2].length > widthByPrefix[m[1]]) widthByPrefix[m[1]] = m[2].length;
     }
@@ -965,9 +1034,18 @@ function nextIds(extraArgs = []) {
     if (m && Number(m[1]) > maxChange) maxChange = Number(m[1]);
   }
   const pad = (n, w = 2) => String(n).padStart(w, '0');
-  const out = {};
-  for (const p of prefixes) out[p] = `${p}-${pad(maxByPrefix[p] + 1, widthByPrefix[p] || defaultWidths[p])}`;
-  out.CHANGE = pad(maxChange + 1, 3);
+  const next_ids = {};
+  const id_counts = {};
+  for (const p of prefixes) {
+    next_ids[p] = `${p}-${pad(maxByPrefix[p] + 1, widthByPrefix[p] || defaultWidths[p])}`;
+    id_counts[p] = seenByPrefix[p].size;
+  }
+  next_ids.CHANGE = pad(maxChange + 1, 3);
+  return { next_ids, id_counts };
+}
+
+function nextIds(extraArgs = []) {
+  const { next_ids: out } = computeIdSummary();
   if (extraArgs.includes('--json')) {
     console.log(JSON.stringify(out, null, 2));
     return;
@@ -995,6 +1073,7 @@ function checkAll() {
   if (exists('README.md')) { ran.push('readme'); problems.push(...checkReadmeProblems()); }
   if (exists('.agents', 'skills-lock.json')) { ran.push('lock'); problems.push(...checkLockProblems().problems); }
   if (exists('docs') || exists('AGENTS.md')) { ran.push('links'); problems.push(...checkLinksProblems().problems); }
+  if (exists('docs', 'SPEC.md') && exists('docs', 'FLOWS.md')) { ran.push('flow-coverage'); problems.push(...checkFlowCoverageProblems().problems); }
   if (stateObj?.track === 'feature' && featureChange(stateObj).file) {
     ran.push('brief');
     problems.push(...checkBriefProblems().problems);
@@ -1004,43 +1083,74 @@ function checkAll() {
 }
 
 // ---------- decide ----------
-function decide(what, why, risk) {
-  if (!what || !why || !risk) fail(['decide: usage: decide "<what>" "<why>" "<risk if wrong>"']);
+function normalizeDecisionRow(item) {
+  if (Array.isArray(item) && item.length >= 3) {
+    const [what, why, risk] = item;
+    if (what && why && risk) return [String(what), String(why), String(risk)];
+  } else if (item && typeof item === 'object' && item.what && item.why && item.risk) {
+    return [String(item.what), String(item.why), String(item.risk)];
+  }
+  return null;
+}
+
+function decide(decideArgs) {
+  let rows = [];
+  const batchArg = decideArgs.find((a) => typeof a === 'string' && a.startsWith('--batch='));
+  if (batchArg) {
+    let parsed;
+    try { parsed = JSON.parse(batchArg.slice(8)); }
+    catch (e) { fail([`decide: invalid --batch JSON (${e.message})`]); }
+    if (!Array.isArray(parsed) || parsed.length === 0) fail(['decide: --batch must be a non-empty JSON array']);
+    rows = parsed.map((item, idx) => {
+      const r = normalizeDecisionRow(item);
+      if (!r) fail([`decide: invalid --batch entry at index ${idx} (need [what,why,risk] or {what,why,risk})`]);
+      return r;
+    });
+  } else {
+    const [what, why, risk] = decideArgs;
+    if (!what || !why || !risk) fail(['decide: usage: decide "<what>" "<why>" "<risk if wrong>" | decide --batch=\'<json>\'']);
+    rows = [[what, why, risk]];
+  }
   const file = P('.agents', 'decisions.md');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (!fs.existsSync(file)) fs.writeFileSync(file, '# Decisions\n\n| Date | What | Why | Risk if wrong |\n|---|---|---|---|\n');
   const clean = (x) => x.replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
   const date = new Date().toISOString().slice(0, 10);
-  fs.appendFileSync(file, `| ${date} | ${clean(what)} | ${clean(why)} | ${clean(risk)} |\n`);
-  console.log('decision logged');
+  const block = rows.map(([w, y, r]) => `| ${date} | ${clean(w)} | ${clean(y)} | ${clean(r)} |\n`).join('');
+  fs.appendFileSync(file, block);
+  console.log(rows.length === 1 ? 'decision logged' : `${rows.length} decisions logged`);
 }
 
 // ---------- dispatch ----------
-const [cmd, sub, ...rest] = args;
-switch (cmd) {
-  case 'status': status(args.slice(1)); break;
-  case 'inspect': inspect(args.slice(1)); break;
-  case 'migrate': migrate(); break;
-  case 'bootstrap': bootstrap(args.find(arg => arg.startsWith('--track='))?.slice(8)); break;
-  case 'transition': transition(args.slice(1)); break;
-  case 'next-ids': nextIds(args.slice(1)); break;
-  case 'mark-verified': markVerified(sub); break;
-  case 'decisions': showDecisions(args.slice(1)); break;
-  case 'decide': decide(sub, rest[0], rest[1]); break;
-  case 'check':
-    if (sub === 'all') checkAll();
-    else if (sub === 'ids') checkIds();
-    else if (sub === 'state') {
-      const probs = validateState(loadState());
-      if (probs.length) fail(probs);
-      console.log('state ok');
-    } else if (sub === 'agents') checkAgents();
-    else if (sub === 'readme') checkReadme();
-    else if (sub === 'lock') checkLock();
-    else if (sub === 'links') checkLinks();
-    else if (sub === 'brief') checkBrief(rest[0]);
-    else fail(['usage: check <all|ids|state|agents|readme|lock|links|brief>']);
-    break;
-  default:
-    fail(['usage: appctl.mjs [--root=<dir>] status [--json] | inspect [--json] | bootstrap [--track=full|feature|quick] | migrate | transition [flags] | next-ids [--json] | mark-verified <sha> | check <all|ids|state|agents|readme|lock|links|brief> | decisions [--limit=N] | decide "<what>" "<why>" "<risk>"']);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const [cmd, sub, ...rest] = args;
+  switch (cmd) {
+    case 'status': status(args.slice(1)); break;
+    case 'inspect': inspect(args.slice(1)); break;
+    case 'migrate': migrate(); break;
+    case 'bootstrap': bootstrap(args.find(arg => arg.startsWith('--track='))?.slice(8)); break;
+    case 'transition': transition(args.slice(1)); break;
+    case 'next-ids': nextIds(args.slice(1)); break;
+    case 'mark-verified': markVerified(sub); break;
+    case 'decisions': showDecisions(args.slice(1)); break;
+    case 'decide': decide(args.slice(1)); break;
+    case 'check':
+      if (sub === 'all') checkAll();
+      else if (sub === 'ids') checkIds();
+      else if (sub === 'state') {
+        const probs = validateState(loadState());
+        if (probs.length) fail(probs);
+        console.log('state ok');
+      } else if (sub === 'agents') checkAgents();
+      else if (sub === 'readme') checkReadme();
+      else if (sub === 'lock') checkLock();
+      else if (sub === 'links') checkLinks();
+      else if (sub === 'brief') checkBrief(rest[0]);
+      else if (sub === 'flow-coverage') checkFlowCoverage();
+      else fail(['usage: check <all|ids|state|agents|readme|lock|links|brief|flow-coverage>']);
+      break;
+    default:
+      fail(['usage: appctl.mjs [--root=<dir>] status [--json] | inspect [--json] | bootstrap [--track=full|feature|quick] | migrate | transition [flags] | next-ids [--json] | mark-verified <sha> | check <all|ids|state|agents|readme|lock|links|brief|flow-coverage> | decisions [--limit=N] | decide "<what>" "<why>" "<risk>" | decide --batch=\'<json>\'']);
+  }
 }

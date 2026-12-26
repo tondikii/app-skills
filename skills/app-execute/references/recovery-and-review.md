@@ -1,6 +1,6 @@
 # Verification, Diff Review & Recovery
 
-- **Quiet verification & reuse:** use quiet flags (`--reporter=list`, `--silent`), temp-log long runs, and read only failing excerpts/tail. Record exact commit, command, exit code, and prerequisites. Reuse a passing result **only** when commit, command, environment, fixtures, and tools all match verbatim.
+- **Single chained quiet verification & reuse:** chain dependent checks into **one command** with quiet flags (`--reporter=list`, `--silent`), temp-log long runs, and read only failing excerpts/tail. Record exact commit, command, exit code, and prerequisites. Reuse a passing result **only** when commit, command, environment, fixtures, and tools all match verbatim.
 - **After a fix:** rerun the failed check first, refresh affected integration checks, then run the full applicable suite against the final snapshot.
 - **Two-pass diff review:**
   1. *Behavior & spec:* verify planned outcomes, error paths, and proof that tests exercise them.

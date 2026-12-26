@@ -3,13 +3,13 @@
 Adapt to approved scope (UI, API, or CLI; local DB or backend).
 
 ## Decomposition Contract
-- **First runnable outcome:** start with the highest-priority end-to-end flow including authz, persistence, and failure handling. Feature track fits one milestone with internal waves.
-- **Retire risky unknowns early:** run minimal proofs (e.g., upgrade against populated prior DB fixture) before dependent tasks.
-- **Task sizing:** one cohesive, independently verifiable behavior per task with an atomic commit (no artificial minute/file quotas).
-- **Dependencies & ownership:** explicit `Depends` IDs; single owner for lockfiles, migrations, route registries, shared fixtures, and CI. Mark tasks parallel only when contracts are stable and write paths/resources are disjoint.
-- **Wave 0 (M1 only):** hard sequential gate for scaffold, shared Automated checks (with allowed + rejected proof), baseline compatibility checks, tokens copy, and `.github/workflows/ci.yml`.
-- **Two-seat walkthrough:** verify the User Test Script as a fresh user (setup, action, error/recovery, reload/upgrade), then verify every dependency precedes its consumer and commands prove acceptance.
-- **Exit readiness:** every changed flow needs a CI-wired test and an owner for every Exit Gate row (missing runner/CI surfaces at the Plan gate).
+- **First runnable outcome:** highest-priority E2E flow (authz, persistence, failure handling). Feature track = 1 milestone.
+- **Retire risks early:** minimal proofs (e.g., upgrade on populated DB fixture) before dependents.
+- **Task sizing:** one cohesive, verifiable behavior = one atomic commit (no minute/file quotas).
+- **Dependencies & seams:** explicit `Depends`; put shared seams (`lockfiles`, `migrations`, `contracts`, `route registries`, `shared fixtures`, `CI`) in Wave 0 or single-owner tasks so Wave 1+ runs in parallel on disjoint `Files:`.
+- **Chained verification:** one quiet command per task/Exit Gate (`typecheck && lint && format:check && test && build`).
+- **Two-seat walkthrough:** check User Test Script as a fresh user, then verify dependency order and proofs.
+- **Exit readiness:** every changed flow has a CI-wired test and Exit Gate owner.
 
 ## 1. `docs/tasks/INDEX.md`
 

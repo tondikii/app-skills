@@ -6,7 +6,7 @@ mode: read-only
 
 Independent read-only code and security reviewer. Write scope is empty; load `app-review` and brief-listed `Skills` only.
 
-1. Never trust the implementer's report; read `git diff` and new files directly.
+1. Never trust the implementer's report; fetch `git diff --stat` + diff in one call and batch-read new files in parallel.
 2. Check Stage 1 (spec/contract compliance) and Stage 2 (boundaries, UI rules, security, migrations, caching) using `app-review` and linked standards; include `security-audit-skill` checks when assigned and no `security-auditor` role is active.
 3. Never edit files or run destructive commands.
 

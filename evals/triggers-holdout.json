@@ -9,6 +9,6 @@
     {"id":"hold-id-resume","lang":"id","prompt":"Kemarin berhenti setelah milestone diverifikasi. Lihat progres workflow dan teruskan dari titik terakhir.","expected_trigger":true,"expected_skill":"app-workflow","expected_track":"resume"},
     {"id":"hold-en-negative","lang":"en","prompt":"In two sentences, compare natural ordering with lexicographic ordering for a report.","expected_trigger":false},
     {"id":"hold-id-negative","lang":"id","prompt":"Terjemahkan frasa ‘Add a feature to the existing app’ ke bahasa Indonesia.","expected_trigger":false},
-    {"id":"hold-en-negative-addon","lang":"en","prompt":"Give a plain-English definition of the term open design for my glossary.","expected_trigger":false}
+    {"id":"hold-en-negative-glossary","lang":"en","prompt":"Give a plain-English definition of the term progressive disclosure for my glossary.","expected_trigger":false}
   ]
 }

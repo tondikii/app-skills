@@ -15,7 +15,7 @@ flowchart LR
 ```
 
 ## 2. Screen / Surface Inventory (`SCR-*`)
-*(1:1 with `DESIGN.md`, FigCraft, `docs/tasks/`, and E2E. For `!has_ui`, list commands/endpoints.)*
+*(1:1 with `DESIGN.md`, `docs/tasks/`, and E2E. For `!has_ui`, list commands/endpoints.)*
 
 | Screen ID | Title | Type | Route / Trigger | Guard | Complex Controls | Required States | Traces |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

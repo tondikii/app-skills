@@ -47,11 +47,6 @@
     { "id": "execute-en-1", "lang": "en", "prompt": "Execute milestone M1 wave by wave with Wave 0 barrier, TDD, and full Exit Gate.", "expected_trigger": true, "expected_skill": "app-execute", "expected_track": null },
     { "id": "execute-id-1", "lang": "id", "prompt": "Eksekusi milestone M1 per wave lengkap dengan test-first dan Exit Gate.", "expected_trigger": true, "expected_skill": "app-execute", "expected_track": null },
 
-    { "id": "addon-figcraft-en-1", "lang": "en", "prompt": "Use FigCraft artboards instead of HTML prototypes for design_addon figcraft.", "expected_trigger": true, "expected_skill": "app-design-figcraft", "expected_track": null },
-    { "id": "addon-figcraft-id-1", "lang": "id", "prompt": "Gunakan addon FigCraft untuk artboard desain dengan design_addon figcraft.", "expected_trigger": true, "expected_skill": "app-design-figcraft", "expected_track": null },
-    { "id": "addon-opendesign-en-1", "lang": "en", "prompt": "Use Open Design canvas with pin-to-comment editing when design_addon is opendesign.", "expected_trigger": true, "expected_skill": "app-design-opendesign", "expected_track": null },
-    { "id": "addon-opendesign-id-1", "lang": "id", "prompt": "Pakai addon Open Design untuk edit canvas visual dengan design_addon opendesign.", "expected_trigger": true, "expected_skill": "app-design-opendesign", "expected_track": null },
-
     { "id": "neg-en-1", "lang": "en", "prompt": "Explain the difference between git rebase and git merge in plain English.", "expected_trigger": false, "expected_skill": null, "expected_track": null },
     { "id": "neg-en-2", "lang": "en", "prompt": "Write a regex that matches ISO 8601 dates like 2026-12-25.", "expected_trigger": false, "expected_skill": null, "expected_track": null },
     { "id": "neg-en-3", "lang": "en", "prompt": "Summarize this paragraph about PostgreSQL vacuuming in three bullet points.", "expected_trigger": false, "expected_skill": null, "expected_track": null },

@@ -5,7 +5,7 @@ Read only your harness column (default: **Fallback**).
 
 | Capability | Antigravity | Claude Code | Codex | OpenCode | Fallback |
 |---|---|---|---|---|---|
-| Ask user | `ask_question` | `AskUserQuestion` | `request_user_input`* | `question` | 1 text question/turn |
+| Ask user | `ask_question` | `AskUserQuestion` | `request_user_input`* | `question` | 1–4 numbered Qs/turn |
 | Task list | `update_steps` | `TodoWrite` | `update_plan` | `todowrite` | Checklist in `docs/tasks/` |
 | Subagent | `invoke_subagent` | Task + `.claude/agents/*.md` | `.codex/agents/*.toml` | `.opencode/agents/*.md` | Run inline |
 | View image | read file / browser | Read image | `view_image` | read image | DOM/metrics only |
@@ -14,7 +14,7 @@ Read only your harness column (default: **Fallback**).
 | Skills dir | `.agents/skills` | `.claude/skills` | `.agents/skills` | `.agents/skills` | `.agents/skills` |
 | Hook *(opt)* | `.agents/hooks.json` | `.claude/settings.json` | `AGENTS.md` directive | `.opencode/plugins/app-skills-session.mjs` | `appctl.mjs status` |
 
-\* Fallback to 1 text question/turn if `request_user_input` is unavailable (experimental opt-in details in `docs/COMPATIBILITY.md`).
+\* Native question tools accept 1–4 independent questions per call. Fallback to a numbered card (`1)–4)`) in one text turn if `request_user_input` is unavailable (experimental opt-in details in `docs/COMPATIBILITY.md`).
 
 ## Notes
 

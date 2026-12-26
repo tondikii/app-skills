@@ -162,11 +162,11 @@ export function loadBudgets(root = DEFAULT_ROOT) {
 export function measureBudgets(root = DEFAULT_ROOT) {
   const budgets = loadBudgets(root);
 
-  // Startup metadata across all 9 top-level skills + addons
+  // Startup metadata across all 7 core skills
   let startupMetadataBytes = 0;
   const startupItems = [];
   const skills = {};
-  for (const group of ['skills', 'addons']) {
+  for (const group of ['skills']) {
     const dir = path.join(root, group);
     if (!fs.existsSync(dir)) continue;
     for (const name of fs.readdirSync(dir).sort()) {
@@ -262,7 +262,7 @@ function formatMarkdown(report) {
     const status = cap ? (bytes <= cap ? 'PASS' : 'FAIL') : 'INFO';
     lines.push(`| ${label} | ${bytes} | ${tok} | ${cap ?? '—'} | ${status} |`);
   };
-  row('Startup metadata (9 skills/addons)', report.startup_metadata_bytes, b.startup_metadata_max_bytes);
+  row('Startup metadata (7 core skills)', report.startup_metadata_bytes, b.startup_metadata_max_bytes);
   for (const [k, info] of Object.entries(report.tracks)) {
     row(`Track: \`${k}\` (${info.count} files)`, info.bytes, b.track_max_bytes?.[k]);
   }

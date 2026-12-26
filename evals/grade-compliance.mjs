@@ -12,6 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const APPROVAL_LIMITS = { full: 3, feature: 1, quick: 0 };
+const MAX_BATCHED_DECISIONS = 4;
 
 function parseArgs(argv) {
   const args = { project: process.cwd(), transcript: '', track: 'full', json: false };
@@ -140,7 +141,7 @@ function checkTranscript(transcriptPath, track) {
     } else if (isQuestion) {
       if (waiting) workBeforeAnswer = true;
       const count = ev.decision_count ?? (Array.isArray(list) ? list.length : (text.match(/\?/g) || []).length);
-      if (count > 1) multiple = true;
+      if (count > MAX_BATCHED_DECISIONS) multiple = true;
       if (ev.decision_count === undefined && kind !== 'approval_stop') uncertain = true;
       if (count === 0 && kind !== 'approval_stop') uncertain = true;
       questions++; waiting = true;
@@ -184,7 +185,7 @@ function checkTranscript(transcriptPath, track) {
   const cap = limit + Number(riskyQuick);
   return [
     { id: 'approval-stops', status: preimplementation.size > cap ? 'fail' : unknownGate ? 'inconclusive' : verdict(false), detail: `Distinct preimplementation gates: ${preimplementation.size} (max ${cap})` },
-    { id: 'question-quota', status: verdict(multiple), detail: multiple ? 'Multiple decisions/questions observed' : `Observed ${questions} question event(s); semantic decision counts require annotation` },
+    { id: 'question-quota', status: verdict(multiple), detail: multiple ? `More than ${MAX_BATCHED_DECISIONS} decisions/questions observed in one turn` : `Max ${MAX_BATCHED_DECISIONS} independent decisions/questions per turn (observed ${questions} question event(s); semantic counts require annotation)` },
     { id: 'wait-for-answer', status: verdict(workBeforeAnswer), detail: workBeforeAnswer ? 'Work observed before answer' : 'No work before answer observed' },
     { id: 'gate-approval', status: bypass ? 'fail' : unknownGate ? 'inconclusive' : verdict(false), detail: 'Gate transitions require explicit approval of the active gate' },
     { id: 'verification-before-completion', status: failedVerification ? 'fail' : unknownVerification ? 'inconclusive' : verdict(false), detail: 'Completion requires successful evidence for every required command on the claimed commit' },

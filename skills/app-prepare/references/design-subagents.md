@@ -1,5 +1,7 @@
 # Design Project Subagents
 
+> **Fast path:** `prepare-project.mjs --harness=<active> --apply` selects and installs the lean default roster (`0` roles for tiny low-risk CLI/libs, Core 3–4 otherwise) and prints any predicate-matched Tier 2 specialists to author below.
+
 1. **Inventory:** read active scope/architecture, surfaces, risks, host OS limits, `.agents/skills-manifest.json`, and existing `.agents/subagents/ROSTER.md`. Reuse fitting definitions; preserve user-authored files/adapters (flag conflicts instead of overwriting).
 2. **Select lean roster from [subagent-catalog.md](subagent-catalog.md):**
    - **Tier 1 (core kit):** `implementer`, `reviewer`, `debugger`; plus `e2e-qa` if `has_ui` or E2E-wired. Tiny low-risk CLI/libs may use `--roles=` (inline).

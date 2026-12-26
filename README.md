@@ -37,7 +37,7 @@ npx skills add . --list
 /plugin install app-skills@app-skills-marketplace
 ```
 
-**Manual install:** copy `skills/` (and optionally `addons/`) into your harness's skills directory (see [Install & Harness Compatibility](#install--harness-compatibility)).
+**Manual install:** copy `skills/` into your harness's skills directory (see [Install & Harness Compatibility](#install--harness-compatibility)).
 
 ### 2. Start Working
 
@@ -55,7 +55,7 @@ If you are an AI agent reading this repository:
 
 1. **Entry point:** start at [`skills/app-workflow/SKILL.md`](skills/app-workflow/SKILL.md). It detects `full` / `feature` / `quick`, reconciles state with disk via `appctl.mjs status`, migrates v1 state if needed, and routes you to the next skill.
 2. **Authoritative rules:** follow [`docs/WORKFLOW_CONTRACT.md`](docs/WORKFLOW_CONTRACT.md) and [`shared/interaction-protocol.md`](shared/interaction-protocol.md).
-3. **Interaction rule:** ask one decision at a time in every harness and wait for an answer before further work. End the turn after plain-text questions or nonblocking tool calls. Reply in the user's language (skill files remain English).
+3. **Interaction rule:** auto-log safe reversible defaults with batched `appctl decide`; batch 1–4 independent unsettled decisions in one picker or numbered card and wait for an answer before further work. End the turn after plain-text questions or nonblocking tool calls. Reply in the user's language (skill files remain English).
 4. **Hard guardrails:**
    - Never edit `gates` in `.agents/workflow-state.json` without explicit user approval.
    - Never auto-run `curl | sh` installers or `impeccable install` (see [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md)).
@@ -100,9 +100,7 @@ Between gates, agents work autonomously and pause for needed decisions, destruct
 
 ---
 
-## Core Skills & Add-ons
-
-### Core Skills (`skills/`)
+## Core Skills (`skills/`)
 
 | Skill | Role | Interview | Main outputs |
 | --- | --- | --- | --- |
@@ -121,15 +119,6 @@ Between gates, agents work autonomously and pause for needed decisions, destruct
 `app-plan` links the project's active stack and standards from `AGENTS.md` and puts the relevant checks in task plans. `app-execute` reads the rules for the affected paths and flows before each change. Existing apps can keep their convention files and check commands and link to them from their instructions.
 
 Preparation runs when the selection or roster is missing or its inputs changed. Call `app-prepare` directly to update skills, roles, or both during a project. Design and execution use the current roster and load selected skills on demand.
-
-### Optional Design Add-ons (`addons/`)
-
-Add-ons replace only the visual prototype/screenshot authoring step of `app-design`:
-
-| Add-on | State setting | Purpose |
-| --- | --- | --- |
-| [`app-design-figcraft`](addons/app-design-figcraft/SKILL.md) | `design_addon: "figcraft"` | FigCraft artboards & PNG exports |
-| [`app-design-opendesign`](addons/app-design-opendesign/SKILL.md) | `design_addon: "opendesign"` | Open Design canvas & pin-to-comment |
 
 ---
 
@@ -236,7 +225,7 @@ Or run `codex features enable default_mode_request_user_input`. Skills never dep
 - **Product-grounded, model-native UI:** translates `PRD.md`, `SPEC.md`, `FLOWS.md`, and `ARCHITECTURE.md` directly into root `DESIGN.md` tokens, preserving each AI model's aesthetic strengths with zero mandatory reference-discovery stop. Optional user-provided references (photos/screenshots, videos, web/design URLs, brand notes) are stored under `docs/design/references/` only when supplied and translated into `Adopt`/`Avoid` principles. Adaptive zero-build prototypes (`index.html` compact/modular `<script defer>`, or separate `web.html`/`mobile.html`/`desktop.html` behind a review hub) run offline over `file://`.
 - **Screenshot critique:** compare representative Playwright captures (and any user-provided references) across desktop and mobile, light and dark as scoped. The review covers hierarchy, layout, typography, density, mobile ergonomics, and usability.
 - **Execution Exit Gate:** before a milestone is marked ready for user approval, `app-execute` requires passing typecheck/lint/unit/integration/build, committed E2E tests (Playwright + axe-core WCAG gate), visual parity comparison, NFR gates (Lighthouse, bundle size, dependency audit), diff-scoped review (0 CRITICAL/HIGH), and a verified Quickstart `README.md`.
-- **Pinned tooling:** third-party package versions and licenses are logged in [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md). Repo CI rejects `@latest` and unpinned `npx --yes` installs inside skills and add-ons.
+- **Pinned tooling:** third-party package versions and licenses are logged in [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md). Repo CI rejects `@latest` and unpinned `npx --yes` installs inside skills.
 
 ---
 
@@ -245,7 +234,6 @@ Or run `codex features enable default_mode_request_user_input`. Skills never dep
 ```text
 app-skills/
 ├── skills/            # 7 core skills including app-prepare
-├── addons/            # Optional design add-ons (figcraft, opendesign)
 ├── shared/            # Source-of-truth interaction protocol & harness adapters
 ├── scripts/           # sync-shared, validate-skills, measure-budgets, budgets.json, prepare-release
 ├── tests/             # Node test suite covering scripts & fixtures
@@ -271,7 +259,7 @@ npm run eval:offline     # node evals/eval-triggers.mjs --mode=offline
 npm run release:check    # node scripts/prepare-release.mjs --check
 ```
 
-After editing files in `shared/`, sync them into every skill and add-on:
+After editing files in `shared/`, sync them into every skill:
 
 ```bash
 npm run sync             # node scripts/sync-shared.mjs

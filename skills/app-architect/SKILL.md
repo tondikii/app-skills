@@ -13,15 +13,11 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) *(read
 
 ## Procedure
 
-1. **Batch inspect:** run `appctl inspect --json` and `appctl next-ids`, and read `docs/PRD.md`, `docs/SPEC.md`, and the decision matrix of [folder-patterns.md](references/folder-patterns.md) in parallel. Stop if `SPEC.md` is missing; respect brownfield stacks.
-2. **Baseline + interview:** apply [tech-stack-guide.md](references/tech-stack-guide.md) (open ONLY matching `stack-*.md` tables). Present framework, DB, auth, deploy, repo shape, and create/edit pattern (if UI). Ask only unlocked, costly-to-reverse forks one at a time `(Recommended)` first and wait. Log safe reversible defaults.
-3. **Draft `docs/ARCHITECTURE.md`** from [architecture-template.md](references/architecture-template.md) and only the matching section of `folder-patterns.md`.
-   - Load [code-standard-guide.md](references/code-standard-guide.md) + active modules; emit `docs/CODE_STANDARD.md` (greenfield) or link existing docs (brownfield).
-   - Load [security-and-privacy.md](references/security-and-privacy.md) sections triggered by your stack.
-   - Load [domain-edge-cases.md](references/domain-edge-cases.md) only if PWA/offline, email, billing, or i18n is scoped.
-   - Quote Mermaid labels containing `()`/`[]`. Lock accessible web UI primitives (no raw `<select>`/`input[type=date]` without `ADR-*`). Schedule compatibility proofs + shared checks in Wave 0 & CI.
-4. **Draft `docs/FLOWS.md`** from [flows-template.md](references/flows-template.md). Map every `FR-*` to a surface (`SCR-*` or endpoint/CLI) and journey (`FLW-*`), required states, complex controls, and E2E matrix. Back-sync missing rules to `SPEC.md` (log decision).
-5. **Verify & transition:** verify valid Mermaid, 100% `FR-*` coverage, standards enforcement, UI primitive lock, and Mock-to-Real seam. Run `appctl transition --step=app-architect=done` and route to [app-prepare](../app-prepare/SKILL.md).
+1. **Batch inspect:** run `appctl inspect --json` (includes `next_ids`) and read `docs/PRD.md`, `docs/SPEC.md`, `folder-patterns.md` (decision matrix), and [tech-stack-guide.md](references/tech-stack-guide.md) in parallel. Stop if `SPEC.md` is missing; respect brownfield stacks.
+2. **Baseline + smart batching:** open ONLY matching `stack-*.md` tables. Present framework, DB, auth, deploy, repo shape, and create/edit pattern (if UI). Batch **1–4 independent** unlocked costly-to-reverse forks per turn `(Recommended)` first and wait. Log safe defaults in one `appctl decide --batch='[...]'`.
+3. **Code standard (greenfield):** run `node <app-architect-dir>/scripts/build-code-standard.mjs --layers=<csv> --project="<name>" --stack="<label>"` *(on brownfield, link existing convention docs instead of overwriting)*. Patch only project-specific §5 exceptions / §8 overrides.
+4. **Draft both docs in parallel:** write `docs/ARCHITECTURE.md` ([architecture-template.md](references/architecture-template.md), matching `folder-patterns.md` section, triggered [security-and-privacy.md](references/security-and-privacy.md) / [domain-edge-cases.md](references/domain-edge-cases.md) sections) and `docs/FLOWS.md` ([flows-template.md](references/flows-template.md)) in the same turn. Quote Mermaid labels containing `()`/`[]`, lock accessible UI primitives (no raw `<select>`/`input[type=date]` without `ADR-*`), and map 100% of `FR-*` to surfaces and `FLW-*`.
+5. **Verify & transition:** chain `node .agents/bin/appctl.mjs check flow-coverage && node .agents/bin/appctl.mjs check links && node .agents/bin/appctl.mjs transition --step=app-architect=done`, then route to [app-prepare](../app-prepare/SKILL.md).
 
 ## Hard Rules
 

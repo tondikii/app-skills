@@ -29,7 +29,6 @@ const VALID_STATE = {
   app_archetype: 'fullstack-web',
   has_ui: true,
   has_backend: true,
-  design_addon: 'none',
   steps: {
     'app-define': { status: 'done', artifacts: [] },
     'app-architect': { status: 'done', artifacts: [] },

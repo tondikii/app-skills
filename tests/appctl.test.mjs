@@ -19,14 +19,15 @@ function run(dir, ...args) {
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
 
-test('migrate v1 -> v2 maps steps, gates, addon, and moves DESIGN.md', () => {
+test('migrate v1 -> v2 maps steps, gates, omits design_addon with notice, and moves DESIGN.md', () => {
   const dir = sandbox('v1-project');
   const r = run(dir, 'migrate');
   assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /FigCraft add-on removed/i);
   const s = JSON.parse(fs.readFileSync(path.join(dir, '.agents', 'workflow-state.json'), 'utf8'));
   assert.equal(s.version, 2);
   assert.equal(s.migrated_from, 1);
-  assert.equal(s.design_addon, 'figcraft');
+  assert.equal('design_addon' in s, false);
   assert.equal(s.steps['app-define'].status, 'done');
   assert.equal(s.steps['app-architect'].status, 'done');
   assert.equal(s.steps['app-prepare'].status, 'in_progress');
@@ -120,7 +121,6 @@ test('status flags empty docs/design/screens/ directory when app-design is done'
     app_archetype: 'fullstack-web',
     has_ui: true,
     has_backend: true,
-    design_addon: 'none',
     steps: {
       'app-define': { status: 'done', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
       'app-architect': { status: 'done', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
@@ -144,7 +144,7 @@ test('check agents ignores gitignored .env literal', () => {
   assert.equal(r.code, 0, r.err);
 });
 
-test('migrate detects app-figcraft-design done and warns when both DESIGN.md exist', () => {
+test('migrate detects app-figcraft-design done, emits removal notice, and warns when both DESIGN.md exist', () => {
   const dir = sandbox('v1-project');
   const statePath = path.join(dir, '.agents', 'workflow-state.json');
   const old = JSON.parse(fs.readFileSync(statePath, 'utf8'));
@@ -155,8 +155,9 @@ test('migrate detects app-figcraft-design done and warns when both DESIGN.md exi
   const r = run(dir, 'migrate');
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /WARNING: both docs\/DESIGN\.md and root DESIGN\.md exist/);
+  assert.match(r.out, /FigCraft add-on removed/i);
   const s = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-  assert.equal(s.design_addon, 'figcraft');
+  assert.equal('design_addon' in s, false);
 });
 
 test('feature track uses docs/changes/ in status and check ids', () => {
@@ -174,7 +175,6 @@ test('feature track uses docs/changes/ in status and check ids', () => {
     app_archetype: 'fullstack-web',
     has_ui: true,
     has_backend: true,
-    design_addon: 'none',
     steps: {
       'app-define': { status: 'done', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
       'app-architect': { status: 'skipped', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
@@ -201,7 +201,6 @@ function baseV2State(overrides = {}) {
     app_archetype: 'fullstack-web',
     has_ui: true,
     has_backend: true,
-    design_addon: 'none',
     steps: {
       'app-define': { status: 'done', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
       'app-architect': { status: 'done', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
@@ -679,7 +678,7 @@ test('end-to-end symphony: full track through mark-verified and transition into 
   // app-architect
   write('docs/ARCHITECTURE.md', '# Arch\n## 2. Tech Stack\n## 8. Code Standards\n### ADR-001: Stack\n');
   write('docs/CODE_STANDARD.md', '# Code Standard\n## 1. Principles\n');
-  write('docs/FLOWS.md', '# Flows\n| SCR-01 | Home |\nFLW-01\n');
+  write('docs/FLOWS.md', '# Flows\n| SCR-01 | Home | FR-001 |\nFLW-01\n');
   assert.equal(run(dir, 'transition', '--step=app-architect=done').code, 0);
   assert.equal(route().next, 'app-prepare');
 
@@ -731,4 +730,56 @@ test('end-to-end symphony: full track through mark-verified and transition into 
   assert.equal(run(dir, 'transition', '--step=app-plan=done', '--gate=plan=true', '--active-milestone=M2').code, 0);
   assert.equal(run(dir, 'check', 'all').code, 0);
   assert.equal(route().next, 'app-execute (active_milestone=M2)');
+});
+
+test('unified inspect --json includes next_ids, id_counts, and decisions.recent', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs', 'SPEC.md'), '# Spec\n- FR-001\n- FR-002\n- BR-001\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'FLOWS.md'), '# Flows\n- SCR-01\n- FLW-01\n');
+  run(dir, 'decide', 'Choice A', 'Reason A', 'Risk A');
+  run(dir, 'decide', 'Choice B', 'Reason B', 'Risk B');
+  const r = run(dir, 'inspect', '--json');
+  assert.equal(r.code, 0, r.err);
+  const info = JSON.parse(r.out);
+  assert.equal(info.next_ids.FR, 'FR-003');
+  assert.equal(info.next_ids.SCR, 'SCR-02');
+  assert.equal(info.id_counts.FR, 2);
+  assert.equal(info.id_counts.BR, 1);
+  assert.equal(info.id_counts.SCR, 1);
+  assert.equal(info.id_counts.FLW, 1);
+  assert.equal(info.decisions.count, 2);
+  assert.equal(info.decisions.latest, 'Choice B');
+  assert.equal(info.decisions.recent.length, 2);
+});
+
+test('decide --batch writes multiple rows in one call', () => {
+  const dir = sandbox();
+  const payload = JSON.stringify([['Use Vite', 'Fast dev', 'Config drift'], { what: 'Use Zod', why: 'Runtime safety', risk: 'Bundle size' }]);
+  const r = run(dir, 'decide', `--batch=${payload}`);
+  assert.equal(r.code, 0, r.err);
+  const text = fs.readFileSync(path.join(dir, '.agents', 'decisions.md'), 'utf8');
+  assert.match(text, /\| Use Vite \| Fast dev \| Config drift \|/);
+  assert.match(text, /\| Use Zod \| Runtime safety \| Bundle size \|/);
+});
+
+test('check flow-coverage catches uncovered FR-* IDs and passes when covered', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs', 'SPEC.md'), '# Spec\n- FR-001\n- FR-002\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'FLOWS.md'), '# Flows\n- SCR-01 covers FR-001\n');
+  const bad = run(dir, 'check', 'flow-coverage');
+  assert.notEqual(bad.code, 0);
+  assert.match(bad.err, /FR-002/);
+  fs.writeFileSync(path.join(dir, 'docs', 'FLOWS.md'), '# Flows\n- SCR-01 covers FR-001 and FR-002\n');
+  const ok = run(dir, 'check', 'flow-coverage');
+  assert.equal(ok.code, 0, ok.err);
+});
+
+test('legacy v2 state with design_addon field still passes check state', () => {
+  const dir = sandbox();
+  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.agents', 'workflow-state.json'), JSON.stringify(baseV2State({ design_addon: 'figcraft' })));
+  const r = run(dir, 'check', 'state');
+  assert.equal(r.code, 0, r.err);
 });

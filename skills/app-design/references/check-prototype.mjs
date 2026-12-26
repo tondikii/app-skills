@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
@@ -71,22 +71,46 @@ async function waitForView(page, view) {
     .waitFor({ state: 'visible', timeout: 5000 });
 }
 
-async function openView(browser, view, run, { reducedMotion = 'no-preference' } = {}) {
-  const context = await browser.newContext({
+async function acquireContext(pool, browser, key, options) {
+  const bucket = pool.get(key) || [];
+  pool.set(key, bucket);
+  return bucket.pop() || browser.newContext(options);
+}
+
+function releaseContext(pool, key, context) {
+  const bucket = pool.get(key) || [];
+  pool.set(key, bucket);
+  bucket.push(context);
+}
+
+async function openView(contextPool, browser, view, run, { reducedMotion = 'no-preference' } = {}) {
+  const key = `${view.viewport}|${view.theme}|${reducedMotion}`;
+  const context = await acquireContext(contextPool, browser, key, {
     viewport: viewports[view.viewport], colorScheme: view.theme,
     hasTouch: view.viewport === 'mobile' || view.viewport === 'tablet',
     reducedMotion,
   });
+  let page;
+  let reusable = true;
   try {
-    const page = await context.newPage();
+    page = await context.newPage();
     const errors = [];
     attachErrorListeners(page, errors);
     await page.goto(view.url.href);
     await waitForView(page, view);
     await run(page);
     assert.deepEqual(errors, [], `Runtime errors at ${view.url}`);
+  } catch (err) {
+    reusable = false;
+    throw err;
   } finally {
-    await context.close();
+    if (page) await page.close().catch(() => {});
+    if (reusable) {
+      await context.clearCookies().catch(() => {});
+      releaseContext(contextPool, key, context);
+    } else {
+      await context.close().catch(() => {});
+    }
   }
 }
 
@@ -172,26 +196,30 @@ async function scan(page, view) {
 
 async function checkReducedMotion(page, view) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const offending = await page.evaluate((maxAllowed) => {
-    const parse = (value) => Math.max(0, ...String(value || '0s').split(',').map((part) => {
-      const s = part.trim();
-      if (s.endsWith('ms')) return parseFloat(s) / 1000 || 0;
-      if (s.endsWith('s')) return parseFloat(s) || 0;
-      return 0;
-    }));
-    const bad = [];
-    for (const el of document.querySelectorAll('*')) {
-      if (!el.checkVisibility() || el.closest('[data-motion="essential"], [role="progressbar"], [aria-hidden="true"]')) continue;
-      const cs = getComputedStyle(el);
-      const tDur = parse(cs.transitionDuration);
-      const aDur = cs.animationName && cs.animationName !== 'none' ? parse(cs.animationDuration) : 0;
-      if (tDur > maxAllowed || aDur > maxAllowed) {
-        bad.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} (transition=${cs.transitionDuration}, animation=${cs.animationName} ${cs.animationDuration})`);
+  try {
+    const offending = await page.evaluate((maxAllowed) => {
+      const parse = (value) => Math.max(0, ...String(value || '0s').split(',').map((part) => {
+        const s = part.trim();
+        if (s.endsWith('ms')) return parseFloat(s) / 1000 || 0;
+        if (s.endsWith('s')) return parseFloat(s) || 0;
+        return 0;
+      }));
+      const bad = [];
+      for (const el of document.querySelectorAll('*')) {
+        if (!el.checkVisibility() || el.closest('[data-motion="essential"], [role="progressbar"], [aria-hidden="true"]')) continue;
+        const cs = getComputedStyle(el);
+        const tDur = parse(cs.transitionDuration);
+        const aDur = cs.animationName && cs.animationName !== 'none' ? parse(cs.animationDuration) : 0;
+        if (tDur > maxAllowed || aDur > maxAllowed) {
+          bad.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} (transition=${cs.transitionDuration}, animation=${cs.animationName} ${cs.animationDuration})`);
+        }
       }
-    }
-    return bad;
-  }, 0.01);
-  assert.deepEqual(offending, [], `Unguarded motion under prefers-reduced-motion: reduce in ${view.file} (add @media (prefers-reduced-motion: reduce) guard)`);
+      return bad;
+    }, 0.01);
+    assert.deepEqual(offending, [], `Unguarded motion under prefers-reduced-motion: reduce in ${view.file} (add @media (prefers-reduced-motion: reduce) guard)`);
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'no-preference' }).catch(() => {});
+  }
 }
 
 function controlCases(view) {
@@ -216,50 +244,68 @@ async function listAutoProbeTargets(page, explicitSelectors) {
   }, explicitSelectors);
 }
 
-async function snapshotDom(page) {
+async function installFastObserver(page) {
   return page.evaluate(() => {
     const el = document.activeElement;
     const focusKey = el ? `${el.tagName}:${el.id || ''}:${el.getAttribute('role') || ''}:${(el.textContent || '').trim().slice(0, 32)}` : '';
-    return {
+    const snap = {
       url: location.href.replace(/#$/, ''),
-      html: document.documentElement.outerHTML,
       storage: JSON.stringify(localStorage),
       focusKey,
     };
+    window.__protoMutated = false;
+    if (window.__protoObs) window.__protoObs.disconnect();
+    const obs = new MutationObserver(() => { window.__protoMutated = true; });
+    obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
+    window.__protoObs = obs;
+    return snap;
   });
 }
 
-async function probeClickEffect(page, view, locator, label, effectFn, eventState) {
-  const before = await snapshotDom(page);
+async function waitForFastEffect(page, before, clickedFocusKey, eventState, timeoutMs) {
+  if (eventState.fired) return true;
+  const check = async () => page.evaluate(({ b, cfk }) => {
+    if (window.__protoMutated) return true;
+    if (location.href.replace(/#$/, '') !== b.url) return true;
+    if (JSON.stringify(localStorage) !== b.storage) return true;
+    const el = document.activeElement;
+    const fk = el ? `${el.tagName}:${el.id || ''}:${el.getAttribute('role') || ''}:${(el.textContent || '').trim().slice(0, 32)}` : '';
+    return fk !== b.focusKey && fk !== cfk;
+  }, { b: before, cfk: clickedFocusKey });
+
+  if (await check()) return true;
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (eventState.fired) return true;
+    await page.waitForTimeout(25);
+    if (eventState.fired || await check()) return true;
+  }
+  return eventState.fired || await check();
+}
+
+async function probeClickEffect(page, view, locator, label, effectFn, eventState, timeoutMs) {
+  const before = await installFastObserver(page);
   const clickedFocusKey = await locator.evaluate((el) =>
     `${el.tagName}:${el.id || ''}:${el.getAttribute('role') || ''}:${(el.textContent || '').trim().slice(0, 32)}`,
   );
-  const changedSince = (after) =>
-    eventState.fired ||
-    after.url !== before.url ||
-    after.html !== before.html ||
-    after.storage !== before.storage ||
-    (after.focusKey !== before.focusKey && after.focusKey !== clickedFocusKey);
-
   eventState.fired = false;
   await locator.click();
   if (effectFn) await effectFn(page);
-  let changed = changedSince(await snapshotDom(page));
-  const deadline = Date.now() + 2000;
-  while (!changed && Date.now() < deadline) {
-    await page.waitForTimeout(50);
-    changed = changedSince(await snapshotDom(page));
-  }
+  const changed = await waitForFastEffect(page, before, clickedFocusKey, eventState, timeoutMs);
+  await page.evaluate(() => { if (window.__protoObs) { window.__protoObs.disconnect(); window.__protoObs = null; } }).catch(() => {});
   assert.ok(changed, `No observable effect for ${label} in ${view.file}`);
 }
 
-async function probeViewControls(browser, view, explicitCases, autoLabels) {
-  const context = await browser.newContext({
+async function probeViewControls(contextPool, browser, view, explicitCases, autoLabels, timeoutMs) {
+  const key = `${view.viewport}|${view.theme}|no-preference`;
+  const context = await acquireContext(contextPool, browser, key, {
     viewport: viewports[view.viewport], colorScheme: view.theme,
     hasTouch: view.viewport === 'mobile' || view.viewport === 'tablet',
   });
+  let page;
+  let reusable = true;
   try {
-    const page = await context.newPage();
+    page = await context.newPage();
     const errors = [];
     const eventState = { fired: false };
     attachErrorListeners(page, errors);
@@ -285,7 +331,7 @@ async function probeViewControls(browser, view, explicitCases, autoLabels) {
       first = false;
       const control = page.locator(item.selector);
       assert.equal(await control.count(), 1, `Control selector must match exactly once: ${item.selector}`);
-      await probeClickEffect(page, view, control, item.selector, item.effect, eventState);
+      await probeClickEffect(page, view, control, item.selector, item.effect, eventState, timeoutMs);
     }
 
     const explicitSelectors = explicitCases.map((item) => item.selector);
@@ -308,22 +354,41 @@ async function probeViewControls(browser, view, explicitCases, autoLabels) {
       }, { sels: explicitSelectors, targetIndex: i });
       assert.ok(marked, `Auto-probe target #${i} (${autoLabels[i]}) vanished in ${view.file}`);
       const label = `auto-probed control "${autoLabels[i]}"`;
-      await probeClickEffect(page, view, page.locator('[data-__probe-target="1"]'), label, null, eventState);
+      await probeClickEffect(page, view, page.locator('[data-__probe-target="1"]'), label, null, eventState, timeoutMs);
     }
 
     assert.deepEqual(errors, [], `Runtime errors while probing controls at ${view.url}`);
+  } catch (err) {
+    reusable = false;
+    throw err;
   } finally {
-    await context.close();
+    if (page) await page.close().catch(() => {});
+    if (reusable) {
+      await context.clearCookies().catch(() => {});
+      releaseContext(contextPool, key, context);
+    } else {
+      await context.close().catch(() => {});
+    }
   }
 }
 
-const flags = new Map(process.argv.slice(2).map((arg) => {
+const boolFlags = new Set();
+const flags = new Map();
+for (const arg of process.argv.slice(2)) {
+  if (arg === '--full-probe' || arg === '--no-screenshots') {
+    boolFlags.add(arg);
+    continue;
+  }
   const equal = arg.indexOf('=');
   assert.ok(equal > 0, `Expected --name=value, got ${arg}`);
   const flag = arg.slice(0, equal);
-  assert.ok(['--link', '--viewport', '--only', '--concurrency'].includes(flag), `Unknown flag ${flag}`);
-  return [flag, arg.slice(equal + 1)];
-}));
+  assert.ok(['--link', '--viewport', '--only', '--concurrency', '--probe-timeout'].includes(flag), `Unknown flag ${flag}`);
+  flags.set(flag, arg.slice(equal + 1));
+}
+const fullProbe = boolFlags.has('--full-probe');
+const noScreenshots = boolFlags.has('--no-screenshots');
+const probeTimeoutMs = flags.has('--probe-timeout') ? Number(flags.get('--probe-timeout')) : 300;
+assert.ok(Number.isInteger(probeTimeoutMs) && probeTimeoutMs >= 50, '--probe-timeout must be an integer >= 50');
 const concurrency = flags.has('--concurrency')
   ? Number(flags.get('--concurrency'))
   : Math.min(4, os.availableParallelism?.() || 4);
@@ -346,13 +411,18 @@ if (!extra) {
     assert.ok(flows.some((flow) => flow.id === id && typeof flow.run === 'function'), 'Missing flow case: ' + id);
 }
 
-const lint = spawnSync(process.execPath, [
-  fileURLToPath(import.meta.resolve('@google/design.md')), 'lint', 'DESIGN.md',
-], { stdio: 'inherit', shell: false, timeout: 30000 });
-assert.ifError(lint.error);
-assert.equal(lint.status, 0, 'DESIGN.md lint failed');
-
-const browser = await chromium.launch();
+// Run DESIGN.md lint concurrently with Chromium launch.
+const lintPromise = new Promise((resolve, reject) => {
+  const child = spawn(process.execPath, [
+    fileURLToPath(import.meta.resolve('@google/design.md')), 'lint', 'DESIGN.md',
+  ], { stdio: 'inherit', shell: false });
+  const timer = setTimeout(() => { child.kill('SIGTERM'); reject(new Error('DESIGN.md lint timed out')); }, 30000);
+  child.on('error', (err) => { clearTimeout(timer); reject(err); });
+  child.on('close', (status) => { clearTimeout(timer); resolve(status); });
+});
+const browserPromise = chromium.launch();
+const [lintStatus, browser] = await Promise.all([lintPromise, browserPromise]);
+const contextPool = new Map();
 const checked = extra
   ? [captureCase({ link: flags.get('--link'), viewport: flags.get('--viewport') })]
   : only
@@ -364,21 +434,28 @@ const activeFlows = extra
     ? flows.filter((flow) => only.includes(captureCase(flow.start).file))
     : flows;
 try {
-  await fs.mkdir('docs/design/screens', { recursive: true });
+  assert.equal(lintStatus, 0, 'DESIGN.md lint failed');
+  if (!noScreenshots) await fs.mkdir('docs/design/screens', { recursive: true });
   if (activeFlows.length) {
     await runPool(activeFlows, concurrency, async (flow) => {
-      await openView(browser, captureCase(flow.start), (page) => flow.run(page));
+      await openView(contextPool, browser, captureCase(flow.start), (page) => flow.run(page));
       console.log(`PASS ${flow.id}`);
     });
   }
+  const probedKeys = new Set();
   const probeJobs = [];
   await runPool(checked, concurrency, async (view) => {
     const cases = extra ? [] : controlCases(view);
+    const dedupeKey = `${view.url.pathname}|${view.screen}|${view.state}`;
+    const shouldAutoProbe = !extra && (fullProbe || !probedKeys.has(dedupeKey));
+    if (shouldAutoProbe) probedKeys.add(dedupeKey);
     let autoLabels = [];
-    await openView(browser, view, async (page) => {
-      if (!extra) autoLabels = await listAutoProbeTargets(page, cases.map((item) => item.selector));
+    await openView(contextPool, browser, view, async (page) => {
+      if (shouldAutoProbe) autoLabels = await listAutoProbeTargets(page, cases.map((item) => item.selector));
       await scan(page, view);
-      await page.screenshot({ path: path.join('docs/design/screens', view.file), animations: 'disabled' });
+      if (!noScreenshots) {
+        await page.screenshot({ path: path.join('docs/design/screens', view.file), animations: 'disabled' });
+      }
       await checkReducedMotion(page, view);
     });
     if (!extra && (cases.length || autoLabels.length)) {
@@ -389,10 +466,13 @@ try {
   });
   if (probeJobs.length) {
     await runPool(probeJobs, concurrency, ({ view, cases, autoLabels }) =>
-      probeViewControls(browser, view, cases, autoLabels),
+      probeViewControls(contextPool, browser, view, cases, autoLabels, probeTimeoutMs),
     );
     for (const { view } of probeJobs) console.log(`PASS ${view.file}`);
   }
 } finally {
+  for (const bucket of contextPool.values()) {
+    await Promise.all(bucket.map((ctx) => ctx.close().catch(() => {})));
+  }
   await browser.close();
 }

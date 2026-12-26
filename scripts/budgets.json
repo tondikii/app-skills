@@ -1,5 +1,5 @@
 {
-  "startup_metadata_max_bytes": 1500,
+  "startup_metadata_max_bytes": 1150,
   "skill_md_max_bytes": {
     "default": 3000,
     "app-architect": 3000,
