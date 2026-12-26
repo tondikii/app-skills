@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Installs the ready-made project-kit into a target project and emits per-harness adapters.
-// --with-hooks is opt-in, project-local only (never writes user-global config), and reversible via --remove-hooks.
-// Usage: node install-project-kit.mjs --target=<dir> [--harness=auto|all|antigravity,claude,codex,opencode] [--skills=<names>] [--roles=<names>] [--dry-run] [--no-overwrite] [--check] [--with-hooks] [--remove-hooks] [--help]
+// --print-hooks is read-only and prints optional manual SessionStart hook snippets to stdout (never modifies hook/settings files).
+// Usage: node install-project-kit.mjs --target=<dir> [--harness=auto|all|antigravity,claude,codex,opencode] [--skills=<names>] [--roles=<names>] [--dry-run] [--no-overwrite] [--check] [--print-hooks] [--help]
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -9,8 +9,6 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const kitDir = path.resolve(here, '..', 'assets', 'project-kit');
-const sessionStartSrc = path.resolve(here, '..', '..', 'app-workflow', 'scripts', 'session-start.mjs');
-const appctlSrc = path.join(path.dirname(sessionStartSrc), 'appctl.mjs');
 
 let target = process.cwd();
 let harnessArg = 'auto';
@@ -19,11 +17,10 @@ let roleSelection;
 const dryRun = process.argv.includes('--dry-run');
 const noOverwrite = process.argv.includes('--no-overwrite');
 const checkOnly = process.argv.includes('--check');
-const withHooks = process.argv.includes('--with-hooks');
-const removeHooks = process.argv.includes('--remove-hooks');
+const printHooks = process.argv.includes('--print-hooks');
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  console.log('Usage: node install-project-kit.mjs --target=<dir> [--harness=auto|all|antigravity,claude,codex,opencode] [--skills=<names>] [--roles=<names>] [--dry-run] [--no-overwrite] [--check] [--with-hooks] [--remove-hooks]');
-  console.log('Note: --with-hooks is opt-in, writes project-local files only, and is reversible via --remove-hooks.');
+  console.log('Usage: node install-project-kit.mjs --target=<dir> [--harness=auto|all|antigravity,claude,codex,opencode] [--skills=<names>] [--roles=<names>] [--dry-run] [--no-overwrite] [--check] [--print-hooks]');
+  console.log('Note: --print-hooks is read-only and prints optional manual SessionStart hook snippets to stdout.');
   process.exit(0);
 }
 for (const a of process.argv.slice(2)) {
@@ -121,7 +118,7 @@ function copyDir(src, relDest) {
   }
 }
 
-const OPENCODE_PLUGIN = `// Managed by app-skills install-project-kit.mjs --with-hooks
+const OPENCODE_PLUGIN = `// Optional manual OpenCode plugin (from app-skills install-project-kit.mjs --print-hooks)
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -129,13 +126,13 @@ export const AppSkillsSessionPlugin = async ({ directory }) => {
   return {
     'experimental.chat.system.transform': async (_input, output) => {
       try {
-          const script = path.join(directory || process.cwd(), '.agents', 'bin', 'session-start.mjs');
-          const r = spawnSync(process.execPath, [script, '--harness=plain', \`--root=\${directory || process.cwd()}\`], {
-            encoding: 'utf8',
-            shell: false,
-            timeout: 10000,
-            windowsHide: true,
-          });
+        const script = path.join(directory || process.cwd(), '.agents', 'bin', 'session-start.mjs');
+        const r = spawnSync(process.execPath, [script, '--harness=plain', \`--root=\${directory || process.cwd()}\`], {
+          encoding: 'utf8',
+          shell: false,
+          timeout: 10000,
+          windowsHide: true,
+        });
         const summary = r.status === 0 ? (r.stdout || '').trim() : '';
         if (summary && output && Array.isArray(output.system)) {
           output.system.push(summary);
@@ -149,69 +146,70 @@ export const AppSkillsSessionPlugin = async ({ directory }) => {
 `;
 
 const claudeHookCommand = 'node .agents/bin/session-start.mjs --harness=claude';
-function withoutManagedClaudeHook(groups) {
-  return groups.flatMap((group) => {
-    if (!Array.isArray(group?.hooks)) return [group];
-    const hooks = group.hooks.filter((hook) => hook?.type !== 'command' || hook.command !== claudeHookCommand);
-    if (hooks.length === group.hooks.length) return [group];
-    return hooks.length ? [{ ...group, hooks }] : [];
-  });
-}
 
-if (withHooks && removeHooks) {
-  console.error('error: --with-hooks and --remove-hooks are mutually exclusive');
-  process.exit(2);
-}
-if (checkOnly && removeHooks) {
-  console.error('error: --check and --remove-hooks are mutually exclusive');
+if (checkOnly && printHooks) {
+  console.error('error: --check and --print-hooks are mutually exclusive');
   process.exit(2);
 }
 
 const harnesses = detectHarnesses();
 
-if (removeHooks) {
-  const removed = [];
-  const updated = [];
-  // Antigravity .agents/hooks.json (named hook object per agy-customizations spec)
-  const agyHookPath = '.agents/hooks.json';
-  if (fs.existsSync(path.join(target, agyHookPath))) {
-    const data = readJsonSafe(agyHookPath);
-    let changed = false;
-    if (Object.prototype.hasOwnProperty.call(data, 'app-skills-session')) {
-      delete data['app-skills-session'];
-      changed = true;
-    }
-    // Also clean up any legacy top-level SessionStart entry referencing session-start.mjs
-    if (Array.isArray(data.SessionStart)) {
-      const next = data.SessionStart.filter((e) => e?.command !== 'node ./bin/session-start.mjs --harness=antigravity');
-      if (next.length !== data.SessionStart.length) {
-        if (next.length) data.SessionStart = next;
-        else delete data.SessionStart;
-        changed = true;
-      }
-    }
-    if (changed) {
-      updated.push(agyHookPath);
-      if (!dryRun) fs.writeFileSync(path.join(target, agyHookPath), JSON.stringify(data, null, 2) + '\n');
-    }
+if (printHooks) {
+  const sections = [
+    '# Optional Manual SessionStart Hook Snippets (read-only output; no files modified)',
+    '',
+    'First copy the helper scripts into your project if you want to enable hooks:',
+    '- skills/app-workflow/scripts/appctl.mjs -> .agents/bin/appctl.mjs',
+    '- skills/app-workflow/scripts/session-start.mjs -> .agents/bin/session-start.mjs',
+  ];
+  if (harnesses.includes('antigravity')) {
+    sections.push(
+      '',
+      '## Antigravity (.agents/hooks.json)',
+      JSON.stringify({
+        'app-skills-session': {
+          SessionStart: [
+            {
+              type: 'command',
+              command: 'node ./bin/session-start.mjs --harness=antigravity',
+              timeout: 10,
+            },
+          ],
+        },
+      }, null, 2),
+    );
   }
-  // Claude Code .claude/settings.json
-  const claudeSettingsPath = '.claude/settings.json';
-  if (fs.existsSync(path.join(target, claudeSettingsPath))) {
-    const data = readJsonSafe(claudeSettingsPath);
-    if (data.hooks && Array.isArray(data.hooks.SessionStart)) {
-      const next = withoutManagedClaudeHook(data.hooks.SessionStart);
-      if (JSON.stringify(next) !== JSON.stringify(data.hooks.SessionStart)) {
-        if (next.length) data.hooks.SessionStart = next;
-        else delete data.hooks.SessionStart;
-        updated.push(claudeSettingsPath);
-        if (!dryRun) fs.writeFileSync(path.join(target, claudeSettingsPath), JSON.stringify(data, null, 2) + '\n');
-      }
-    }
+  if (harnesses.includes('claude')) {
+    sections.push(
+      '',
+      '## Claude Code (.claude/settings.json)',
+      JSON.stringify({
+        hooks: {
+          SessionStart: [
+            {
+              matcher: 'startup|resume|compact',
+              hooks: [{ type: 'command', command: claudeHookCommand }],
+            },
+          ],
+        },
+      }, null, 2),
+    );
   }
-  removeFile('.opencode/plugins/app-skills-session.mjs', removed);
-  removeFile('.agents/bin/session-start.mjs', removed);
-  console.log(`${dryRun ? '[dry-run] ' : ''}removed app-skills hooks (deleted: ${removed.length}, updated: ${updated.length})`);
+  if (harnesses.includes('opencode')) {
+    sections.push(
+      '',
+      '## OpenCode (.opencode/plugins/app-skills-session.mjs)',
+      OPENCODE_PLUGIN.trimEnd(),
+    );
+  }
+  if (harnesses.includes('codex')) {
+    sections.push(
+      '',
+      '## Codex (AGENTS.md)',
+      'Codex uses the 1-line fallback directive in AGENTS.md (no hook file needed).',
+    );
+  }
+  console.log(sections.join('\n'));
   process.exit(0);
 }
 const kitSkills = path.join(kitDir, 'skills');
@@ -360,43 +358,6 @@ if (updateRoles) {
   }
   for (const rel of removed) console.log((dryRun ? 'would remove ' : 'removed ') + rel);
   write(adapterIndex, JSON.stringify(next, null, 2) + '\n', { force: selective });
-}
-
-if (withHooks) {
-  write('.agents/bin/appctl.mjs', fs.readFileSync(appctlSrc, 'utf8'));
-  write('.agents/bin/session-start.mjs', fs.readFileSync(sessionStartSrc, 'utf8'), { force: true });
-  if (harnesses.includes('antigravity')) {
-    const agyData = readJsonSafe('.agents/hooks.json');
-    agyData['app-skills-session'] = {
-      SessionStart: [
-        {
-          type: 'command',
-          command: 'node ./bin/session-start.mjs --harness=antigravity',
-          timeout: 10,
-        },
-      ],
-    };
-    write('.agents/hooks.json', JSON.stringify(agyData, null, 2) + '\n', { force: true });
-  }
-  if (harnesses.includes('claude')) {
-    const claudeData = readJsonSafe('.claude/settings.json');
-    if (!claudeData.hooks || typeof claudeData.hooks !== 'object') claudeData.hooks = {};
-    const existing = Array.isArray(claudeData.hooks.SessionStart)
-      ? withoutManagedClaudeHook(claudeData.hooks.SessionStart)
-      : [];
-    existing.push({
-      matcher: 'startup|resume|compact',
-      hooks: [{ type: 'command', command: claudeHookCommand }],
-    });
-    claudeData.hooks.SessionStart = existing;
-    write('.claude/settings.json', JSON.stringify(claudeData, null, 2) + '\n', { force: true });
-  }
-  if (harnesses.includes('opencode')) {
-    write('.opencode/plugins/app-skills-session.mjs', OPENCODE_PLUGIN, { force: true });
-  }
-  if (harnesses.includes('codex')) {
-    console.log('note: codex uses the 1-line fallback directive in AGENTS.md (no hook file written)');
-  }
 }
 
 if (checkOnly) {

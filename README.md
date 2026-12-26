@@ -164,12 +164,12 @@ All scripts run on Node.js >= 18 using built-in modules only:
 | Script | Key commands / flags | What it does |
 | --- | --- | --- |
 | [`skills/app-workflow/scripts/appctl.mjs`](skills/app-workflow/scripts/appctl.mjs) | `status [--json]`, `inspect [--json]`, `bootstrap`, `migrate`, `transition [flags]`, `next-ids [--json]`, `mark-verified <sha>`, `check <all\|ids\|state\|agents\|readme\|lock\|links\|brief>`, `decide`, `decisions [--limit=N]` | Single-shot workspace probe, atomic state transitions, ID allocation, v1→v2 migration, and ID/link/brief/ADR/lockfile checks. |
-| [`skills/app-plan/scripts/install-project-kit.mjs`](skills/app-plan/scripts/install-project-kit.mjs) | `--target=<dir>`, `--harness=auto\|all\|antigravity,claude,codex,opencode`, `--skills=<names>`, `--roles=<names>`, `--dry-run`, `--no-overwrite`, `--check`, `--with-hooks`, `--remove-hooks` | Installs kit skills, updates the active roster and harness adapters, and optionally installs `SessionStart` hooks. |
+| [`skills/app-plan/scripts/install-project-kit.mjs`](skills/app-plan/scripts/install-project-kit.mjs) | `--target=<dir>`, `--harness=auto\|all\|antigravity,claude,codex,opencode`, `--skills=<names>`, `--roles=<names>`, `--dry-run`, `--no-overwrite`, `--check`, `--print-hooks` | Installs kit skills, updates the active roster and harness adapters, and optionally prints manual `SessionStart` hook snippets (read-only). |
 | [`skills/app-design/scripts/export-tokens.mjs`](skills/app-design/scripts/export-tokens.mjs) | `export-tokens.mjs DESIGN.md out.(css\|js\|json) [--tailwind \| --json]` | Exports design tokens from `DESIGN.md` to CSS variables, optional Tailwind config, or resolved JSON. |
 | [`skills/app-design/references/check-prototype.mjs`](skills/app-design/references/check-prototype.mjs) | `--concurrency=4`, `--only=<pngs>`, `--link=<url> --viewport=<vp>` | Parallel Playwright/axe checker with auto-probed dead-control checks, multi-surface HTML support, reduced-motion, and craft guards. |
 | [`scripts/measure-budgets.mjs`](scripts/measure-budgets.mjs) | `--check`, `--markdown`, `--json` | Enforces byte & token budgets from `scripts/budgets.json` across skills, shared protocols, and tracks. |
 | [`skills/app-plan/scripts/audit-external-skill.mjs`](skills/app-plan/scripts/audit-external-skill.mjs) | Audits external skills with SHA-256 hashing & lockfile checks | Verifies third-party skills before bringing them into a project. |
-| [`skills/app-workflow/scripts/session-start.mjs`](skills/app-workflow/scripts/session-start.mjs) | Installed via `--with-hooks` | Read-only session startup context injection for Antigravity, Claude Code, and OpenCode. |
+| [`skills/app-workflow/scripts/session-start.mjs`](skills/app-workflow/scripts/session-start.mjs) | Manual setup (`--print-hooks`) | Read-only session startup context injection for Antigravity, Claude Code, and OpenCode. |
 
 ---
 
@@ -193,17 +193,14 @@ Install, update, or check project-kit files (including optional read-only `Sessi
 # Install a selected kit skill and activate two roles for Codex
 node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --harness=codex --skills=app-review --roles=implementer,reviewer
 
-# Install for all harnesses with read-only SessionStart hooks
-node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --harness=all --with-hooks
+# Print optional manual SessionStart hook snippets (read-only; modifies no files)
+node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --harness=all --print-hooks
 
 # Update safely without overwriting customized files
 node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --no-overwrite
 
 # Detect drift against the template kit
 node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --check
-
-# Remove hooks
-node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --remove-hooks
 ```
 
 ### Codex Optional Experimental Flag

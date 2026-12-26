@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.1 — 2026-12-26
+
+### Breaking Changes
+- **`install-project-kit.mjs` hook flags:** replaced `--with-hooks` and `--remove-hooks` (which auto-edited `.agents/hooks.json`, `.claude/settings.json`, and `.opencode/plugins/app-skills-session.mjs`) with read-only `--print-hooks` that outputs manual setup snippets to stdout. See `docs/COMPATIBILITY.md` for manual hook setup.
+
+### Changed
+- **Shared harness adapters (`shared/harness-adapters.md`):** replaced explicit hook config file paths with pointers to `docs/COMPATIBILITY.md` and synced across all 7 skills.
+- **Offline/passive external skill curation (`app-prepare`, `app-plan`):** removed imperative `Run npx skills find <name>` and `Fetch or clone` instructions; clarified `prepare-project.mjs --apply` is 100% offline/local; moved external skill auditing to a user-provided local staging folder flow.
+- **User-provided design references (`app-design`):** clarified that web/design URL processing runs only when the user explicitly provides the URL, never automatically.
+- **Explicit write-scope safety notes:** accurately documented `appctl.mjs` reversible local writes (`.agents/`, `DESIGN.md` move on `migrate`, and `<git-dir>/app-skills-verification.json` on `mark-verified`) across `app-workflow`, `state-schema.md`, `app-architect`, and `app-execute`.
+
 ## 2.1.0 — 2026-12-26
 
 ### Added

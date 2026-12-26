@@ -1,6 +1,6 @@
 # Curated Skills Catalog
 
-Curated reference for `app-prepare` (snapshot 2026-12-26). External repositories and install commands are NOT pre-audited or bundled — inspect with `--list`, read `SKILL.md` and scripts, pin an exact 40-char commit SHA + verified SPDX license, and run [external-skills-audit.md](../../app-plan/references/external-skills-audit.md) before installing. See `docs/UPSTREAM_PINS.md` in the `app-skills` repository for deferred tools and pinned npm versions.
+Passive reference catalog for `app-prepare` (snapshot 2026-12-26) — **not** an instruction to access the network or install external packages automatically. External repositories and install commands are NOT pre-audited or bundled: only when a user opts in, inspect with `--list`, read `SKILL.md` and scripts, pin an exact 40-char commit SHA + verified SPDX license, and run [external-skills-audit.md](../../app-plan/references/external-skills-audit.md) before installing. See `docs/UPSTREAM_PINS.md` in the `app-skills` repository for deferred tools and pinned npm versions.
 
 ## Contents
 
@@ -60,7 +60,7 @@ Aligns with [stack-surfaces.md](../../app-architect/references/stack-surfaces.md
 | Angular | `angular/skills` | Modern Angular patterns and accessibility. | Official. Match framework major version. |
 | TanStack Start / Query | `@tanstack/intent` CLI | Version-matched skills shipped with installed TanStack packages. | Official. Pin CLI version; never run unpinned `latest` tags; inspect output before manifest registration. |
 | Tailwind CSS + shadcn/ui | `shadcn/ui` | Reads project `components.json` and Tailwind setup. | Official. Check Radix vs Base UI base library; `DESIGN.md` overrides default theme values. |
-| Astro, Zustand, Tremor / Recharts | *(unverified gap)* | No verified skill yet. Run `npx skills find <name>` only if locked and verify official publisher. | Verify publisher + audit; else record in `gaps[]`. |
+| Astro, Zustand, Tremor / Recharts | *(unverified gap)* | No verified skill yet. Record in `gaps[]` by default; user may locate an official publisher manually if needed. | Verify publisher + audit; else record in `gaps[]`. |
 
 ### 3.2 Mobile Surfaces
 
@@ -87,7 +87,7 @@ Aligns with [stack-data.md](../../app-architect/references/stack-data.md).
 | Neon Postgres | `neondatabase/agent-skills` | Serverless Postgres pooling and branching. | Official. |
 | Firebase | `firebase/agent-skills` | Firebase SDKs, security rules, and data access. | Official. |
 | Cloudflare Workers / D1 / Pages | `cloudflare/skills` | Bindings, runtime limits, Workers/D1 patterns. | Official. |
-| Convex, Prisma, Redis / Upstash | *(search-when-locked)* | Run `npx skills find <name>` only if locked. | Require official publisher + audit; else record in `gaps[]`. |
+| Convex, Prisma, Redis / Upstash | *(unverified gap)* | No verified skill yet. Record in `gaps[]` by default; user may locate an official publisher manually if needed. | Require official publisher + audit; else record in `gaps[]`. |
 | Fastify, tRPC, FastAPI, Django, Laravel, Go (Fiber/Echo), Drizzle, SQLite/Turso, S3 storage, pgvector/Qdrant, SQLModel/SQLAlchemy | *(unverified gap)* | No verified skill yet. Rely on official docs / repo standards unless an official skill is found and audited. | Record in `gaps[]` when material. |
 
 ### 3.4 Integrations & AI
@@ -102,7 +102,7 @@ Aligns with [stack-integrations.md](../../app-architect/references/stack-integra
 | Xendit | `xendit/xendit-ai` | Local payments, invoices, payouts, subscriptions. | Official. Dev keys only; verify webhooks. |
 | Vercel AI SDK | `vercel/ai` | `ai-sdk` — streaming, tool calling, generative UI. | Official. Match pinned AI SDK major version. |
 | MCP Server / Tool Building | `anthropics/skills` | `mcp-builder` — ONLY when the app exposes/builds an MCP server. | Official. Audit transport, credentials, and tool boundaries. |
-| Clerk, Resend, Mastra, LangGraph | *(search-when-locked)* | Run `npx skills find <name>` only if locked. | Require official publisher + audit. |
+| Clerk, Resend, Mastra, LangGraph | *(unverified gap)* | No verified skill yet. Record in `gaps[]` by default; user may locate an official publisher manually if needed. | Require official publisher + audit. |
 | Lemon Squeezy / Polar, RevenueCat, OIDC/SAML, Pydantic AI | *(unverified gap)* | No verified skill yet. Search official publisher only if locked. | Record in `gaps[]` when material. |
 
 ### 3.5 Operations, Testing, Monorepo & Deploy
@@ -117,7 +117,7 @@ Aligns with [stack-operations.md](../../app-architect/references/stack-operation
 | Railway | `railwayapp/railway-skills` | Container deployment workflows (may include MCP references). | Official. Confirm agent permissions before any deploy action. |
 | Turborepo | `vercel/turborepo` | Check `--list` for packaged skills; otherwise rely on its machine-readable docs. | Official. Verify task cache correctness. |
 | Expo EAS | `expo/skills` | Managed builds, profiles, signing, store submits. | Official. Flag paid EAS features and signing requirements. |
-| Trigger.dev, PostHog, Langfuse | *(search-when-locked)* | Run `npx skills find <name>` only if locked. | Require official publisher + audit. |
+| Trigger.dev, PostHog, Langfuse | *(unverified gap)* | No verified skill yet. Record in `gaps[]` by default; user may locate an official publisher manually if needed. | Require official publisher + audit. |
 | Vercel / Cloudflare Pages / Fly.io deploy, Biome/ESLint, uv/Ruff/Pytest | *(unverified gap)* | No verified skill yet. Rely on CI templates and project docs unless an official skill is found and audited. | Record in `gaps[]` when material. |
 
 ### 3.6 Security Escalation, Desktop/CLI & Meta
@@ -145,7 +145,7 @@ Aligns with [stack-headless.md](../../app-architect/references/stack-headless.md
 ## 5. Curation Footprint & Cherry-Pick Hygiene
 
 - **Target high signal, low noise:** typical apps land around **3–4 Tier 1 kit skills**, **2–5 Tier 2 defaults**, and **only active Tier 3 stack skills** (commonly **~8–16 focused entries total**). Exceeding ~18 entries signals bloated or overlapping packs — prune redundant sub-skills and deduplicate shared repos (e.g., `vercel-labs/agent-skills`).
-- **Never blind-install `--skill '*'`:** run `npx skills add <owner/repo> --list` first and cherry-pick matching sub-skills on multi-skill repos (`antfu/skills`, `expo/skills`, `vercel-labs/agent-skills`, `anthropics/skills`, `trailofbits/skills`, `addyosmani/agent-skills`).
+- **Never blind-install `--skill '*'`:** when a user chooses to add a multi-skill repo (`antfu/skills`, `expo/skills`, `vercel-labs/agent-skills`, `anthropics/skills`, `trailofbits/skills`, `addyosmani/agent-skills`), list its sub-skills first (`--list`) and cherry-pick only matching sub-skills.
 - **Scope rules in manifest metadata:** when a selected skill contains extra framework rules (e.g., `vercel-labs/agent-skills` on React + Vite), note the exclusion in `triggers`/`benefit` (e.g., "ignore Next-only rules").
 
 ## 6. Inspection, Pinning & Security Notes

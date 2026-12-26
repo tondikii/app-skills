@@ -44,6 +44,7 @@ When invoking any workflow skill directly (without `app-workflow`):
 - After committing and verifying a milestone, run `appctl mark-verified <full HEAD SHA>`. The worktree-local Git record binds the active milestone and change to a clean snapshot. After an edit or new commit, re-verify before requesting approval.
 - `track: quick` needs no state file unless the project already has one.
 - `migrated_from` is `1` after `appctl migrate`; backup stays at `.agents/workflow-state.json.v1.bak`.
+- Write scope: project-local `.agents/`, `DESIGN.md` on `migrate`, `<git-dir>/app-skills-verification.json` on `mark-verified`; no OS/global edits or network.
 
 ## v1 to v2 mapping
 

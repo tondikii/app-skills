@@ -18,8 +18,11 @@ test('installed skills resolve bundled references, helpers, and adapters outside
   fs.mkdirSync(project);
   for (const group of ['skills']) fs.cpSync(path.join(root, group), bundle, { recursive: true });
   const run = (file, ...args) => spawnSync(process.execPath, [file, ...args], { cwd: project, encoding: 'utf8' });
-  const installed = run(path.join(bundle, 'app-plan/scripts/install-project-kit.mjs'), '--harness=all', '--with-hooks');
+  const installed = run(path.join(bundle, 'app-plan/scripts/install-project-kit.mjs'), '--harness=all');
   assert.equal(installed.status, 0, installed.stderr);
+  fs.mkdirSync(path.join(project, '.agents', 'bin'), { recursive: true });
+  fs.copyFileSync(path.join(bundle, 'app-workflow/scripts/appctl.mjs'), path.join(project, '.agents/bin/appctl.mjs'));
+  fs.copyFileSync(path.join(bundle, 'app-workflow/scripts/session-start.mjs'), path.join(project, '.agents/bin/session-start.mjs'));
 
   function gfmSlug(heading) {
     return heading.replace(/<[^>]+>/g, '').replace(/`([^`]*)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_~]/g, '').trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
@@ -72,7 +75,14 @@ test('installed skills resolve bundled references, helpers, and adapters outside
     assert.match(result.stdout, /next: app-define/);
   }
 
-  const url = pathToFileURL(path.join(project, '.opencode/plugins/app-skills-session.mjs'));
+  const printed = run(path.join(bundle, 'app-plan/scripts/install-project-kit.mjs'), '--harness=opencode', '--print-hooks');
+  assert.equal(printed.status, 0, printed.stderr);
+  const pluginSrc = printed.stdout.split('## OpenCode (.opencode/plugins/app-skills-session.mjs)\n')[1];
+  assert.ok(pluginSrc, 'missing OpenCode plugin snippet');
+  const pluginFile = path.join(project, '.opencode/plugins/app-skills-session.mjs');
+  fs.mkdirSync(path.dirname(pluginFile), { recursive: true });
+  fs.writeFileSync(pluginFile, pluginSrc + '\n');
+  const url = pathToFileURL(pluginFile);
   const { AppSkillsSessionPlugin } = await import(url.href);
   const adapter = await AppSkillsSessionPlugin({ directory: project });
   const transform = adapter['experimental.chat.system.transform'];

@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "app-skills",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "source": "./",
       "description": "App workflow with app-prepare for skill curation and subagent roster design."
     }

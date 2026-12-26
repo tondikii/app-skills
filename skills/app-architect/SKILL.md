@@ -22,3 +22,5 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) *(read
 ## Hard Rules
 
 - Simplest repo shape that fits the archetype. Never stop for confirmation between ARCHITECTURE and FLOWS.
+
+*Safety:* reversible local writes only; never OS/global configs.

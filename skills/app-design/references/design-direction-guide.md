@@ -15,7 +15,7 @@ Translates upstream docs (+ optional user refs) into an original, cohesive, plat
 
 ## 2. Optional User-Provided Reference Intake
 
-Do **not** search the web, browse galleries, or stop for Reference Selection when no refs are given — proceed straight to model-native direction. Users may attach/update refs at entry or Gate 2 edit rounds.
+Do **not** search the web, browse galleries, or stop for Reference Selection when no refs are given — proceed straight to model-native direction. Any web or design URL processing happens **only** when the user explicitly provides that URL; browser/fetch tools are never run automatically. Prefer user-supplied screenshots or token JSON when a URL is blocked or unavailable. Users may attach/update refs at entry or Gate 2 edit rounds.
 
 | Modality | Ingest Method | Extract | Blocked / Unreadable Fallback |
 | --- | --- | --- | --- |

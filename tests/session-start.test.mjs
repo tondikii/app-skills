@@ -89,87 +89,38 @@ test('session-start fails open on missing or malformed state', () => {
   assert.equal(r3.stdout, '');
 });
 
-test('install-project-kit --with-hooks merges safely and --remove-hooks preserves user hooks', () => {
+test('install-project-kit --print-hooks prints valid snippets with zero side effects', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-hooks-'));
-  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
-  fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
-  fs.writeFileSync(path.join(dir, '.agents', 'hooks.json'), JSON.stringify({
-    'user-hook': {
-      SessionStart: [{ type: 'command', command: 'echo user-agy-hook' }],
-    },
-  }, null, 2));
-  fs.writeFileSync(path.join(dir, '.claude', 'settings.json'), JSON.stringify({
-    permissions: { allow: [] },
-    hooks: {
-      SessionStart: [{ matcher: 'startup', hooks: [{ type: 'command', command: 'echo user-claude-hook' }] }],
-    },
-  }, null, 2));
+  const r = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=all', '--print-hooks'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  // Zero files created in target directory
+  assert.deepEqual(fs.readdirSync(dir), []);
 
-  const add = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=all', '--with-hooks'], { encoding: 'utf8' });
-  assert.equal(add.status, 0, add.stderr);
-  assert.ok(fs.existsSync(path.join(dir, '.agents', 'bin', 'session-start.mjs')));
-  const stateFile = path.join(dir, '.agents', 'workflow-state.json');
-  const installedState = structuredClone(VALID_STATE);
-  installedState.steps['app-architect'].artifacts = ['docs/ARCHITECTURE.md'];
-  fs.writeFileSync(stateFile, JSON.stringify(installedState));
-  const bin = path.join(dir, '.agents', 'bin');
-  const appctl = spawnSync(process.execPath, [path.join(bin, 'appctl.mjs'), 'status', '--json'], { cwd: dir, encoding: 'utf8' });
-  assert.equal(appctl.status, 0, appctl.stderr);
-  const status = JSON.parse(appctl.stdout);
-  const hook = spawnSync(process.execPath, [path.join(bin, 'session-start.mjs'), '--harness=plain'], { cwd: dir, encoding: 'utf8' });
-  assert.ok(hook.stdout.includes(`next: ${status.next}`));
-  assert.ok(hook.stdout.includes(`read: ${status.read.join('; ')}`));
-  for (const mismatch of status.mismatches) assert.ok(hook.stdout.includes(`MISMATCH: ${mismatch}`));
-  assert.ok(fs.existsSync(path.join(dir, '.opencode', 'plugins', 'app-skills-session.mjs')));
+  // Verify copy instructions and all harness sections are present
+  assert.match(r.stdout, /appctl\.mjs -> \.agents\/bin\/appctl\.mjs/);
+  assert.match(r.stdout, /session-start\.mjs -> \.agents\/bin\/session-start\.mjs/);
+  assert.match(r.stdout, /## Codex \(AGENTS\.md\)/);
 
-  const agy = JSON.parse(fs.readFileSync(path.join(dir, '.agents', 'hooks.json'), 'utf8'));
-  assert.deepEqual(Object.keys(agy).sort(), ['app-skills-session', 'user-hook']);
-  assert.equal(agy['app-skills-session'].SessionStart.length, 1);
-  assert.equal(agy['user-hook'].SessionStart[0].command, 'echo user-agy-hook');
+  // Antigravity JSON snippet is valid and points at session-start.mjs
+  const agyMatch = r.stdout.match(/## Antigravity \(\.agents\/hooks\.json\)\n([\s\S]*?)\n\n## Claude Code/);
+  assert.ok(agyMatch, 'missing Antigravity JSON snippet');
+  const agy = JSON.parse(agyMatch[1]);
+  assert.equal(agy['app-skills-session'].SessionStart[0].command, 'node ./bin/session-start.mjs --harness=antigravity');
 
-  const claude = JSON.parse(fs.readFileSync(path.join(dir, '.claude', 'settings.json'), 'utf8'));
-  assert.deepEqual(claude.permissions, { allow: [] });
-  assert.equal(claude.hooks.SessionStart.length, 2);
+  // Claude Code JSON snippet is valid and contains the SessionStart hook command
+  const claudeMatch = r.stdout.match(/## Claude Code \(\.claude\/settings\.json\)\n([\s\S]*?)\n\n## OpenCode/);
+  assert.ok(claudeMatch, 'missing Claude Code JSON snippet');
+  const claude = JSON.parse(claudeMatch[1]);
+  assert.equal(claude.hooks.SessionStart[0].hooks[0].command, 'node .agents/bin/session-start.mjs --harness=claude');
 
-  const rem = spawnSync(process.execPath, [installer, `--target=${dir}`, '--harness=all', '--remove-hooks'], { encoding: 'utf8' });
-  assert.equal(rem.status, 0, rem.stderr);
-  assert.ok(!fs.existsSync(path.join(dir, '.agents', 'bin', 'session-start.mjs')));
-  assert.ok(!fs.existsSync(path.join(dir, '.opencode', 'plugins', 'app-skills-session.mjs')));
-
-  const agyAfter = JSON.parse(fs.readFileSync(path.join(dir, '.agents', 'hooks.json'), 'utf8'));
-  assert.deepEqual(Object.keys(agyAfter), ['user-hook']);
-  assert.equal(agyAfter['user-hook'].SessionStart[0].command, 'echo user-agy-hook');
-
-  const claudeAfter = JSON.parse(fs.readFileSync(path.join(dir, '.claude', 'settings.json'), 'utf8'));
-  assert.equal(claudeAfter.hooks.SessionStart.length, 1);
-  assert.equal(claudeAfter.hooks.SessionStart[0].hooks[0].command, 'echo user-claude-hook');
+  // OpenCode plugin snippet is present
+  assert.match(r.stdout, /export const AppSkillsSessionPlugin/);
 });
 
-test('hook installation and removal preserve unrelated commands in shared groups', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-hook-preserve-'));
-  const settings = path.join(dir, '.claude', 'settings.json');
-  fs.mkdirSync(path.dirname(settings), { recursive: true });
-  const managed = { type: 'command', command: 'node .agents/bin/session-start.mjs --harness=claude' };
-  const user = { type: 'command', command: 'node custom/session-start.mjs' };
-  fs.writeFileSync(settings, JSON.stringify({ hooks: { SessionStart: [{ matcher: 'startup', hooks: [managed, user] }] } }));
-  const run = (...args) => spawnSync(process.execPath, [installer, `--target=${dir}`, ...args], { encoding: 'utf8' });
-  const add = run('--harness=claude', '--with-hooks');
-  assert.equal(add.status, 0, add.stderr);
-  let groups = JSON.parse(fs.readFileSync(settings, 'utf8')).hooks.SessionStart;
-  assert.deepEqual(groups[0], { matcher: 'startup', hooks: [user] });
-  assert.equal(groups.length, 2);
-  const remove = run('--remove-hooks');
-  assert.equal(remove.status, 0, remove.stderr);
-  groups = JSON.parse(fs.readFileSync(settings, 'utf8')).hooks.SessionStart;
-  assert.deepEqual(groups, [{ matcher: 'startup', hooks: [user] }]);
-});
-
-test('install-project-kit rejects mutually exclusive hook flags', () => {
+test('install-project-kit rejects mutually exclusive --check and --print-hooks flags', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-mutex-'));
-  const r1 = spawnSync(process.execPath, [installer, `--target=${dir}`, '--with-hooks', '--remove-hooks'], { encoding: 'utf8' });
-  assert.equal(r1.status, 2);
-  const r2 = spawnSync(process.execPath, [installer, `--target=${dir}`, '--check', '--remove-hooks'], { encoding: 'utf8' });
-  assert.equal(r2.status, 2);
+  const r = spawnSync(process.execPath, [installer, `--target=${dir}`, '--check', '--print-hooks'], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
 });
 
 test('session-start resolves workspacePaths and .agents cwd fallback', () => {

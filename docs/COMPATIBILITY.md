@@ -1,6 +1,6 @@
 # Harness Compatibility Matrix
 
-Honest capability and verification status for `app-skills` v2.1.0. No harness is marked **Verified E2E** until a full live scenario run is recorded in `bench/RESULTS.md` with exact harness and model versions.
+Honest capability and verification status for `app-skills` v2.1.1. No harness is marked **Verified E2E** until a full live scenario run is recorded in `bench/RESULTS.md` with exact harness and model versions.
 
 ## Status Tiers
 
@@ -11,6 +11,20 @@ Honest capability and verification status for `app-skills` v2.1.0. No harness is
 | **Codex** | Adapter-Tested | `tests/install-project-kit.test.mjs`, `scripts/validate-skills.mjs` | Emits `.codex/agents/*.toml`; falls back to 1 numbered text question/turn unless experimental flag is enabled. |
 | **OpenCode** | Adapter-Tested | `tests/session-start.test.mjs`, `tests/install-project-kit.test.mjs` | Emits `.opencode/agents/*.md` and optional `.opencode/plugins/app-skills-session.mjs`. |
 | **Any other agent CLI** | Fallback | `shared/interaction-protocol.md` | Uses `AGENTS.md`, `appctl.mjs`, and 1 numbered text question/turn with no harness-specific dependencies. |
+
+### Optional Manual `SessionStart` Hooks
+
+`install-project-kit.mjs` never modifies startup hooks or agent settings automatically. To opt into read-only `SessionStart` context injection, run:
+
+```bash
+node skills/app-plan/scripts/install-project-kit.mjs --harness=all --print-hooks
+```
+
+Copy `skills/app-workflow/scripts/appctl.mjs` and `skills/app-workflow/scripts/session-start.mjs` into `.agents/bin/` and add the printed snippet for your harness:
+- **Antigravity (`.agents/hooks.json`):** `app-skills-session.SessionStart` running `node ./bin/session-start.mjs --harness=antigravity`
+- **Claude Code (`.claude/settings.json`):** `hooks.SessionStart` running `node .agents/bin/session-start.mjs --harness=claude`
+- **OpenCode (`.opencode/plugins/app-skills-session.mjs`):** `AppSkillsSessionPlugin` printed by `--print-hooks`
+- **Codex (`AGENTS.md`):** 1-line fallback directive (`node .agents/bin/appctl.mjs status`), no hook file needed.
 
 ### Codex Experimental Flag Note
 Codex flag `default_mode_request_user_input` is **experimental** (stage `UnderDevelopment`, off by default; verified 2026-12-24 in `openai/codex`). Never depend on it: if `request_user_input` is missing or errors, use the one-question-per-turn text fallback.

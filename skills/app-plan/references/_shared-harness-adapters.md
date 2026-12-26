@@ -12,7 +12,7 @@ Read only your harness column (default: **Fallback**).
 | Browser | browser subagent | Playwright | Playwright | Playwright | Playwright CLI |
 | Instructions | `AGENTS.md` | `CLAUDE.md` (`@AGENTS.md`) | `AGENTS.md` | `AGENTS.md` | `AGENTS.md` |
 | Skills dir | `.agents/skills` | `.claude/skills` | `.agents/skills` | `.agents/skills` | `.agents/skills` |
-| Hook *(opt)* | `.agents/hooks.json` | `.claude/settings.json` | `AGENTS.md` directive | `.opencode/plugins/app-skills-session.mjs` | `appctl.mjs status` |
+| Hook *(opt)* | See `COMPATIBILITY.md` | See `COMPATIBILITY.md` | `AGENTS.md` directive | See `COMPATIBILITY.md` | `appctl.mjs status` |
 
 \* Native question tools accept 1–4 independent questions per call. Fallback to a numbered card (`1)–4)`) in one text turn if `request_user_input` is unavailable (experimental opt-in details in `docs/COMPATIBILITY.md`).
 
