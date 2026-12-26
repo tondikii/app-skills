@@ -13,7 +13,7 @@ Hard limit: **100 lines**. Verify via `node .agents/bin/appctl.mjs check agents`
 - `docs/PRD.md` | `docs/SPEC.md` (`FR`/`BR`/`NFR`) | `docs/FLOWS.md` (`SCR`/`FLW`)
 - [Tech Stack](docs/ARCHITECTURE.md#2-tech-stack) | [Import Boundaries](docs/ARCHITECTURE.md#7-import-boundaries) | [Code Standard](docs/CODE_STANDARD.md) | [Standards Overrides](docs/ARCHITECTURE.md#8-code-standards)
 <!-- Brownfield: replace docs/CODE_STANDARD.md link with the repo's existing convention doc. -->
-- `DESIGN.md` & `docs/design/screens/` *(if UI)* | `docs/tasks/INDEX.md` | `README.md` | `.agents/subagents/ROSTER.md` | `.agents/decisions.md`
+- `DESIGN.md` & `docs/design/screens/` *(if UI)* | `docs/tasks/INDEX.md` | `README.md` | `.agents/subagents/ROSTER.md` & `.agents/decisions.md` *(when present)*
 
 ## 2. Hard Guardrails
 1. **Standards:** read linked Code Standards + scoped instructions before editing; run automated checks and inspect diff before commit.

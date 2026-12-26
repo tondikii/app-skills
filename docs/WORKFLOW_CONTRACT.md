@@ -38,7 +38,7 @@ Reference selection is an explicit stop before HTML authoring. At Architecture+D
 | Scope | `app-define` | `gates.scope` |
 | Architecture + Design | `app-design` (or `app-plan` entry for a headless full track) | `gates.architecture_design` |
 | Plan | `app-plan` | `gates.plan` |
-| Milestone Exit | `app-execute` (per milestone) | `verified_ready_for_user` -> `user_approved` |
+| Milestone Exit | `app-execute` (per milestone) | `appctl mark-verified` (worktree-local git record) -> `user_approved` (milestone/INDEX status) |
 
 Between gates, agents work autonomously and pause for required decisions, destructive ops, secrets/credentials, effects outside the repo, or 3 failed recovery attempts.
 

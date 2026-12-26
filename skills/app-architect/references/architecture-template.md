@@ -2,6 +2,7 @@
 
 > **Status**: Draft | Approved | **Source**: `PRD.md`, `SPEC.md` | **Updated**: <YYYY-MM-DD>
 > **Profile**: `<archetype>` | `<Single | JS/TS Monorepo | Polyglot Monorepo>`
+*(When emitting into a target repo, convert skill-relative template links to target-repo paths or plain text so `appctl check links` passes.)*
 
 ## Contents
 - [1. Topology & Lifecycle](#1-topology--lifecycle) · [2. Tech Stack](#2-tech-stack) · [3. Persistence](#3-persistence) · [4. API & Jobs](#4-api-realtime--jobs)

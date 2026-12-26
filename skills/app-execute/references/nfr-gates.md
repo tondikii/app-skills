@@ -15,7 +15,7 @@ test('home passes automated WCAG checks', async ({ page }) => {
   expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 });
 ```
-Gate: **0 WCAG violations** on key screens and representative open/error states.
+Gate: **0 serious/critical WCAG violations** on key screens and representative open/error states *(prototype checks in `check-prototype.mjs` reject any axe violation severity)*.
 
 ## 2. Visual & Deep Accessibility Spot Check *(beyond axe + `check-prototype.mjs`)*
 Compare layout, hierarchy, typography, and density beside prototype PNGs (craft rules in [motion-and-anti-slop.md](../../app-design/references/motion-and-anti-slop.md)).

@@ -494,9 +494,13 @@ test('inspect, transition, next-ids, check links, and check brief work atomicall
   const ids = run(dir, 'next-ids', '--json');
   assert.equal(ids.code, 0, ids.err);
   const next = JSON.parse(ids.out);
-  assert.equal(next.FR, 'FR-07');
-  assert.equal(next.BR, 'BR-03');
-  assert.equal(next.ADR, 'ADR-04');
+  assert.equal(next.FR, 'FR-007');
+  assert.equal(next.BR, 'BR-003');
+  assert.equal(next.NFR, 'NFR-001');
+  assert.equal(next.SCR, 'SCR-01');
+  assert.equal(next.FLW, 'FLW-01');
+  assert.equal(next.CMP, 'CMP-01');
+  assert.equal(next.ADR, 'ADR-004');
   assert.equal(next.CHANGE, '005');
 
   // Invalid transition: gate=scope=true while app-define is pending must fail without modifying state
@@ -600,4 +604,131 @@ test('app-prepare integrates with bootstrap repair, mismatch checks, and transit
   const afterDesign = JSON.parse(run(dir, 'inspect', '--json').out);
   assert.equal(afterDesign.prepare.inputs_fingerprint, initialInspect.prepare.inputs_fingerprint);
   assert.equal(afterDesign.prepare.status, 'current');
+});
+
+test('symphony fixes: query links, DESIGN.md links, partial prep, CODE_STANDARD headers, and next-ids widths', () => {
+  const dir = sandbox();
+  const write = (rel, text) => {
+    const full = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, text);
+  };
+
+  // next-ids defaults to 3-digit FR/BR/NFR/ADR and 2-digit SCR/FLW/CMP on empty repo
+  const emptyIds = JSON.parse(run(dir, 'next-ids', '--json').out);
+  assert.deepEqual(emptyIds, {
+    FR: 'FR-001', BR: 'BR-001', NFR: 'NFR-001', SCR: 'SCR-01', FLW: 'FLW-01', CMP: 'CMP-01', ADR: 'ADR-001', CHANGE: '001',
+  });
+
+  // next-ids preserves existing 2-digit width in brownfield specs
+  write('docs/SPEC.md', '# Spec\n- FR-04\n');
+  const brownIds = JSON.parse(run(dir, 'next-ids', '--json').out);
+  assert.equal(brownIds.FR, 'FR-05');
+
+  // inspect lists docs/CODE_STANDARD.md H2s
+  write('docs/CODE_STANDARD.md', '# Code Standard\n## 1. Principles\n## 4. Global Rules\n');
+  const insp = JSON.parse(run(dir, 'inspect', '--json').out);
+  assert.deepEqual(insp.docs['docs/CODE_STANDARD.md'], ['1. Principles', '4. Global Rules']);
+
+  // Missing ROSTER.md with matching fingerprint must report stale, not current
+  write('.agents/skills-manifest.json', JSON.stringify({
+    version: 1, inputs_fingerprint: insp.prepare.inputs_fingerprint, skills: [],
+  }));
+  const partialPrep = JSON.parse(run(dir, 'inspect', '--json').out);
+  assert.equal(partialPrep.prepare.status, 'stale');
+
+  // check links accepts ?query prototype deep links in docs/tasks/ and root DESIGN.md, still catches missing targets
+  write('docs/design/prototype/index.html', '<!doctype html><title>Proto</title>\n');
+  write('DESIGN.md', '[Default](docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light)\n');
+  write('docs/tasks/M1.md', '[State](../design/prototype/index.html?screen=SCR-01&state=error&theme=dark)\n');
+  const linksOk = run(dir, 'check', 'links');
+  assert.equal(linksOk.code, 0, linksOk.err);
+
+  write('DESIGN.md', '[Missing](docs/design/prototype/missing.html?screen=SCR-01)\n');
+  const linksBad = run(dir, 'check', 'links');
+  assert.notEqual(linksBad.code, 0);
+  assert.match(linksBad.err, /DESIGN\.md broken link docs\/design\/prototype\/missing\.html\?screen=SCR-01/);
+});
+
+test('end-to-end symphony: full track through mark-verified and transition into feature track', () => {
+  const dir = sandbox();
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  const write = (rel, text) => {
+    const full = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, text);
+  };
+  const route = () => JSON.parse(run(dir, 'status', '--json').out);
+
+  git('init', '-q');
+  assert.equal(run(dir, 'bootstrap', '--track=full').code, 0);
+  assert.equal(route().next, 'app-define');
+
+  // app-define (full)
+  write('docs/PRD.md', '# PRD\n');
+  write('docs/SPEC.md', '# Spec\n- FR-001\n- BR-001\n- NFR-001\n');
+  assert.equal(run(dir, 'transition', '--project-name=Symphony', '--track=full', '--archetype=fullstack-web', '--has-ui=true', '--has-backend=true', '--step=app-define=in_progress').code, 0);
+  assert.equal(route().gate, 'scope');
+  assert.equal(run(dir, 'transition', '--step=app-define=done', '--gate=scope=true').code, 0);
+  assert.equal(route().next, 'app-architect');
+
+  // app-architect
+  write('docs/ARCHITECTURE.md', '# Arch\n## 2. Tech Stack\n## 8. Code Standards\n### ADR-001: Stack\n');
+  write('docs/CODE_STANDARD.md', '# Code Standard\n## 1. Principles\n');
+  write('docs/FLOWS.md', '# Flows\n| SCR-01 | Home |\nFLW-01\n');
+  assert.equal(run(dir, 'transition', '--step=app-architect=done').code, 0);
+  assert.equal(route().next, 'app-prepare');
+
+  // app-prepare
+  const fp = JSON.parse(run(dir, 'inspect', '--json').out).prepare.inputs_fingerprint;
+  write('.agents/skills-manifest.json', JSON.stringify({ version: 1, inputs_fingerprint: fp, skills: [] }));
+  write('.agents/subagents/ROSTER.md', '# Roster\n<!-- app-skills roster -->\n| Role | Mode | Purpose |\n|---|---|---|\n| `implementer` | `read-write` | Build |\n<!-- /app-skills roster -->\n');
+  assert.equal(run(dir, 'transition', '--step=app-prepare=done').code, 0);
+  const designRoute = route();
+  assert.equal(designRoute.next, 'app-design');
+  assert.ok(designRoute.read.some((r) => r.startsWith('docs/ARCHITECTURE.md')));
+
+  // app-design
+  write('docs/design/prototype/index.html', '<!doctype html><title>Proto</title>\n');
+  write('docs/design/screens/SCR-01-desktop-light.png', 'png');
+  write('DESIGN.md', '# Design\nCMP-01\n[Home](docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light)\n');
+  assert.equal(run(dir, 'transition', '--step=app-design=done', '--gate=architecture_design=true').code, 0);
+  const planRoute = route();
+  assert.equal(planRoute.next, 'app-plan');
+  assert.ok(planRoute.read.some((r) => r.startsWith('docs/CODE_STANDARD.md')));
+
+  // app-plan
+  write('AGENTS.md', '# Agents\nSee `docs/CODE_STANDARD.md`.\n');
+  write('README.md', GOOD_README);
+  write('docs/tasks/INDEX.md', '| `M1` | [M1-init.md](./M1-init.md) |\n');
+  write('docs/tasks/M1-init.md', 'Covers FR-001 BR-001 NFR-001 SCR-01 FLW-01 CMP-01 ADR-001.\n[State](../design/prototype/index.html?screen=SCR-01&state=populated&theme=light)\n');
+  assert.equal(run(dir, 'check', 'all').code, 0);
+  assert.equal(run(dir, 'transition', '--step=app-plan=done', '--gate=plan=true', '--active-milestone=M1').code, 0);
+  assert.equal(route().next, 'app-execute (active_milestone=M1)');
+
+  // app-execute mark-verified
+  git('add', '.');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'M1');
+  const m1Sha = git('rev-parse', 'HEAD');
+  assert.equal(run(dir, 'mark-verified', m1Sha).code, 0);
+  assert.equal(route().gate, 'exit');
+
+  // Transition completed full project into feature track
+  write('docs/changes/001-export.md', '# 001 Export\n- **Status**: draft\n- **New UI?**: no\n\n## Requirements\n- FR-002\n\n## Non-goals\n- None\n\n## Acceptance\n- Works\n');
+  assert.equal(run(dir, 'check', 'brief', 'docs/changes/001-export.md').code, 0);
+  assert.equal(run(dir, 'transition', '--track=feature', '--active-change=docs/changes/001-export.md', '--active-milestone=null', '--step=app-define=done', '--step=app-prepare=pending', '--step=app-plan=pending', '--step=app-design=skipped', '--reopen=plan').code, 0);
+  assert.equal(route().next, 'app-prepare');
+  assert.equal(route().active_change, 'docs/changes/001-export.md');
+
+  assert.equal(run(dir, 'transition', '--step=app-prepare=skipped').code, 0);
+  assert.equal(route().next, 'app-plan');
+  write('docs/tasks/M2-export.md', '[Brief](../changes/001-export.md)\nCovers FR-002.\n');
+  write('docs/tasks/INDEX.md', '| `M1` | [M1-init.md](./M1-init.md) |\n| `M2` | [M2-export.md](./M2-export.md) |\n');
+  assert.equal(run(dir, 'transition', '--step=app-plan=done', '--gate=plan=true', '--active-milestone=M2').code, 0);
+  assert.equal(run(dir, 'check', 'all').code, 0);
+  assert.equal(route().next, 'app-execute (active_milestone=M2)');
 });

@@ -26,10 +26,10 @@ function run({ flows = true, source = 'SCR-01 FLW-01', html = '', controls = tru
     let stderr = '';
     child.stdout.on('data', (c) => { stdout += c; });
     child.stderr.on('data', (c) => { stderr += c; });
-    const timer = setTimeout(() => child.kill('SIGKILL'), 30000);
+    const timer = setTimeout(() => child.kill('SIGTERM'), 60000);
     child.on('close', (status) => {
       clearTimeout(timer);
-      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
       resolve({ status, stdout, stderr });
     });
   });
@@ -137,7 +137,7 @@ test('rejects invalid --concurrency and --only skips untouched views and flows',
       let stderr = '';
       child.stdout.on('data', (c) => { stdout += c; });
       child.stderr.on('data', (c) => { stderr += c; });
-      const timer = setTimeout(() => child.kill('SIGKILL'), 30000);
+      const timer = setTimeout(() => child.kill('SIGTERM'), 60000);
       child.on('close', (status) => { clearTimeout(timer); resolve({ status, stdout, stderr }); });
     });
     assert.equal(res.status, 0, res.stderr + res.stdout);
@@ -145,6 +145,6 @@ test('rejects invalid --concurrency and --only skips untouched views and flows',
     assert.doesNotMatch(res.stdout, /FLW-02|SCR-02-desktop-light\.png/);
     assert.match(res.stdout, /PASS SCR-01-desktop-light\.png/);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

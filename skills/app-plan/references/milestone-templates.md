@@ -51,7 +51,7 @@ Append post-milestone tweaks as `M<n>-FIX-01`, verify, back-sync `docs/`, mark `
 - [ ] Committed CI-wired E2E passes target `FLW-*` (open controls + 0 console/net errors if UI)
 - [ ] Visual parity, keyboard, overlay, and state checks vs prototype PNGs *(if UI)*
 - [ ] Accessibility (axe 0 serious/critical) & Lighthouse >= `NFR-*` *(if web)*
-- [ ] Diff-scoped review (0 CRITICAL, 0 HIGH)
+- [ ] Diff-scoped review (0 CRITICAL, 0 HIGH) & Code Standards verified (automated + review rules)
 - [ ] `README.md` updated, Quickstart verified verbatim, `appctl check all` exit `0`
 
 ## Wave 0 — Tooling *(Sequential Barrier — `M1` only)*

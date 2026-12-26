@@ -8,7 +8,7 @@ Any third-party skill installed into a project outside the core `app-skills` cat
 2. Run the zero-dependency static auditor before copying anything into `.agents/skills/`:
 
 ```bash
-node <skill-dir>/scripts/audit-external-skill.mjs \
+node <app-plan-dir>/scripts/audit-external-skill.mjs \
   --source=<staging-dir> \
   --repo=<owner/repo> \
   --commit=<40-hex-sha> \
@@ -22,7 +22,7 @@ node <skill-dir>/scripts/audit-external-skill.mjs \
 4. Only after exit `0`, copy the audited directory to `.agents/skills/<skill-name>` and verify the lockfile:
 
 ```bash
-node <skill-dir>/scripts/audit-external-skill.mjs --lock=.agents/skills-lock.json --verify --root=.
+node <app-plan-dir>/scripts/audit-external-skill.mjs --lock=.agents/skills-lock.json --verify --root=.
 node .agents/bin/appctl.mjs check lock
 ```
 

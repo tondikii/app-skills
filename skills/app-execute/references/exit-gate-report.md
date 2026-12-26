@@ -2,11 +2,11 @@
 
 ## Visual QA Rule
 
-Use the UI task's `SCR/FLW/CMP` IDs, deep links, and locked primitives. Capture the real app and open screenshots beside `docs/design/screens/<SCR>-<viewport>-<theme>.png` at matching viewport, theme, and state. Generate unsampled comparisons via:
+Use the UI task's `SCR/FLW/CMP` IDs, deep links, and locked primitives. Capture the real app to `tests/e2e/screenshots/` and open screenshots beside `docs/design/screens/<SCR>-<viewport>-<theme>.png` at matching viewport, theme, and state. Re-render any supplemental prototype state via:
 
-`node docs/design/prototype/check-prototype.mjs --link="<project-root deep link>" --viewport=<desktop|mobile>`
+`node docs/design/prototype/check-prototype.mjs --link="docs/design/prototype/index.html?screen=SCR-01&state=<state>&theme=<light|dark>" --viewport=<desktop|mobile>`
 
-Supplemental PNGs use `--<state>`. Exercise controls and recovery paths on both surfaces; compare keyboard navigation, overlay focus/dismissal, responsiveness, copy, hierarchy, typography, and density against `DESIGN.md` and selected references. If images cannot be opened, report DOM/metric checks only. Apply [nfr-gates.md](nfr-gates.md) before the Exit Gate.
+Supplemental PNGs use `--<state>` (`--link` accepts prototype HTML paths only, not live app URLs). Exercise controls and recovery paths on both surfaces; compare keyboard navigation, overlay focus/dismissal, responsiveness, copy, hierarchy, typography, and density against `DESIGN.md` and selected references. If images cannot be opened, report DOM/metric checks only. Apply [nfr-gates.md](nfr-gates.md) before the Exit Gate.
 
 ## Completion Report Template
 

@@ -23,7 +23,7 @@
 | Headless MCP | `figcraft-cli mcp --headless --automation-read-root "<ABS_DESIGN_DIR>" --automation-write-root "<ABS_DESIGN_DIR>"` |
 | Live MCP | `figcraft-cli mcp --automation-read-root "<ABS_DESIGN_DIR>" --automation-write-root "<ABS_DESIGN_DIR>"` *(or `--attach <port>`)* |
 
-`batch.json` format (atomic array): `[{ "command": "frame.create", "params": { "width": 1440, "height": 900, "name": "SCR-01-Dashboard--desktop" } }]`
+`batch.json` format (atomic array): `[{ "command": "frame.create", "params": { "width": 1440, "height": 900, "name": "SCR-01--desktop" } }]`
 
 ## 2. Export Naming
 `<SCR-ID>--<viewport>` (`--dark--` if dark) | `<SCR-ID>--<state>--<viewport>` | `<CMP-ID>-<Name>--<state>` (e.g., `CMP-02-Select--open`).
@@ -43,16 +43,16 @@ Use `references/prototype-protocol.md` in the installed `app-design` skill to re
   "themes": ["light", "dark"],
   "viewports": { "desktop": { "width": 1440, "height": 900 }, "mobile": { "width": 390, "height": 844 } },
   "tokens": {
-    "light": { "--bg-canvas": "#FFFFFF", "--bg-surface": "#F8FAFC", "--accent-primary": "#..." },
-    "dark": { "--bg-canvas": "#0B0D12", "--bg-surface": "#121620", "--accent-primary": "#..." },
+    "light": { "--color-surface": "#FFFFFF", "--color-neutral": "#F8FAFC", "--color-primary": "#...", "--color-on-surface": "#0F172A" },
+    "dark": { "--color-surface": "#0B0D12", "--color-neutral": "#121620", "--color-primary": "#...", "--color-on-surface": "#F8FAFC" },
     "typography": { "font_sans": "<Font>", "font_mono": "<Mono>", "page_title": { "size": 24, "line_height": 32, "weight": 700 }, "body": { "size": 14, "line_height": 20, "weight": 400 } },
     "spacing_base_px": 4,
     "radii_px": { "sm": 6, "md": 8, "lg": 12 }
   },
   "components": [{ "id": "CMP-02", "name": "Select", "figcraft_node_id": "id", "states_exported": ["docs/design/exports/CMP-02-Select--open.png"] }],
   "screens": [{
-    "screen_id": "SCR-01-Dashboard", "route": "/", "components_used": ["CMP-01", "CMP-02"], "layout_notes": "240px sidebar, 24px pad",
-    "variants": [{ "state": "populated", "theme": "light", "viewport": "desktop", "figcraft_node_id": "id", "png_path": "docs/design/exports/SCR-01-Dashboard--desktop.png" }]
+    "screen_id": "SCR-01", "route": "/", "components_used": ["CMP-01", "CMP-02"], "layout_notes": "240px sidebar, 24px pad",
+    "variants": [{ "state": "populated", "theme": "light", "viewport": "desktop", "figcraft_node_id": "id", "png_path": "docs/design/exports/SCR-01--desktop.png" }]
   }]
 }
 ```

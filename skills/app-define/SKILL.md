@@ -20,9 +20,9 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) *(read
 
 ## Feature Track
 
-1. Read `AGENTS.md`, `docs/SPEC.md`, and run `appctl inspect --json` + `appctl next-ids` (jump to relevant `docs/ARCHITECTURE.md` H2s only). Ask needed blocking questions one at a time.
-2. Write `docs/changes/<NNN>-<slug>.md` from [feature-brief-template.md](references/feature-brief-template.md) with `New UI?: yes|no`, delta `FR-*`, `## Non-goals`, and `## Acceptance`. Verify with `appctl check brief`.
-3. Run `appctl transition --active-change=docs/changes/<NNN>-<slug>.md --active-milestone=null --step=app-define=done --step=app-prepare=pending --step=app-plan=pending --step=app-design=<pending|skipped> --reopen=plan` and route via [app-workflow](../app-workflow/SKILL.md#procedure).
+1. Read `AGENTS.md`, `docs/SPEC.md` (if exists), and run `appctl inspect --json` + `appctl next-ids` (jump to relevant `docs/ARCHITECTURE.md` H2s only). Ask needed blocking questions one at a time.
+2. Write `docs/changes/<NNN>-<slug>.md` from [feature-brief-template.md](references/feature-brief-template.md) with `New UI?: yes|no`, delta `FR-*`, `## Non-goals`, and `## Acceptance`. Verify with `appctl check brief docs/changes/<NNN>-<slug>.md`.
+3. Run `appctl transition --track=feature --active-change=docs/changes/<NNN>-<slug>.md --active-milestone=null --step=app-define=done --step=app-prepare=pending --step=app-plan=pending --step=app-design=<pending|skipped> --reopen=plan` and route via [app-workflow](../app-workflow/SKILL.md#procedure).
 
 ## Hard Rules
 

@@ -42,8 +42,8 @@ const STEP_READS = {
   'app-define': ['docs/PRD.md (if exists)', 'docs/SPEC.md (if exists)', '.agents/decisions.md'],
   'app-architect': ['docs/PRD.md', 'docs/SPEC.md', 'docs/ARCHITECTURE.md (if exists)'],
   'app-prepare': ['docs/ARCHITECTURE.md', 'docs/FLOWS.md', 'docs/SPEC.md', '.agents/skills-manifest.json (if exists)', '.agents/subagents/ROSTER.md (if exists)'],
-  'app-design': ['docs/SPEC.md (SCR-* and content)', 'docs/FLOWS.md', 'DESIGN.md (if exists)'],
-  'app-plan': ['docs/SPEC.md', 'docs/ARCHITECTURE.md', 'docs/FLOWS.md', 'DESIGN.md'],
+  'app-design': ['docs/SPEC.md (SCR-* and content)', 'docs/FLOWS.md', 'docs/ARCHITECTURE.md (UI primitives)', 'DESIGN.md (if exists)'],
+  'app-plan': ['docs/SPEC.md', 'docs/ARCHITECTURE.md', 'docs/CODE_STANDARD.md (if exists)', 'docs/FLOWS.md', 'DESIGN.md'],
 };
 const VALID_STATUS = ['pending', 'in_progress', 'done', 'skipped'];
 const TRACKS = ['full', 'feature', 'quick'];
@@ -92,7 +92,7 @@ function validateState(s) {
     if (s.gates.scope === true && s.steps['app-define'] && s.steps['app-define'].status === 'pending') {
       p.push('state: gates.scope is true while steps.app-define is pending');
     }
-    if (s.gates.architecture_design === true) {
+    if (s.track !== 'feature' && s.gates.architecture_design === true) {
       if (s.steps['app-architect'] && s.steps['app-architect'].status === 'pending') {
         p.push('state: gates.architecture_design is true while steps.app-architect is pending');
       }
@@ -489,7 +489,7 @@ function checkIdsProblems() {
     for (const m of cleanIndex.matchAll(/\]\(([^)\s]+)\)/g)) {
       let target = m[1];
       if (/^(?:https?:|mailto:|#)/i.test(target)) continue;
-      target = target.split('#')[0];
+      target = target.split('#')[0].split('?')[0];
       if (!target || !target.toLowerCase().endsWith('.md')) continue;
       try { target = decodeURIComponent(target); } catch { /* keep raw */ }
       if (!fs.existsSync(path.resolve(path.dirname(indexFile), target))) {
@@ -658,6 +658,7 @@ function getAnchors(absFile, cache) {
 function checkLinksProblems() {
   const files = [
     ...(exists('AGENTS.md') ? [P('AGENTS.md')] : []),
+    ...(exists('DESIGN.md') ? [P('DESIGN.md')] : []),
     ...listFiles(P('docs'), (f) => f.toLowerCase().endsWith('.md')),
   ];
   const problems = [];
@@ -669,6 +670,7 @@ function checkLinksProblems() {
       if (/^(?:https?:|mailto:|data:)/i.test(raw)) continue;
       const hashIdx = raw.indexOf('#');
       let filePart = hashIdx >= 0 ? raw.slice(0, hashIdx) : raw;
+      filePart = filePart.split('?')[0];
       let anchor = hashIdx >= 0 ? raw.slice(hashIdx + 1) : '';
       try { filePart = decodeURIComponent(filePart); } catch { /* keep raw */ }
       try { anchor = decodeURIComponent(anchor); } catch { /* keep raw */ }
@@ -773,8 +775,11 @@ function computePrepInfo() {
   }
   const status = (!manifestExists && !rosterExists)
     ? 'missing'
-    : (recordedFingerprint && fingerprint && recordedFingerprint === fingerprint) ? 'current'
-      : (manifestExists && rosterExists && !recordedFingerprint) ? 'present' : 'stale';
+    : (!manifestExists || !rosterExists)
+      ? 'stale'
+      : (recordedFingerprint && fingerprint && recordedFingerprint === fingerprint)
+        ? 'current'
+        : !recordedFingerprint ? 'present' : 'stale';
   return {
     manifest_exists: manifestExists,
     roster_exists: rosterExists,
@@ -808,7 +813,7 @@ function detectManifests() {
 function listDocHeaders() {
   const baseDocs = [
     'AGENTS.md', 'CLAUDE.md', 'README.md', 'DESIGN.md',
-    'docs/PRD.md', 'docs/SPEC.md', 'docs/ARCHITECTURE.md', 'docs/FLOWS.md', 'docs/tasks/INDEX.md',
+    'docs/PRD.md', 'docs/SPEC.md', 'docs/ARCHITECTURE.md', 'docs/CODE_STANDARD.md', 'docs/FLOWS.md', 'docs/tasks/INDEX.md',
   ];
   const changesDir = P('docs', 'changes');
   const changeDocs = fs.existsSync(changesDir)
@@ -942,13 +947,16 @@ function nextIds(extraArgs = []) {
     : [];
   for (const cf of changeFiles) scanFiles.push(path.join(changesDir, cf));
 
+  const defaultWidths = { FR: 3, BR: 3, NFR: 3, SCR: 2, FLW: 2, CMP: 2, ADR: 3 };
   const maxByPrefix = Object.fromEntries(prefixes.map((p) => [p, 0]));
+  const widthByPrefix = Object.fromEntries(prefixes.map((p) => [p, 0]));
   const idNumRe = /\b(FR|BR|NFR|SCR|FLW|CMP|ADR)-(\d+)\b/g;
   for (const f of scanFiles) {
     const text = fs.readFileSync(f, 'utf8');
     for (const m of text.matchAll(idNumRe)) {
       const n = Number(m[2]);
       if (n > maxByPrefix[m[1]]) maxByPrefix[m[1]] = n;
+      if (m[2].length > widthByPrefix[m[1]]) widthByPrefix[m[1]] = m[2].length;
     }
   }
   let maxChange = 0;
@@ -958,7 +966,7 @@ function nextIds(extraArgs = []) {
   }
   const pad = (n, w = 2) => String(n).padStart(w, '0');
   const out = {};
-  for (const p of prefixes) out[p] = `${p}-${pad(maxByPrefix[p] + 1)}`;
+  for (const p of prefixes) out[p] = `${p}-${pad(maxByPrefix[p] + 1, widthByPrefix[p] || defaultWidths[p])}`;
   out.CHANGE = pad(maxChange + 1, 3);
   if (extraArgs.includes('--json')) {
     console.log(JSON.stringify(out, null, 2));

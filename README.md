@@ -109,8 +109,8 @@ Between gates, agents work autonomously and pause for needed decisions, destruct
 | [`app-workflow`](skills/app-workflow/SKILL.md) | Router, track detection, v1→v2 migration, `appctl.mjs` setup | 1 if ambiguous | `.agents/workflow-state.json`, `.agents/bin/appctl.mjs` |
 | [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | Adaptive | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/<NNN>-<slug>.md`) |
 | [`app-architect`](skills/app-architect/SKILL.md) | Stack, Code Standards, persistence seam, Wave 0 + CI, flow map | Adaptive | `docs/ARCHITECTURE.md`, `docs/CODE_STANDARD.md`, `docs/FLOWS.md` |
-| [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | Adaptive | `DESIGN.md`, `docs/design/references/`, `docs/design/prototype/`, `docs/design/screens/` |
 | [`app-prepare`](skills/app-prepare/SKILL.md) | Curate and audit skills, define active roles, and generate harness adapters | — | `.agents/skills-manifest.json`, `.agents/subagents/ROSTER.md`, role definitions |
+| [`app-design`](skills/app-design/SKILL.md) | Visual references, `DESIGN.md`, HTML prototype, screenshots, critique | Adaptive | `DESIGN.md`, `docs/design/references/`, `docs/design/prototype/`, `docs/design/screens/` |
 | [`app-plan`](skills/app-plan/SKILL.md) | Milestones, task handoffs, `AGENTS.md`, `README.md`, CI | — | `docs/tasks/`, `AGENTS.md`, `README.md`, `.github/workflows/ci.yml` |
 | [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (RED→GREEN→commit, review, Exit Gate) or quick task mode | Adaptive | Verified milestone branch or fix branch |
 
