@@ -25,6 +25,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check # when formatter script is configured
       - run: npm test
+      # Persistent DB: add pinned DB service container + run `npm run test:integration`
       - run: npm run build
       - run: npm audit --audit-level=high
   e2e:

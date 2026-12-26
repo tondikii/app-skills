@@ -11,7 +11,7 @@ Optional add-ons under `addons/` (`app-design-figcraft`, `app-design-opendesign`
 
 ## Stack and standards handoff
 
-- `app-define` records product and deployment constraints. `app-architect` turns them into stack decisions, compatibility checks and scoped Code Standards in `docs/ARCHITECTURE.md`. [Tech Stack Guide](../skills/app-architect/references/tech-stack-guide.md) · [Code Standard Guide](../skills/app-architect/references/code-standard-guide.md)
+- `app-define` records product and deployment constraints. `app-architect` turns them into stack decisions and compatibility checks in `docs/ARCHITECTURE.md` (SSOT for stack, folder structure, import boundaries, and Wave 0 gates) plus a standalone `docs/CODE_STANDARD.md` on greenfield repos (or preserves existing convention docs on brownfield). [Tech Stack Guide](../skills/app-architect/references/tech-stack-guide.md) · [Code Standard Guide](../skills/app-architect/references/code-standard-guide.md)
 - `app-plan` links approved choices and rules from `AGENTS.md` and applicable task sections. It schedules baseline proofs and shared enforcement in Wave 0 and feature-specific evidence in the affected tasks. Existing projects can point to their established instructions, standards, and checks. Scoped architecture changes for an existing app go through the existing feature Plan gate.
 - `app-execute` uses the applicable task and repo rules in milestone and quick modes, records the automated check outcomes, and inspects the diff for rules that require judgment.
 

@@ -16,7 +16,7 @@ Follow [interaction protocol](references/_shared-interaction-protocol.md) *(read
 1. **Batch inspect:** run `appctl inspect --json` and `appctl next-ids`, and read `docs/PRD.md`, `docs/SPEC.md`, and the decision matrix of [folder-patterns.md](references/folder-patterns.md) in parallel. Stop if `SPEC.md` is missing; respect brownfield stacks.
 2. **Baseline + interview:** apply [tech-stack-guide.md](references/tech-stack-guide.md) (open ONLY matching `stack-*.md` tables). Present framework, DB, auth, deploy, repo shape, and create/edit pattern (if UI). Ask only unlocked, costly-to-reverse forks one at a time `(Recommended)` first and wait. Log safe reversible defaults.
 3. **Draft `docs/ARCHITECTURE.md`** from [architecture-template.md](references/architecture-template.md) and only the matching section of `folder-patterns.md`.
-   - Load [code-standard-guide.md](references/code-standard-guide.md) + ONLY matching runtime/role standards.
+   - Load [code-standard-guide.md](references/code-standard-guide.md) + active modules; emit `docs/CODE_STANDARD.md` (greenfield) or link existing docs (brownfield).
    - Load [security-and-privacy.md](references/security-and-privacy.md) sections triggered by your stack.
    - Load [domain-edge-cases.md](references/domain-edge-cases.md) only if PWA/offline, email, billing, or i18n is scoped.
    - Quote Mermaid labels containing `()`/`[]`. Lock accessible web UI primitives (no raw `<select>`/`input[type=date]` without `ADR-*`). Schedule compatibility proofs + shared checks in Wave 0 & CI.

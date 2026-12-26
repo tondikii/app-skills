@@ -56,7 +56,7 @@ Open `<url or simulator instruction>`.
 - `docs/PRD.md` — product scope and non-goals
 - `docs/SPEC.md` — requirements (`FR-*`, `BR-*`, `NFR-*`)
 - [Architecture](docs/ARCHITECTURE.md) — approved stack, data model and ADRs
-- [Code Standards](docs/ARCHITECTURE.md#8-code-standards) — rules and required checks by scope
+- [Code Standard](docs/CODE_STANDARD.md) — rules and required checks by layer *(brownfield: link existing convention doc or `docs/ARCHITECTURE.md#8-code-standards`)*
 - `docs/FLOWS.md` — screen inventory and journeys
 - `DESIGN.md` — visual tokens and component rules
 - `docs/tasks/INDEX.md` — milestone roadmap

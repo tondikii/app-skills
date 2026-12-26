@@ -7,7 +7,7 @@ description: Use when reviewing a risky task diff, pull request, or milestone br
 
 **Never trust the implementer's summary.** Read `git diff` and new files directly.
 
-Load applicable Code Standards from `docs/ARCHITECTURE.md`, task links, and repo instructions. Trace changed paths through entry points and boundary owners. Cite actual command outcomes for Automated rules (mark missing evidence unverified).
+Load applicable rules from `docs/CODE_STANDARD.md` (or existing repo conventions / `docs/ARCHITECTURE.md#8-code-standards`), task links, and repo instructions. Trace changed paths through entry points and boundary owners. Cite actual command outcomes for Automated rules (mark missing evidence unverified).
 
 ## Stage 1 — Spec & Contract Compliance
 - Every cited `FR-*`, `BR-*`, `NFR-*`, `SCR-*`, `CMP-*`, and acceptance check satisfied?
