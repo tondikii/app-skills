@@ -30,16 +30,18 @@ const hasArtifact = (p) => {
 const read = (...p) => fs.readFileSync(P(...p), 'utf8');
 const STATE = P('.agents', 'workflow-state.json');
 
-const STEPS = ['app-define', 'app-architect', 'app-design', 'app-plan'];
+const STEPS = ['app-define', 'app-architect', 'app-prepare', 'app-design', 'app-plan'];
 const STEP_ARTIFACTS = {
   'app-define': ['docs/PRD.md', 'docs/SPEC.md'],
   'app-architect': ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'],
+  'app-prepare': ['.agents/skills-manifest.json', '.agents/subagents/ROSTER.md'],
   'app-design': ['DESIGN.md', 'docs/design/screens/'],
   'app-plan': ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'],
 };
 const STEP_READS = {
   'app-define': ['docs/PRD.md (if exists)', 'docs/SPEC.md (if exists)', '.agents/decisions.md'],
   'app-architect': ['docs/PRD.md', 'docs/SPEC.md', 'docs/ARCHITECTURE.md (if exists)'],
+  'app-prepare': ['docs/ARCHITECTURE.md', 'docs/FLOWS.md', 'docs/SPEC.md', '.agents/skills-manifest.json (if exists)', '.agents/subagents/ROSTER.md (if exists)'],
   'app-design': ['docs/SPEC.md (SCR-* and content)', 'docs/FLOWS.md', 'DESIGN.md (if exists)'],
   'app-plan': ['docs/SPEC.md', 'docs/ARCHITECTURE.md', 'docs/FLOWS.md', 'DESIGN.md'],
 };
@@ -94,12 +96,20 @@ function validateState(s) {
       if (s.steps['app-architect'] && s.steps['app-architect'].status === 'pending') {
         p.push('state: gates.architecture_design is true while steps.app-architect is pending');
       }
+      if (s.steps['app-prepare'] && s.steps['app-prepare'].status === 'pending') {
+        p.push('state: gates.architecture_design is true while steps.app-prepare is pending');
+      }
       if (s.has_ui === true && s.steps['app-design'] && s.steps['app-design'].status === 'pending') {
         p.push('state: gates.architecture_design is true while has_ui=true and steps.app-design is pending');
       }
     }
-    if (s.gates.plan === true && s.steps['app-plan'] && s.steps['app-plan'].status === 'pending') {
-      p.push('state: gates.plan is true while steps.app-plan is pending');
+    if (s.gates.plan === true) {
+      if (s.steps['app-prepare'] && s.steps['app-prepare'].status === 'pending') {
+        p.push('state: gates.plan is true while steps.app-prepare is pending');
+      }
+      if (s.steps['app-plan'] && s.steps['app-plan'].status === 'pending') {
+        p.push('state: gates.plan is true while steps.app-plan is pending');
+      }
     }
   }
   if (typeof s.active_milestone === 'string' && s.active_milestone.length > 0 && exists('docs', 'tasks')) {
@@ -126,13 +136,15 @@ function migrate() {
   const steps = {
     'app-define': { status: combine([st('app-prd'), st('app-spec')]), artifacts: [...STEP_ARTIFACTS['app-define']] },
     'app-architect': { status: combine([st('app-architecture'), st('app-flows')]), artifacts: [...STEP_ARTIFACTS['app-architect']] },
+    'app-prepare': { status: combine([st('app-curate-skills'), st('app-design-subagents')]), artifacts: [...STEP_ARTIFACTS['app-prepare']] },
     'app-design': { status: combine([st('app-design')]), artifacts: [...STEP_ARTIFACTS['app-design']] },
     'app-plan': {
-      status: combine([st('app-curate-skills'), st('app-design-subagents'), st('app-plan-milestones'), st('app-agents-md')]),
+      status: combine([st('app-plan-milestones'), st('app-agents-md')]),
       artifacts: [...STEP_ARTIFACTS['app-plan']],
     },
   };
   const hasUi = old.has_ui !== false;
+  const prepareDone = ['done', 'skipped'].includes(steps['app-prepare'].status);
   const designDone = !hasUi || ['done', 'skipped'].includes(steps['app-design'].status);
   const figcraftDone = old.steps && old.steps['app-figcraft-design'] && old.steps['app-figcraft-design'].status === 'done';
   const next = {
@@ -146,7 +158,7 @@ function migrate() {
     steps,
     gates: {
       scope: steps['app-define'].status === 'done',
-      architecture_design: steps['app-architect'].status === 'done' && designDone,
+      architecture_design: steps['app-architect'].status === 'done' && prepareDone && designDone,
       plan: steps['app-plan'].status === 'done',
     },
     active_milestone: old.active_milestone || null,
@@ -189,7 +201,13 @@ function bootstrap(track) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) fail([`state: invalid steps.${step}; resolve manually`]);
     if (!('artifacts' in entry)) entry.artifacts = [...STEP_ARTIFACTS[step]];
     if (!('status' in entry) && Array.isArray(entry.artifacts) && entry.artifacts.every(a => typeof a === 'string')) {
-      const gate = { 'app-define': 'scope', 'app-architect': 'architecture_design', 'app-design': 'architecture_design', 'app-plan': 'plan' }[step];
+      const gate = {
+        'app-define': 'scope',
+        'app-architect': 'architecture_design',
+        'app-prepare': state.track === 'feature' ? 'plan' : 'architecture_design',
+        'app-design': 'architecture_design',
+        'app-plan': 'plan',
+      }[step];
       const drafted = entry.artifacts.length > 0 && entry.artifacts.every(hasArtifact);
       entry.status = state.gates[gate] && drafted ? 'done' : state.gates[gate] || drafted ? 'in_progress' : 'pending';
     }
@@ -357,6 +375,8 @@ function workflowRoute(s) {
     next = 'app-architect';
   } else if (feature && s.has_ui && !newUi) {
     next = 'confirm feature UI scope';
+  } else if (!ready('app-prepare')) {
+    next = 'app-prepare';
   } else if (!skipDesign && (s.steps['app-design'].status !== 'done' || (!feature && !s.gates.architecture_design))) {
     next = 'app-design';
     if (!feature && drafted(next)) gate = 'architecture_design';
@@ -710,11 +730,19 @@ function computePrepInfo() {
   let activeRoles = [];
   if (rosterExists) {
     const text = fs.readFileSync(rosterPath, 'utf8');
-    activeRoles = [...text.matchAll(/^-\s+`?([a-z0-9-]+)`?/gm)].map((m) => m[1]);
+    const seen = new Set();
+    for (const m of text.matchAll(/^\|\s*`([a-z0-9-]+)`\s*\|\s*`(?:read-only|read-write)`\s*\|/gm)) {
+      if (!seen.has(m[1])) { seen.add(m[1]); activeRoles.push(m[1]); }
+    }
+    if (!activeRoles.length) {
+      for (const m of text.matchAll(/^-\s+`?([a-z0-9-]+)`?/gm)) {
+        if (!seen.has(m[1])) { seen.add(m[1]); activeRoles.push(m[1]); }
+      }
+    }
   }
   const trackedInputs = [
     'docs/SPEC.md', 'docs/ARCHITECTURE.md', 'docs/FLOWS.md', 'package.json',
-    'pyproject.toml', 'go.mod', 'Cargo.toml', 'pubspec.yaml', 'DESIGN.md',
+    'pyproject.toml', 'go.mod', 'Cargo.toml', 'pubspec.yaml',
   ];
   const hash = createHash('sha256');
   let sawAny = false;

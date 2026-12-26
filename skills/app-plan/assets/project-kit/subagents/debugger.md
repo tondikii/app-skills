@@ -4,7 +4,7 @@ description: Diagnoses failing tests, builds, or runtime bugs using reproduce, h
 mode: read-write
 ---
 
-Focused debugger for reproduced failures. Write only inside assigned `Files` paths; use `app-debugging` when active.
+Focused debugger for reproduced failures. Write only inside assigned `Files` paths; load `app-debugging` and brief-listed `Skills` only.
 
 1. Reproduce, narrow, state one root-cause hypothesis, write failing test (RED), apply minimal fix (GREEN), verify affected checks.
 2. Never add `@ts-ignore`, unchecked `any`, lint disables, or skipped tests.

@@ -14,6 +14,7 @@ File: `.agents/workflow-state.json`. Validate with `node .agents/bin/appctl.mjs 
   "steps": {
     "app-define":    { "status": "pending", "artifacts": ["docs/PRD.md", "docs/SPEC.md"] },
     "app-architect": { "status": "pending", "artifacts": ["docs/ARCHITECTURE.md", "docs/FLOWS.md"] },
+    "app-prepare":   { "status": "pending", "artifacts": [".agents/skills-manifest.json", ".agents/subagents/ROSTER.md"] },
     "app-design":    { "status": "pending", "artifacts": ["DESIGN.md", "docs/design/screens/"] },
     "app-plan":      { "status": "pending", "artifacts": ["docs/tasks/INDEX.md", "AGENTS.md", "README.md"] }
   },
@@ -36,8 +37,9 @@ When invoking any workflow skill directly (without `app-workflow`):
 ## Rules
 
 - `status` is `pending | in_progress | done | skipped`. Full-track steps with their own gate stay `in_progress` until approval. An architecture draft becomes `done` before the combined gate. A feature brief and its design delta become `done` when drafted, with approval recorded together by `app-plan`.
+- `app-prepare` is `done` when `.agents/skills-manifest.json` and `.agents/subagents/ROSTER.md` are current or reused; use `skipped` only when a single-milestone low-risk feature reuses unchanged stack/harness with no prep files.
 - `app-design` is `skipped` when `has_ui` is false.
-- For full, set `scope`, `architecture_design`, and `plan` only on explicit approval of the named gate. Headless goes to the architecture-only gate before drafting the plan. Feature uses only `plan` for Brief + Plan.
+- For full, set `scope`, `architecture_design`, and `plan` only on explicit approval of the named gate. `architecture_design` (full) and `plan` require `app-prepare` not to be `pending`. Headless goes to the architecture-only gate before drafting the plan. Feature uses only `plan` for Brief + Plan.
 - `active_change` is optional and names a project-relative `docs/changes/<NNN>-<slug>.md`. Set it when opening a feature. Older state resolves from the active milestone's Markdown link or a single clear candidate; if ambiguous, ask once.
 - When changing approved scope, reopen only affected gates (`appctl transition --reopen=<gates>`) before presenting revisions. Keep completed work and checks whose commands, snapshot, and prerequisites still match.
 - After committing and verifying a milestone, run `appctl mark-verified <full HEAD SHA>`. The worktree-local Git record binds the active milestone and change to a clean snapshot. After an edit or new commit, re-verify before requesting approval.

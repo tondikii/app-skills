@@ -33,6 +33,7 @@ const VALID_STATE = {
   steps: {
     'app-define': { status: 'done', artifacts: [] },
     'app-architect': { status: 'done', artifacts: [] },
+    'app-prepare': { status: 'done', artifacts: [] },
     'app-design': { status: 'in_progress', artifacts: [] },
     'app-plan': { status: 'pending', artifacts: [] },
   },

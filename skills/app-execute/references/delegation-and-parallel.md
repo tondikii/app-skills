@@ -9,7 +9,7 @@ Open only when `>=2` disjoint parallel tasks, heavy specialist isolation, or an 
 | `quick` track, Wave 0, single task, or coupled edits | Stay **inline** (no dispatch overhead). |
 | `>=2` substantive tasks with disjoint write paths & test resources | Dispatch a small parallel batch from active `.agents/subagents/ROSTER.md`. |
 | Focused debugging or heavy E2E/UI check | Delegate when separate tooling/context materially speeds critical path. |
-| Risky task (`auth/money/migration/security`) or Milestone Exit diff | Use one independent read-only reviewer covering spec compliance + quality. |
+| Risky task (`auth/money/migration/security`) or Milestone Exit diff | Use read-only `reviewer` (plus parallel `security-auditor` if active); tiny low-risk CLI/libs may stay inline. |
 
 Resolve curated skills from `.agents/skills-manifest.json` metadata first; load matching bodies once per context. Use the [harness adapter](_shared-harness-adapters.md); run inline if subagents are unavailable. Agents execute their brief without spawning child agents.
 

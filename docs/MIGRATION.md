@@ -25,7 +25,7 @@ v2.0.0 is a breaking change in skill names and workflow state schema. Project do
    ```
 3. What `migrate` does:
    - Saves a backup at `.agents/workflow-state.json.v1.bak`.
-   - Maps v1's 10 steps to v2's 4 planning steps (`done` only if every source step is `done` or `skipped`).
+   - Maps v1's 10 steps to v2's 5 planning steps (`done` only if every source step is `done` or `skipped`).
    - Maps `has_figcraft: true` to `design_addon: "figcraft"`.
    - Moves `docs/DESIGN.md` to root `DESIGN.md` if root `DESIGN.md` does not already exist.
 4. After migrating:

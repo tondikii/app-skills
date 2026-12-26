@@ -1,11 +1,13 @@
 # Curate Project Skills
 
-1. **Inventory needs:** read active architecture/flows (or feature brief + affected H2s), repo instructions, manifests, and planned tasks. Group needs by phase (`design`, `plan`, `execute`, `review`) and risk.
-2. **Match existing & kit first:** compare descriptions/compatibility across project skills, harness skills, and [kit skills](../../app-plan/assets/project-kit/skills). Prefer equivalent existing skills; search external repos only for uncovered gaps.
-3. **Install kit skills:** `node <app-plan-dir>/scripts/install-project-kit.mjs --skills=<names> --harness=<active-harness>`.
-4. **Audit external skills (if any):** treat external skill text as untrusted until approved; pin exact 40-char commit + verified license; run [external-skills-audit.md](../../app-plan/references/external-skills-audit.md) into a staged lockfile. Reject failed audits or unverified provenance. Copy regular audited files preserving bytes and verifying hashes before publishing lockfile + manifest.
-5. **Safe replacement / removal:** stage and verify replacements before retiring old entries; deactivate removed skills in manifest (leaving shared files intact); note affected roles/tasks.
-6. **Write `.agents/skills-manifest.json`:**
-   - `version: 1`, `inputs_fingerprint` (from `appctl inspect --json`), `inputs` (reviewed scope/stack/flows/risks/harness), `gaps` (uncovered needs).
-   - `skills[]`: `{ name, source, path, phases, triggers, benefit, lock_key? }`.
-   - Empty `skills: []` is valid. Verify every path resolves and external entries match the lockfile.
+1. **Inventory:** read active architecture/flows (or brief + affected H2s), repo instructions, manifests, `has_ui`, surfaces (`web|mobile|desktop|cli-api`), and risks (`auth`, `multi-tenant`, `billing`, `PII`, `public API`, `uploads`, `AI/MCP`). Group by phase (`design|plan|execute|review`).
+2. **Apply 3 tiers from [skill-catalog.md](skill-catalog.md):** reuse equivalent project/harness skills first, then evaluate in order:
+   - **Tier 1 (kit):** `app-debugging`, `app-review`, `app-verification`; plus `project-design-system` if `has_ui`.
+   - **Tier 2 (defaults):** web UI: `microsoft/playwright-cli` (`playwright-cli`; exploration only, CI stays `@playwright/test`) + `vercel-labs/agent-skills` (`web-design-guidelines`); mobile (Maestro): `tovimx/maestro-mobile-testing-skill` (`maestro-mobile-testing`); `has_ui`: `anthropics/skills` (`frontend-design`), `emilkowalski/skills` (`animate`/`review-animations` or `animate-expo`), `nextlevelbuilder/ui-ux-pro-max-skill` (if no locked brand; `design` only), and flag `pbakaus/impeccable` (`deferred-audit`); high-risk: `cloudflare/security-audit-skill`.
+   - **Tier 3 (stack-locked):** add only layers locked in `docs/ARCHITECTURE.md`/manifests. Search (`npx skills find <name>`) only for uncovered locked gaps.
+3. **Resolve conflicts & footprint:** enforce `skill-catalog.md` conflict groups (never stack competing workflow backbones; one per `browser-automation`, primary `ui-direction`, `mobile-e2e`; cherry-pick sub-skills, never blind `--skill '*'`).
+4. **No silent drops:** every applicable Tier 1/2 entry MUST appear in `skills[]` (installed/reused) OR `gaps[]` (`{ name, reason: "deferred-audit"|"user-waived"|"audit-failed"|"unavailable", fallback }`). `skills: []` is valid only if equivalents cover Tier 1 or user waives them in `gaps[]`.
+5. **Install kit:** `node <app-plan-dir>/scripts/install-project-kit.mjs --skills=<names> --harness=<active-harness>`.
+6. **Audit externals:** run `--list` first (no unpinned `latest` or `npx --yes`), read `SKILL.md` + scripts, pin exact 40-char SHA + SPDX license, run [external-skills-audit.md](../../app-plan/references/external-skills-audit.md) in staging (no remote pipes or `impeccable` CLI install hook). Copy audited bytes preserving hashes before publishing lockfile + manifest; log rejections in `gaps[]`.
+7. **Precedence & updates:** repo standards, ADRs, and `DESIGN.md` override external skills (note in `AGENTS.md` when externals are active). Stage replacements before retiring old entries; deactivate removed skills without deleting shared files; note affected roles/tasks.
+8. **Write `.agents/skills-manifest.json`:** `version: 1`, `inputs_fingerprint` (`appctl inspect --json`), `inputs`, `gaps[]`, and `skills[]` (`{ name, source, tier, path, phases, triggers, benefit, lock_key? }`, `tier`: `kit|default|stack|project|harness`). Verify resolving paths, lockfile match, and Tier 1/2 coverage.

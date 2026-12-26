@@ -29,8 +29,10 @@ test('migrate v1 -> v2 maps steps, gates, addon, and moves DESIGN.md', () => {
   assert.equal(s.design_addon, 'figcraft');
   assert.equal(s.steps['app-define'].status, 'done');
   assert.equal(s.steps['app-architect'].status, 'done');
-  assert.equal(s.steps['app-plan'].status, 'in_progress');
+  assert.equal(s.steps['app-prepare'].status, 'in_progress');
+  assert.equal(s.steps['app-plan'].status, 'pending');
   assert.equal(s.gates.scope, true);
+  assert.equal(s.gates.architecture_design, false);
   assert.equal(s.gates.plan, false);
   assert.ok(fs.existsSync(path.join(dir, 'DESIGN.md')));
   assert.ok(!fs.existsSync(path.join(dir, 'docs', 'DESIGN.md')));
@@ -43,7 +45,7 @@ test('status reports next step after migration', () => {
   run(dir, 'migrate');
   const r = run(dir, 'status');
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /next: app-plan/);
+  assert.match(r.out, /next: app-prepare/);
 });
 
 test('check state rejects invalid file', () => {
@@ -122,6 +124,7 @@ test('status flags empty docs/design/screens/ directory when app-design is done'
     steps: {
       'app-define': { status: 'done', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
       'app-architect': { status: 'done', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
+      'app-prepare': { status: 'skipped', artifacts: ['.agents/skills-manifest.json', '.agents/subagents/ROSTER.md'] },
       'app-design': { status: 'done', artifacts: ['DESIGN.md', 'docs/design/screens/'] },
       'app-plan': { status: 'pending', artifacts: ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'] },
     },
@@ -175,6 +178,7 @@ test('feature track uses docs/changes/ in status and check ids', () => {
     steps: {
       'app-define': { status: 'done', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
       'app-architect': { status: 'skipped', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
+      'app-prepare': { status: 'skipped', artifacts: ['.agents/skills-manifest.json', '.agents/subagents/ROSTER.md'] },
       'app-design': { status: 'skipped', artifacts: ['DESIGN.md', 'docs/design/screens/'] },
       'app-plan': { status: 'pending', artifacts: ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'] },
     },
@@ -201,6 +205,7 @@ function baseV2State(overrides = {}) {
     steps: {
       'app-define': { status: 'done', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
       'app-architect': { status: 'done', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
+      'app-prepare': { status: 'done', artifacts: ['.agents/skills-manifest.json', '.agents/subagents/ROSTER.md'] },
       'app-design': { status: 'done', artifacts: ['DESIGN.md', 'docs/design/screens/'] },
       'app-plan': { status: 'done', artifacts: ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'] },
     },
@@ -222,6 +227,7 @@ test('check state catches gate-vs-step and active_milestone inconsistencies', ()
     steps: {
       'app-define': { status: 'pending', artifacts: ['docs/PRD.md', 'docs/SPEC.md'] },
       'app-architect': { status: 'pending', artifacts: ['docs/ARCHITECTURE.md', 'docs/FLOWS.md'] },
+      'app-prepare': { status: 'pending', artifacts: ['.agents/skills-manifest.json', '.agents/subagents/ROSTER.md'] },
       'app-design': { status: 'pending', artifacts: ['DESIGN.md', 'docs/design/screens/'] },
       'app-plan': { status: 'pending', artifacts: ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'] },
     },
@@ -231,7 +237,9 @@ test('check state catches gate-vs-step and active_milestone inconsistencies', ()
   assert.notEqual(r.code, 0);
   assert.match(r.err, /gates\.scope is true while steps\.app-define is pending/);
   assert.match(r.err, /gates\.architecture_design is true while steps\.app-architect is pending/);
+  assert.match(r.err, /gates\.architecture_design is true while steps\.app-prepare is pending/);
   assert.match(r.err, /has_ui=true and steps\.app-design is pending/);
+  assert.match(r.err, /gates\.plan is true while steps\.app-prepare is pending/);
   assert.match(r.err, /gates\.plan is true while steps\.app-plan is pending/);
   assert.match(r.err, /active_milestone "M9" has no matching file/);
 
@@ -381,6 +389,13 @@ test('full track requires its three approvals even when drafts were marked done'
   };
   assert.equal(route().next, 'app-define');
   state.gates.scope = true;
+  state.steps['app-prepare'].status = 'pending';
+  assert.equal(route().next, 'app-prepare');
+  assert.equal(route().gate, null);
+  state.has_ui = false;
+  assert.equal(route().next, 'app-prepare');
+  state.has_ui = true;
+  state.steps['app-prepare'].status = 'done';
   assert.equal(route().gate, 'architecture_design');
   assert.equal(route().next, 'app-design');
   state.has_ui = false;
@@ -412,6 +427,10 @@ test('quick status bypasses state and feature routing and coverage use the activ
   };
   assert.equal(route().next, 'select active change');
   write('docs/tasks/M2-filter.md', '[Brief](../changes/002-new.md)\nFR-001 FR-031');
+  state.steps['app-prepare'].status = 'pending';
+  assert.equal(route().next, 'app-prepare');
+  assert.ok(route().read.includes('docs/changes/002-new.md'));
+  state.steps['app-prepare'].status = 'skipped';
   assert.equal(route().next, 'app-design');
   assert.ok(route().read.includes('docs/changes/002-new.md'));
   assert.equal(run(dir, 'check', 'ids').code, 0);
@@ -493,4 +512,92 @@ test('inspect, transition, next-ids, check links, and check brief work atomicall
   const badLinks = run(dir, 'check', 'links');
   assert.notEqual(badLinks.code, 0);
   assert.match(badLinks.err, /broken anchor/);
+});
+
+test('app-prepare integrates with bootstrap repair, mismatch checks, and transition', () => {
+  const dir = sandbox();
+  const agentsDir = path.join(dir, '.agents');
+  fs.mkdirSync(agentsDir, { recursive: true });
+  const stateFile = path.join(agentsDir, 'workflow-state.json');
+
+  // Legacy v2 state missing steps.app-prepare fails validation and is repaired by bootstrap
+  const legacy = baseV2State({ gates: { scope: true, architecture_design: false, plan: false } });
+  delete legacy.steps['app-prepare'];
+  fs.writeFileSync(stateFile, JSON.stringify(legacy));
+  const checkMissing = run(dir, 'check', 'state');
+  assert.notEqual(checkMissing.code, 0);
+  assert.match(checkMissing.err, /steps\.app-prepare missing/);
+
+  assert.equal(run(dir, 'bootstrap').code, 0);
+  const repaired = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  assert.equal(repaired.steps['app-prepare'].status, 'pending');
+  assert.deepEqual(repaired.steps['app-prepare'].artifacts, [
+    '.agents/skills-manifest.json',
+    '.agents/subagents/ROSTER.md',
+  ]);
+  assert.match(run(dir, 'status').out, /next: app-prepare/);
+
+  // Feature track with gates.plan=true and existing prep artifacts backfills app-prepare=done
+  const legacyFeature = baseV2State({
+    track: 'feature',
+    gates: { scope: false, architecture_design: false, plan: true },
+  });
+  delete legacyFeature.steps['app-prepare'];
+  fs.writeFileSync(stateFile, JSON.stringify(legacyFeature));
+  fs.mkdirSync(path.join(agentsDir, 'subagents'), { recursive: true });
+  fs.writeFileSync(path.join(agentsDir, 'skills-manifest.json'), JSON.stringify({ version: 1, skills: [] }));
+  fs.writeFileSync(path.join(agentsDir, 'subagents', 'ROSTER.md'), '# Roster\n');
+  assert.equal(run(dir, 'bootstrap').code, 0);
+  assert.equal(JSON.parse(fs.readFileSync(stateFile, 'utf8')).steps['app-prepare'].status, 'done');
+
+  // Marking app-prepare=done without artifacts reports a mismatch
+  fs.rmSync(path.join(agentsDir, 'skills-manifest.json'));
+  fs.rmSync(path.join(agentsDir, 'subagents', 'ROSTER.md'));
+  fs.writeFileSync(stateFile, JSON.stringify(baseV2State({
+    gates: { scope: true, architecture_design: false, plan: false },
+    steps: {
+      ...baseV2State().steps,
+      'app-design': { status: 'pending', artifacts: ['DESIGN.md', 'docs/design/screens/'] },
+      'app-plan': { status: 'pending', artifacts: ['docs/tasks/INDEX.md', 'AGENTS.md', 'README.md'] },
+    },
+  })));
+  const mm = run(dir, 'status');
+  assert.match(mm.out, /MISMATCH: app-prepare is done but missing or empty: .*skills-manifest\.json, .*ROSTER\.md/);
+
+  // Transition supports app-prepare=skipped and advances route to app-design
+  const tr = run(dir, 'transition', '--step=app-prepare=skipped');
+  assert.equal(tr.code, 0, tr.err);
+  assert.match(tr.out, /next: app-design/);
+
+  // inspect parses managed ROSTER.md table roles and ignores DESIGN.md in inputs_fingerprint
+  fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs', 'ARCHITECTURE.md'), '# Architecture\n');
+  fs.mkdirSync(path.join(agentsDir, 'subagents'), { recursive: true });
+  fs.writeFileSync(
+    path.join(agentsDir, 'subagents', 'ROSTER.md'),
+    [
+      '# Subagent Roster',
+      '<!-- app-skills roster -->',
+      '| Role | Mode | Purpose |',
+      '|---|---|---|',
+      '| `implementer` | `read-write` | Implements tasks |',
+      '| `reviewer` | `read-only` | Reviews diffs |',
+      '<!-- /app-skills roster -->',
+      '',
+      '## Notes',
+      '- skipped-role: not needed',
+      '',
+    ].join('\n'),
+  );
+  const initialInspect = JSON.parse(run(dir, 'inspect', '--json').out);
+  assert.deepEqual(initialInspect.prepare.active_roles, ['implementer', 'reviewer']);
+  fs.writeFileSync(
+    path.join(agentsDir, 'skills-manifest.json'),
+    JSON.stringify({ version: 1, inputs_fingerprint: initialInspect.prepare.inputs_fingerprint, skills: [] }),
+  );
+  assert.equal(JSON.parse(run(dir, 'inspect', '--json').out).prepare.status, 'current');
+  fs.writeFileSync(path.join(dir, 'DESIGN.md'), '# Design\n');
+  const afterDesign = JSON.parse(run(dir, 'inspect', '--json').out);
+  assert.equal(afterDesign.prepare.inputs_fingerprint, initialInspect.prepare.inputs_fingerprint);
+  assert.equal(afterDesign.prepare.status, 'current');
 });

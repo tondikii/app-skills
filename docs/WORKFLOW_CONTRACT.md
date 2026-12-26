@@ -4,9 +4,9 @@ Authoritative contract for `app-skills` v2. Shared fragments live in `shared/` a
 
 ## 1. Core Skills (7)
 
-`app-workflow` -> `app-define` -> `app-architect` -> preparation -> `app-design` -> `app-plan` -> `app-execute`.
+`app-workflow` -> `app-define` -> `app-architect` -> `app-prepare` -> `app-design` -> `app-plan` -> `app-execute`.
 
-`app-prepare` curates project skills and designs the subagent roster when their artifacts are missing or their inputs changed. Feature preparation uses the active brief and existing architecture. Headless preparation precedes `app-plan`. The same skill can update either selection on request. The manifest and active roster table guide design and execution, and the plan carries `Role` and `Skills` hints per task.
+`app-prepare` is tracked in `.agents/workflow-state.json` and curates project skills and designs the subagent roster when its step is pending or its inputs changed. Feature preparation uses the active brief and existing architecture. Headless preparation precedes `app-plan`. The same skill can update either selection on request. The manifest and active roster table guide design and execution, and the plan carries `Role` and `Skills` hints per task.
 Optional add-ons under `addons/` (`app-design-figcraft`, `app-design-opendesign`) support canvas or artboard authoring within `app-design`. The handoff still includes a complete interactive prototype.
 
 ## Stack and standards handoff
@@ -51,7 +51,7 @@ Between gates, agents work autonomously and pause for required decisions, destru
 
 ## 5. State Schema (v2)
 
-`.agents/workflow-state.json` uses `version: 2`, `track`, `design_addon`, 4 planning steps (`app-define`, `app-architect`, `app-design`, `app-plan`), `gates`, `active_milestone`, and `migrated_from`. Validate with `node .agents/bin/appctl.mjs check state`.
+`.agents/workflow-state.json` uses `version: 2`, `track`, `design_addon`, 5 planning steps (`app-define`, `app-architect`, `app-prepare`, `app-design`, `app-plan`), `gates`, `active_milestone`, and `migrated_from`. Validate with `node .agents/bin/appctl.mjs check state`.
 
 ## 6. Authoring & CI Rules
 
