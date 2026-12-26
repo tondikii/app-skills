@@ -15,7 +15,7 @@
     "quick": 10500,
     "quick_recovery": 11500,
     "feature_no_ui": 33500,
-    "full_nextjs_ui": 105000
+    "full_nextjs_ui": 159000
   },
   "gates": {
     "require_sdo_use_when": true,

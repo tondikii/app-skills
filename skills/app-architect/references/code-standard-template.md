@@ -23,7 +23,7 @@ Instantiate this structure as `docs/CODE_STANDARD.md` on greenfield projects. Re
 Include this header block at the top of the target app's `docs/CODE_STANDARD.md`:
 
 - **Status:** `Draft | Active` · **Updated:** `<YYYY-MM-DD>` · **Applies to:** `<app>` · **Stack:** `<profile>`
-- **Companion Docs:** `` `docs/ARCHITECTURE.md` ``, `` `AGENTS.md` `` · **Audience:** Humans & AI agents
+- **Companion Docs:** `docs/ARCHITECTURE.md`, `AGENTS.md` · **Audience:** Humans & AI agents
 
 **RFC-2119:** **MUST / MUST NOT** (blocks merge) · **SHOULD / SHOULD NOT** (default; justify exceptions in PR/`ADR-*`) · **MAY** (optional).
 **Tags:** `[enforced]` = automated check in CI · `[review]` = human/agent diff review.
@@ -45,10 +45,10 @@ Include this header block at the top of the target app's `docs/CODE_STANDARD.md`
 
 Keep these pointers in the target app's `docs/CODE_STANDARD.md` instead of copying snapshots (SSOT lives in `docs/ARCHITECTURE.md`):
 
-- `` `[Tech Stack](docs/ARCHITECTURE.md#2-tech-stack)` `` — languages, frameworks, runtime, package manager, core libraries.
-- `` `[Folder Structure](docs/ARCHITECTURE.md#6-folder-structure)` `` — directory layout and module locations.
-- `` `[Import Boundaries](docs/ARCHITECTURE.md#7-import-boundaries)` `` — concrete allowed/forbidden dependency arrows.
-- `` `[Testing & Wave 0 Quality Gates](docs/ARCHITECTURE.md#11-testing--wave-0-quality-gates)` `` — test commands, quality gates, and scaffold checks.
+- `[Tech Stack](docs/ARCHITECTURE.md#2-tech-stack)` — languages, frameworks, runtime, package manager, core libraries.
+- `[Folder Structure](docs/ARCHITECTURE.md#6-folder-structure)` — directory layout and module locations.
+- `[Import Boundaries](docs/ARCHITECTURE.md#7-import-boundaries)` — concrete allowed/forbidden dependency arrows.
+- `[Testing & Wave 0 Quality Gates](docs/ARCHITECTURE.md#11-testing--wave-0-quality-gates)` — test commands, quality gates, and scaffold checks.
 
 **Dependency & generated-file rules:**
 - **Core deps MUST be exact-pinned** (no `^`/`~` on framework, runtime, ORM, or auth packages; no floating `latest` tags). `[enforced]`
@@ -61,7 +61,7 @@ Keep these pointers in the target app's `docs/CODE_STANDARD.md` instead of copyi
 
 ## 3. Module Boundaries & Public API
 
-Concrete layer arrows live in `` `docs/ARCHITECTURE.md#7-import-boundaries` ``. These structural rules apply across all modules:
+Concrete layer arrows live in `docs/ARCHITECTURE.md#7-import-boundaries`. These structural rules apply across all modules:
 
 - **Unidirectional imports only.** Dependencies flow strictly down the declared layers; circular module imports MUST NOT exist. `[enforced]`
 - **Public API barrels.** Each feature/domain module exposes its contract through a minimal client-safe entry (e.g., `index.ts`) and, when applicable, a separate server-only entry (e.g., `server.ts`). `[enforced]`
@@ -148,7 +148,7 @@ Instantiate the matrix, guard snippets, and CI stages from [code-standard-enforc
 
 ## 9. Items to Verify During Scaffolding
 
-Pointer: `` `docs/ARCHITECTURE.md#11-testing--wave-0-quality-gates` ``. Additionally confirm in Wave 0:
+Pointer: `docs/ARCHITECTURE.md#11-testing--wave-0-quality-gates`. Additionally confirm in Wave 0:
 
 - Flat-config/linter glob overrides match the real folder structure and block **both** alias and relative-path boundary bypasses.
 - ORM casing mapping matches DB `snake_case` columns and language-idiomatic code properties.
@@ -163,4 +163,4 @@ Pointer: `` `docs/ARCHITECTURE.md#11-testing--wave-0-quality-gates` ``. Addition
 - PWA/offline updates, email deliverability, billing/subscriptions: [domain-edge-cases.md](domain-edge-cases.md)
 - SEO, i18n/RTL, mobile store readiness: [platform-checklists.md](../../app-execute/references/platform-checklists.md)
 - Git branch/commit safety: [git-safety.md](../../app-execute/references/git-safety.md)
-- Day-to-day agent workflow & repo map: target app's `` `AGENTS.md` ``
+- Day-to-day agent workflow & repo map: target app's `AGENTS.md`
