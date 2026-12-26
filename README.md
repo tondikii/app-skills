@@ -55,7 +55,7 @@ If you are an AI agent reading this repository:
 
 1. **Entry point:** start at [`skills/app-workflow/SKILL.md`](skills/app-workflow/SKILL.md). It detects `full` / `feature` / `quick`, reconciles state with disk via `appctl.mjs status`, migrates v1 state if needed, and routes you to the next skill.
 2. **Authoritative rules:** follow [`docs/WORKFLOW_CONTRACT.md`](docs/WORKFLOW_CONTRACT.md) and [`shared/interaction-protocol.md`](shared/interaction-protocol.md).
-3. **Interaction rule:** ask one decision at a time in every harness and wait for an answer before further work. End the turn for nonblocking tools and text. Reply in the user's language (skill files remain English).
+3. **Interaction rule:** ask one decision at a time in every harness and wait for an answer before further work. End the turn after plain-text questions or nonblocking tool calls. Reply in the user's language (skill files remain English).
 4. **Hard guardrails:**
    - Never edit `gates` in `.agents/workflow-state.json` without explicit user approval.
    - Never auto-run `curl | sh` installers or `impeccable install` (see [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md)).
@@ -70,7 +70,7 @@ If you are an AI agent reading this repository:
 flowchart LR
     W["app-workflow<br/>(track router)"] --> D["app-define<br/>PRD + SPEC"]
     D --> G1{{"Gate 1<br/>Scope"}}
-    G1 --> A["app-architect<br/>ARCH + FLOWS"]
+    G1 --> A["app-architect<br/>ARCH + STANDARDS + FLOWS"]
     A --> R["app-prepare<br/>skills + roster"]
     R --> U["app-design<br/>DESIGN.md + prototype"]
     R -. "headless" .-> G2
@@ -92,8 +92,8 @@ flowchart LR
 
 | Track | When to use | Route | Pre-code gates | State file |
 | --- | --- | --- | --- | --- |
-| `full` | Empty repo / new app | `app-define` → *Gate 1* → `app-architect` → preparation → `app-design` *(if UI)* → *Gate 2* → `app-plan` → *Gate 3* → `app-execute` | Adaptive | `.agents/workflow-state.json` |
-| `feature` | Existing app + add/extend feature | `app-define` (feature brief) → preparation → `app-design` *(delta, if UI)* → `app-plan` (1 milestone) → *Gate 3 (Brief + Plan)* → `app-execute` | 1 | `.agents/workflow-state.json` |
+| `full` | Empty repo / new app | `app-define` → *Gate 1* → `app-architect` → `app-prepare` → `app-design` *(if UI)* → *Gate 2* → `app-plan` → *Gate 3* → `app-execute` | 3 | `.agents/workflow-state.json` |
+| `feature` | Existing app + add/extend feature | `app-define` (feature brief) → `app-prepare` → `app-design` *(delta, if UI)* → `app-plan` (1 milestone) → *Gate 3 (Brief + Plan)* → `app-execute` | 1 | `.agents/workflow-state.json` |
 | `quick` | Bugfix / small tweak | `app-execute` (task mode on `fix/<slug>`) | 0 *(unless risky)* | Not required |
 
 Between gates, agents work autonomously and pause for needed decisions, destructive operations, secrets/credentials, effects outside the repo, or 3 failed recovery attempts.
@@ -174,7 +174,7 @@ All scripts run on Node.js >= 18 using built-in modules only:
 
 | Script | Key commands / flags | What it does |
 | --- | --- | --- |
-| [`skills/app-workflow/scripts/appctl.mjs`](skills/app-workflow/scripts/appctl.mjs) | `status [--json]`, `inspect [--json]`, `bootstrap`, `migrate`, `transition [flags]`, `next-ids [--json]`, `mark-verified <sha>`, `check <all\|ids\|state\|agents\|readme\|lock\|links\|brief>`, `decide`, `decisions [--limit=N]` | Single-shot workspace probe, atomic state transitions, ID allocation, v1->v2 migration, and ID/link/brief/ADR/lockfile checks. |
+| [`skills/app-workflow/scripts/appctl.mjs`](skills/app-workflow/scripts/appctl.mjs) | `status [--json]`, `inspect [--json]`, `bootstrap`, `migrate`, `transition [flags]`, `next-ids [--json]`, `mark-verified <sha>`, `check <all\|ids\|state\|agents\|readme\|lock\|links\|brief>`, `decide`, `decisions [--limit=N]` | Single-shot workspace probe, atomic state transitions, ID allocation, v1→v2 migration, and ID/link/brief/ADR/lockfile checks. |
 | [`skills/app-plan/scripts/install-project-kit.mjs`](skills/app-plan/scripts/install-project-kit.mjs) | `--target=<dir>`, `--harness=auto\|all\|antigravity,claude,codex,opencode`, `--skills=<names>`, `--roles=<names>`, `--dry-run`, `--no-overwrite`, `--check`, `--with-hooks`, `--remove-hooks` | Installs kit skills, updates the active roster and harness adapters, and optionally installs `SessionStart` hooks. |
 | [`skills/app-design/scripts/export-tokens.mjs`](skills/app-design/scripts/export-tokens.mjs) | `export-tokens.mjs DESIGN.md out/tokens.css [--tailwind]` | Exports design tokens from `DESIGN.md` to CSS variables (and optional Tailwind config). |
 | [`skills/app-design/scripts/fetch-references.mjs`](skills/app-design/scripts/fetch-references.mjs) | `catalog`, `itunes`, `capture --batch=<json> --contact-sheet`, `contact-sheet`, `register`, `promote` | Gathers and manages visual reference candidates in `docs/design/references/` (parallel iTunes + single-browser batch capture). |
@@ -187,7 +187,7 @@ All scripts run on Node.js >= 18 using built-in modules only:
 
 ## Install & Harness Compatibility
 
-Status reflects current verified evidence in [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md). No harness is labeled **Verified E2E** until a live scenario run is recorded in [`bench/RESULTS.md`](bench/RESULTS.md).
+Status reflects verified evidence in [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md). No harness is labeled **Verified E2E** until a live scenario run is recorded in [`bench/RESULTS.md`](bench/RESULTS.md); adapter tests alone do not establish live interaction compliance.
 
 | Harness | Status | Skills dir | Instructions | Adapters generated by `install-project-kit.mjs` |
 | --- | --- | --- | --- | --- |
@@ -197,11 +197,9 @@ Status reflects current verified evidence in [`docs/COMPATIBILITY.md`](docs/COMP
 | **OpenCode** | Adapter-Tested | `.agents/skills` | `AGENTS.md` | `.opencode/agents/*.md`, optional `.opencode/plugins/app-skills-session.mjs` |
 | **Any other agent CLI** | Fallback | Any | `AGENTS.md` | Uses `appctl.mjs` + 1 numbered text question/turn |
 
-### Optional Read-only SessionStart Hooks
+### Project Kit & Optional SessionStart Hooks
 
-Install or check project-kit files (including optional hooks) in a target project:
-
-Pass `--skills`, `--roles`, or both for a selective install. An empty `--roles=` clears the active roster. Omit both flags for the full kit install.
+Install, update, or check project-kit files (including optional read-only `SessionStart` hooks) in a target project. Pass `--skills`, `--roles`, or both for a selective install; an empty `--roles=` clears the active roster, and omitting both installs the full kit.
 
 ```bash
 # Install a selected kit skill and activate two roles for Codex
@@ -234,12 +232,10 @@ Or run `codex features enable default_mode_request_user_input`. Skills never dep
 
 ---
 
-Revised interaction compliance has not yet been established by comparable live harness runs; adapter tests alone do not establish it.
-
 ## Design-as-Code & Quality Gates
 
-- **Reference-driven UI**. Choose from a scored shortlist before HTML authoring. One linked prototype covers scoped screens, flows and states. Root `DESIGN.md` hands off tokens, reference decisions and component reuse. A single project script lints the design, checks interactions and accessibility, and captures PNGs.
-- **Screenshot critique**. Compare representative Playwright captures with the selected references across desktop and mobile, light and dark as scoped. The review covers hierarchy, layout, typography, density and usability.
+- **Reference-driven UI:** choose from a scored shortlist before HTML authoring. One linked prototype covers scoped screens, flows, and states. Root `DESIGN.md` hands off tokens, reference decisions, and component reuse. A single project script lints the design, checks interactions and accessibility, and captures PNGs.
+- **Screenshot critique:** compare representative Playwright captures with the selected references across desktop and mobile, light and dark as scoped. The review covers hierarchy, layout, typography, density, and usability.
 - **Execution Exit Gate:** before a milestone is marked ready for user approval, `app-execute` requires passing typecheck/lint/unit/integration/build, committed E2E tests (Playwright + axe-core WCAG gate), visual parity comparison, NFR gates (Lighthouse, bundle size, dependency audit), diff-scoped review (0 CRITICAL/HIGH), and a verified Quickstart `README.md`.
 - **Pinned tooling:** third-party package versions and licenses are logged in [`docs/UPSTREAM_PINS.md`](docs/UPSTREAM_PINS.md). Repo CI rejects `@latest` and unpinned `npx --yes` installs inside skills and add-ons.
 
@@ -252,7 +248,7 @@ app-skills/
 ├── skills/            # 7 core skills including app-prepare
 ├── addons/            # Optional design add-ons (figcraft, opendesign)
 ├── shared/            # Source-of-truth interaction protocol & harness adapters
-├── scripts/           # sync-shared.mjs, validate-skills.mjs, prepare-release.mjs
+├── scripts/           # sync-shared, validate-skills, measure-budgets, budgets.json, prepare-release
 ├── tests/             # Node test suite covering scripts & fixtures
 ├── evals/             # 3-layer automated evals (triggers, compliance, project grader)
 ├── bench/             # Open benchmark kit vs obra/superpowers + pantry-base fixture
