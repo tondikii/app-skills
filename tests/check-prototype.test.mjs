@@ -111,3 +111,40 @@ test('enforces raw control lock, mobile 16px input font, and anti-slop copy chec
   assert.notEqual(smallInput.status, 0); assert.match(smallInput.stderr, /font-size below 16px/);
   assert.notEqual(slopCopy.status, 0); assert.match(slopCopy.stderr, /Placeholder or cliché copy/);
 });
+
+test('rejects invalid --concurrency and --only skips untouched views and flows', { concurrency: true }, async () => {
+  const badConc = await run({ args: ['--concurrency=0'] });
+  assert.notEqual(badConc.status, 0);
+  assert.match(badConc.stderr, /positive integer/);
+
+  const dir = fs.mkdtempSync(path.join(root, '.prototype-only-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'docs/design/prototype'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'docs/FLOWS.md'), 'SCR-01 SCR-02 FLW-01 FLW-02');
+    fs.writeFileSync(path.join(dir, 'DESIGN.md'), '---\nname: Fixture\n---\n\n# Fixture\n');
+    fs.writeFileSync(
+      path.join(dir, 'docs/design/prototype/index.html'),
+      `<!doctype html><html lang="en"><head><title>Fixture</title></head><body><main data-screen="SCR-01" data-state="populated" data-theme="light"><p>OK</p></main></body></html>`,
+    );
+    let script = template
+      .replace('const captures = [', "const captures = [\n  { link: index + '?screen=SCR-01&state=populated&theme=light', viewport: 'desktop' },\n  { link: index + '?screen=SCR-02&state=populated&theme=light', viewport: 'desktop' },")
+      .replace('const flows = [', "const flows = [\n  { id: 'FLW-01', start: captures[0], async run(page) { assert.ok(await page.locator('main').isVisible()); } },\n  { id: 'FLW-02', start: captures[1], async run() { throw new Error('Should not run untouched flow'); } },");
+    const file = path.join(dir, 'docs/design/prototype/check-prototype.mjs');
+    fs.writeFileSync(file, script);
+    const res = await new Promise((resolve) => {
+      const child = spawn(process.execPath, [file, '--only= SCR-01-desktop-light.png '], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (c) => { stdout += c; });
+      child.stderr.on('data', (c) => { stderr += c; });
+      const timer = setTimeout(() => child.kill('SIGKILL'), 30000);
+      child.on('close', (status) => { clearTimeout(timer); resolve({ status, stdout, stderr }); });
+    });
+    assert.equal(res.status, 0, res.stderr + res.stdout);
+    assert.match(res.stdout, /PASS FLW-01/);
+    assert.doesNotMatch(res.stdout, /FLW-02|SCR-02-desktop-light\.png/);
+    assert.match(res.stdout, /PASS SCR-01-desktop-light\.png/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

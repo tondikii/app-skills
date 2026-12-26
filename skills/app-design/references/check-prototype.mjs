@@ -182,38 +182,44 @@ function controlCases(view) {
 }
 
 async function checkControlCoverage(page, view, cases) {
-  const active = page.locator('button, a[href]');
-  for (let i = 0; i < await active.count(); i++) {
-    const control = active.nth(i);
-    if (!await control.isVisible() || !await control.isEnabled() || await control.evaluate((el) => !!el.closest('[inert], [aria-hidden="true"], [aria-disabled="true"]'))) continue;
-    let covered = false;
-    for (const item of cases) if (await control.evaluate((el, selector) => el.matches(selector), item.selector)) covered = true;
-    assert.ok(covered, `Untested active control in ${view.file}: ${await control.evaluate((el) => el.outerHTML)}`);
-  }
+  const selectors = cases.map((item) => item.selector);
+  const untested = await page.evaluate((sels) => {
+    const missing = [];
+    for (const el of document.querySelectorAll('button, a[href]')) {
+      if (el.disabled || !el.checkVisibility() || el.closest('[inert], [aria-hidden="true"], [aria-disabled="true"]')) continue;
+      if (!sels.some((sel) => { try { return el.matches(sel); } catch { return false; } })) {
+        missing.push(el.outerHTML);
+      }
+    }
+    return missing;
+  }, selectors);
+  assert.equal(untested.length, 0, `Untested active control in ${view.file}: ${untested[0]}`);
 }
 
-async function checkControls(browser, view, cases, concurrency) {
-  await runPool(cases, concurrency, async (item) => {
-    await openView(browser, view, async (page) => {
-      assert.equal(typeof item.effect, 'function', `Missing effect assertion for ${item.selector}`);
-      const control = page.locator(item.selector);
-      assert.equal(await control.count(), 1, `Control selector must match exactly once: ${item.selector}`);
-      const before = await page.evaluate(() => ({ url: location.href.replace(/#$/, ''), html: document.documentElement.outerHTML, storage: JSON.stringify(localStorage) }));
-      let event = false;
-      page.on('popup', () => { event = true; });
-      page.on('download', () => { event = true; });
-      await control.click();
-      await item.effect(page);
-      const beforeJson = JSON.stringify(before);
-      const snapshot = () => page.evaluate(() => ({ url: location.href.replace(/#$/, ''), html: document.documentElement.outerHTML, storage: JSON.stringify(localStorage) }));
-      let changed = event || beforeJson !== JSON.stringify(await snapshot());
-      const deadline = Date.now() + 2000;
-      while (!changed && Date.now() < deadline) {
-        await page.waitForTimeout(100);
-        changed = event || beforeJson !== JSON.stringify(await snapshot());
-      }
-      assert.ok(changed, `No observable effect for ${item.selector} in ${view.file}`);
-    });
+async function checkSingleControl(browser, view, item) {
+  await openView(browser, view, async (page) => {
+    assert.equal(typeof item.effect, 'function', `Missing effect assertion for ${item.selector}`);
+    const control = page.locator(item.selector);
+    assert.equal(await control.count(), 1, `Control selector must match exactly once: ${item.selector}`);
+    const snap = () => page.evaluate(() => ({
+      url: location.href.replace(/#$/, ''),
+      html: document.documentElement.outerHTML,
+      storage: JSON.stringify(localStorage),
+    }));
+    const before = await snap();
+    const same = (after) => after.url === before.url && after.html === before.html && after.storage === before.storage;
+    let event = false;
+    page.on('popup', () => { event = true; });
+    page.on('download', () => { event = true; });
+    await control.click();
+    await item.effect(page);
+    let changed = event || !same(await snap());
+    const deadline = Date.now() + 2000;
+    while (!changed && Date.now() < deadline) {
+      await page.waitForTimeout(50);
+      changed = event || !same(await snap());
+    }
+    assert.ok(changed, `No observable effect for ${item.selector} in ${view.file}`);
   });
 }
 
@@ -225,15 +231,17 @@ const flags = new Map(process.argv.slice(2).map((arg) => {
   return [flag, arg.slice(equal + 1)];
 }));
 const concurrency = flags.has('--concurrency')
-  ? Math.max(1, Number(flags.get('--concurrency')))
+  ? Number(flags.get('--concurrency'))
   : Math.min(4, os.availableParallelism?.() || 4);
 assert.ok(Number.isInteger(concurrency) && concurrency >= 1, '--concurrency must be a positive integer');
 const extra = flags.has('--link');
 assert.ok(extra === flags.has('--viewport') && !(extra && flags.has('--only')), 'Use --link with --viewport, or use --only');
 const allViews = captures.map(captureCase);
 assert.equal(new Set(allViews.map((view) => view.file)).size, allViews.length, 'Duplicate screenshot filenames');
-const only = flags.get('--only')?.split(',');
-if (only) assert.ok(only.every((file) => allViews.some((view) => view.file === file)), 'Unknown --only screenshot');
+const only = flags.has('--only') ? flags.get('--only').split(',').map((s) => s.trim()).filter(Boolean) : null;
+if (only) {
+  assert.ok(only.length > 0 && only.every((file) => allViews.some((view) => view.file === file)), 'Unknown --only screenshot');
+}
 if (!extra) {
   assert.ok(allViews.length, 'Fill in capture cases from FLOWS.md');
   assert.ok(flows.length, 'Fill in flow cases from FLOWS.md');
@@ -251,28 +259,42 @@ assert.ifError(lint.error);
 assert.equal(lint.status, 0, 'DESIGN.md lint failed');
 
 const browser = await chromium.launch();
-const checked = extra ? [captureCase({ link: flags.get('--link'), viewport: flags.get('--viewport') })] : allViews;
+const checked = extra
+  ? [captureCase({ link: flags.get('--link'), viewport: flags.get('--viewport') })]
+  : only
+    ? allViews.filter((view) => only.includes(view.file))
+    : allViews;
+const activeFlows = extra
+  ? []
+  : only
+    ? flows.filter((flow) => only.includes(captureCase(flow.start).file))
+    : flows;
 try {
   await fs.mkdir('docs/design/screens', { recursive: true });
-  if (!extra) {
-    await runPool(flows, concurrency, async (flow) => {
+  if (activeFlows.length) {
+    await runPool(activeFlows, concurrency, async (flow) => {
       await openView(browser, captureCase(flow.start), (page) => flow.run(page));
       console.log(`PASS ${flow.id}`);
     });
   }
+  const controlJobs = [];
   await runPool(checked, concurrency, async (view) => {
     const cases = extra ? [] : controlCases(view);
     await openView(browser, view, async (page) => {
       if (!extra) await checkControlCoverage(page, view, cases);
       await scan(page, view);
-      if (!only || only.includes(view.file)) {
-        await page.screenshot({ path: path.join('docs/design/screens', view.file), animations: 'disabled' });
-      }
+      await page.screenshot({ path: path.join('docs/design/screens', view.file), animations: 'disabled' });
       await checkReducedMotion(page, view);
     });
-    await checkControls(browser, view, cases, concurrency);
-    console.log(`PASS ${view.file}`);
+    for (const item of cases) controlJobs.push({ view, item });
+    if (!cases.length) console.log(`PASS ${view.file}`);
   });
+  if (controlJobs.length) {
+    await runPool(controlJobs, concurrency, ({ view, item }) => checkSingleControl(browser, view, item));
+    for (const view of checked) {
+      if (controlCases(view).length) console.log(`PASS ${view.file}`);
+    }
+  }
 } finally {
   await browser.close();
 }

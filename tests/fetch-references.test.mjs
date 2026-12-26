@@ -325,3 +325,15 @@ test('validateHttpsUrl blocks private/local hosts and sanitizeMetadataText strip
   assert.equal(validateHttpsUrl('https://is1-ssl.mzstatic.com/a.png').hostname, 'is1-ssl.mzstatic.com');
   assert.equal(sanitizeMetadataText('App\u202E\u200B  Name\n\tDemo'), 'App Name Demo');
 });
+
+test('contact-sheet trims --ids and rejects unknown candidate IDs', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fref-cs-'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'manifest.json'), JSON.stringify({ schema_version: 1, entries: [] }));
+    const res = runCli(['contact-sheet', '--ids= alpha , beta ', `--out=${tmp}`]);
+    assert.equal(res.status, 1);
+    assert.match(res.stderr, /Candidate not found: alpha/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

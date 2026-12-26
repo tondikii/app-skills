@@ -43,7 +43,9 @@ test('exports css variables with light and dark blocks', () => {
   assert.match(text, /--radius-md: 8px;/);
   assert.match(text, /--space-sm: 8px;/);
   assert.match(text, /--type-body-md-font-family: Public Sans;/);
+  assert.match(text, /color-scheme: light;/);
   assert.match(text, /\[data-theme="dark"\] \{\n {2}--color-primary: #aabbcc;/);
+  assert.match(text, /color-scheme: dark;/);
 });
 
 test('exports tailwind snippet', () => {

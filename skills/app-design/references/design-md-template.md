@@ -1,6 +1,6 @@
 # DESIGN.md Template (Google DESIGN.md + app-skills extensions)
 
-Write root `DESIGN.md`. YAML holds normative tokens (`{path.to.token}` refs); validate with `npx --yes @google/design.md@0.5.0 lint DESIGN.md`. `export-tokens.mjs` reads `colors-dark`, `motion`, `elevation`, `z-index`, and `breakpoints` as app-skills extensions. Craft rules: [motion-and-anti-slop.md](motion-and-anti-slop.md).
+Write root `DESIGN.md`. YAML holds normative tokens (`{path.to.token}` refs); validate with `npx --yes @google/design.md@0.5.0 lint DESIGN.md`. `export-tokens.mjs` reads `colors-dark`, `motion`, `elevation`, `z-index`, and `breakpoints` as app-skills extensions (warnings for `token-like-ignored` on those extensions or `orphaned-tokens` on semantic colors are expected). Craft rules: [motion-and-anti-slop.md](motion-and-anti-slop.md).
 
 ````markdown
 ---
@@ -21,11 +21,16 @@ colors:            # light base; mirror keys under colors-dark when dark mode is
 colors-dark:
   primary: "#..."
   on-primary: "#..."
+  secondary: "#..."
+  tertiary: "#..."
   neutral: "#..."
   surface: "#..."
   on-surface: "#..."
   muted: "#..."
   border: "#..."
+  success: "#..."
+  warning: "#..."
+  danger: "#..."
 typography:
   display: { fontFamily: "<UI font>", fontSize: 2.25rem, fontWeight: 700, lineHeight: 1.15, letterSpacing: -0.02em }
   h1: { fontFamily: "<UI font>", fontSize: 1.75rem, fontWeight: 700, lineHeight: 1.2 }
@@ -50,9 +55,9 @@ elevation:
 z-index: { base: 0, dropdown: 100, sticky: 200, overlay: 300, modal: 400, toast: 500 }
 breakpoints: { sm: 640px, md: 768px, lg: 1024px, xl: 1280px }
 components:
-  button-primary: { background: "{colors.primary}", color: "{colors.on-primary}", radius: "{rounded.md}", height: 44px }
-  input: { background: "{colors.surface}", border: "{colors.border}", radius: "{rounded.md}", height: 44px }
-  card: { background: "{colors.surface}", radius: "{rounded.lg}", padding: "{spacing.md}" }
+  button-primary: { backgroundColor: "{colors.primary}", textColor: "{colors.on-primary}", typography: "{typography.body-md}", rounded: "{rounded.md}", height: 44px }
+  input: { backgroundColor: "{colors.surface}", textColor: "{colors.on-surface}", typography: "{typography.body-md}", rounded: "{rounded.md}", height: 44px }
+  card: { backgroundColor: "{colors.surface}", textColor: "{colors.on-surface}", rounded: "{rounded.lg}", padding: "{spacing.md}" }
 ---
 
 ## Overview

@@ -160,7 +160,9 @@ if (tailwind) {
   }
   outText = `/* Tailwind theme extension generated from DESIGN.md. Pair with the CSS variables file. */\nexport default {\n  theme: {\n    extend: {\n${sections.join('\n')}\n    },\n  },\n};\n`;
 } else {
-  outText = `/* Generated from DESIGN.md by export-tokens.mjs. Do not edit by hand. */\n` + block(':root', light) + (dark.length ? '\n' + block('[data-theme="dark"]', dark) : '');
+  const lightRows = dark.length ? [...light, ['color-scheme', 'light']] : light;
+  const darkRows = dark.length ? [...dark, ['color-scheme', 'dark']] : [];
+  outText = `/* Generated from DESIGN.md by export-tokens.mjs. Do not edit by hand. */\n` + block(':root', lightRows) + (darkRows.length ? '\n' + block('[data-theme="dark"]', darkRows) : '');
 }
 fs.writeFileSync(output, outText);
 console.log(`wrote ${output} (${light.length} light, ${dark.length} dark tokens)`);

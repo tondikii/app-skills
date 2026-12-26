@@ -69,17 +69,20 @@ export async function capturePublicPage(page, url, { validateUrl, selector } = {
 }
 
 export async function makeContactSheets(page, outDir, entries) {
-  for (let offset = 0; offset < entries.length; offset += 5) {
-    const images = entries.slice(offset, offset + 5).map((entry) => ({
+  const hasLandscape = entries.some((entry) => entry.width > entry.height);
+  const perSheet = hasLandscape ? 6 : 5;
+  const cols = hasLandscape ? 3 : 5;
+  for (let offset = 0; offset < entries.length; offset += perSheet) {
+    const images = entries.slice(offset, offset + perSheet).map((entry) => ({
       id: entry.id,
       src: `data:image/${entry.format};base64,${fs.readFileSync(path.join(outDir, entry.file)).toString('base64')}`,
     }));
     await page.setContent(`<style>
-      body { margin: 0; background: #f1f3f5; font: 16px system-ui; }
-      main { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 16px; }
+      body { margin: 0; background: #f1f3f5; font: 14px system-ui; color: #111827; }
+      main { display: grid; grid-template-columns: repeat(${cols}, 1fr); gap: 12px; padding: 16px; }
       figure { margin: 0; min-width: 0; }
-      img { width: 100%; height: 400px; object-fit: contain; background: white; }
-      figcaption { overflow-wrap: anywhere; }
+      img { width: 100%; height: auto; max-height: 420px; object-fit: contain; background: white; border: 1px solid #d1d5db; border-radius: 6px; }
+      figcaption { margin-top: 6px; font-weight: 600; overflow-wrap: anywhere; }
     </style><main></main>`);
     await page.evaluate(async (items) => {
       const main = document.querySelector('main');
@@ -94,7 +97,7 @@ export async function makeContactSheets(page, outDir, entries) {
       }
       await Promise.all([...document.images].map((img) => img.decode()));
     }, images);
-    const file = path.join(outDir, `contact-sheet-${offset / 5 + 1}.png`);
+    const file = path.join(outDir, `contact-sheet-${Math.floor(offset / perSheet) + 1}.png`);
     await page.locator('main').screenshot({ path: file });
     console.log(file);
   }

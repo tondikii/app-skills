@@ -656,7 +656,7 @@ async function cmdBrowser(flags, command) {
     const { openBrowser, capturePublicPage, makeContactSheets } = await import('./reference-browser.mjs');
     const browser = await openBrowser();
     try {
-      const results = await runPool(jobs, 3, async (job) => {
+      const results = await runPool(jobs, 4, async (job) => {
         const page = await browser.newPage(job.vp === 'mobile'
           ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
           : { viewport: { width: 1440, height: 900 } });
@@ -664,13 +664,18 @@ async function cmdBrowser(flags, command) {
           const captured = await capturePublicPage(page, job.targetUrl, { validateUrl, selector: job.selector });
           if (captured.buf.length > MAX_FILE_BYTES) throw new Error('Screenshot exceeds the maximum file size');
           const dims = parsePngDimensions(captured.buf);
+          if (!dims) throw new Error('Captured screenshot is not a valid PNG');
           return { job, captured, dims };
+        } catch (err) {
+          console.error(`warning: skipped ${job.name} (${job.targetUrl}): ${err.message}`);
+          return null;
         } finally {
           await page.close();
         }
       });
       const entries = [];
       for (const res of results) {
+        if (!res) continue;
         const entry = await saveCandidate(outDir, {
           baseId: slugify(res.job.id || res.job.name), explicit: res.job.id !== undefined, buf: res.captured.buf, dims: res.dims,
           metadata: { name: res.job.name, source_id: res.job.src.id, access_tier: res.job.src.access_tier, role: 'candidate', url: res.captured.url },
@@ -678,6 +683,10 @@ async function cmdBrowser(flags, command) {
         entries.push(entry);
         console.log(`captured ${entry.id} -> ${path.join(outDir, entry.file)}`);
       }
+      if (!entries.length) {
+        throw new Error(`All ${jobs.length} batch capture(s) failed`);
+      }
+      console.log(`captured ${entries.length}/${jobs.length} screenshot(s) to ${outDir}`);
       if (flags['contact-sheet']) {
         const sheetPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
         try {
@@ -698,7 +707,7 @@ async function cmdBrowser(flags, command) {
   let url;
   let entries;
   if (sheets) {
-    const ids = typeof flags.ids === 'string' ? flags.ids.split(',') : [];
+    const ids = typeof flags.ids === 'string' ? flags.ids.split(',').map((s) => s.trim()).filter(Boolean) : [];
     const manifest = readManifest(outDir);
     entries = ids.length ? ids.map((id) => {
       const entry = manifest.entries.find((candidate) => candidate.id === id);
@@ -726,6 +735,7 @@ async function cmdBrowser(flags, command) {
     const captured = await capturePublicPage(page, url, { validateUrl, selector: flags.selector });
     if (captured.buf.length > MAX_FILE_BYTES) throw new Error('Screenshot exceeds the maximum file size');
     const dims = parsePngDimensions(captured.buf);
+    if (!dims) throw new Error('Captured screenshot is not a valid PNG');
     const name = flags.name || source.name;
     const entry = await saveCandidate(outDir, {
       baseId: slugify(flags.id || name), explicit: flags.id !== undefined, buf: captured.buf, dims,
