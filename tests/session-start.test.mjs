@@ -145,6 +145,25 @@ test('install-project-kit --with-hooks merges safely and --remove-hooks preserve
   assert.equal(claudeAfter.hooks.SessionStart[0].hooks[0].command, 'echo user-claude-hook');
 });
 
+test('hook installation and removal preserve unrelated commands in shared groups', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-hook-preserve-'));
+  const settings = path.join(dir, '.claude', 'settings.json');
+  fs.mkdirSync(path.dirname(settings), { recursive: true });
+  const managed = { type: 'command', command: 'node .agents/bin/session-start.mjs --harness=claude' };
+  const user = { type: 'command', command: 'node custom/session-start.mjs' };
+  fs.writeFileSync(settings, JSON.stringify({ hooks: { SessionStart: [{ matcher: 'startup', hooks: [managed, user] }] } }));
+  const run = (...args) => spawnSync(process.execPath, [installer, `--target=${dir}`, ...args], { encoding: 'utf8' });
+  const add = run('--harness=claude', '--with-hooks');
+  assert.equal(add.status, 0, add.stderr);
+  let groups = JSON.parse(fs.readFileSync(settings, 'utf8')).hooks.SessionStart;
+  assert.deepEqual(groups[0], { matcher: 'startup', hooks: [user] });
+  assert.equal(groups.length, 2);
+  const remove = run('--remove-hooks');
+  assert.equal(remove.status, 0, remove.stderr);
+  groups = JSON.parse(fs.readFileSync(settings, 'utf8')).hooks.SessionStart;
+  assert.deepEqual(groups, [{ matcher: 'startup', hooks: [user] }]);
+});
+
 test('install-project-kit rejects mutually exclusive hook flags', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-mutex-'));
   const r1 = spawnSync(process.execPath, [installer, `--target=${dir}`, '--with-hooks', '--remove-hooks'], { encoding: 'utf8' });

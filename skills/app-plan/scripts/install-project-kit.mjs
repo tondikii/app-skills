@@ -148,6 +148,16 @@ export const AppSkillsSessionPlugin = async ({ directory }) => {
 };
 `;
 
+const claudeHookCommand = 'node .agents/bin/session-start.mjs --harness=claude';
+function withoutManagedClaudeHook(groups) {
+  return groups.flatMap((group) => {
+    if (!Array.isArray(group?.hooks)) return [group];
+    const hooks = group.hooks.filter((hook) => hook?.type !== 'command' || hook.command !== claudeHookCommand);
+    if (hooks.length === group.hooks.length) return [group];
+    return hooks.length ? [{ ...group, hooks }] : [];
+  });
+}
+
 if (withHooks && removeHooks) {
   console.error('error: --with-hooks and --remove-hooks are mutually exclusive');
   process.exit(2);
@@ -173,7 +183,7 @@ if (removeHooks) {
     }
     // Also clean up any legacy top-level SessionStart entry referencing session-start.mjs
     if (Array.isArray(data.SessionStart)) {
-      const next = data.SessionStart.filter((e) => !String(e?.command || '').includes('session-start.mjs'));
+      const next = data.SessionStart.filter((e) => e?.command !== 'node ./bin/session-start.mjs --harness=antigravity');
       if (next.length !== data.SessionStart.length) {
         if (next.length) data.SessionStart = next;
         else delete data.SessionStart;
@@ -190,11 +200,8 @@ if (removeHooks) {
   if (fs.existsSync(path.join(target, claudeSettingsPath))) {
     const data = readJsonSafe(claudeSettingsPath);
     if (data.hooks && Array.isArray(data.hooks.SessionStart)) {
-      const next = data.hooks.SessionStart.filter((grp) => {
-        const inner = Array.isArray(grp?.hooks) ? grp.hooks : [];
-        return !inner.some((h) => String(h?.command || '').includes('session-start.mjs'));
-      });
-      if (next.length !== data.hooks.SessionStart.length) {
+      const next = withoutManagedClaudeHook(data.hooks.SessionStart);
+      if (JSON.stringify(next) !== JSON.stringify(data.hooks.SessionStart)) {
         if (next.length) data.hooks.SessionStart = next;
         else delete data.hooks.SessionStart;
         updated.push(claudeSettingsPath);
@@ -375,14 +382,11 @@ if (withHooks) {
     const claudeData = readJsonSafe('.claude/settings.json');
     if (!claudeData.hooks || typeof claudeData.hooks !== 'object') claudeData.hooks = {};
     const existing = Array.isArray(claudeData.hooks.SessionStart)
-      ? claudeData.hooks.SessionStart.filter((grp) => {
-        const inner = Array.isArray(grp?.hooks) ? grp.hooks : [];
-        return !inner.some((h) => String(h?.command || '').includes('session-start.mjs'));
-      })
+      ? withoutManagedClaudeHook(claudeData.hooks.SessionStart)
       : [];
     existing.push({
       matcher: 'startup|resume|compact',
-      hooks: [{ type: 'command', command: 'node .agents/bin/session-start.mjs --harness=claude' }],
+      hooks: [{ type: 'command', command: claudeHookCommand }],
     });
     claudeData.hooks.SessionStart = existing;
     write('.claude/settings.json', JSON.stringify(claudeData, null, 2) + '\n', { force: true });
