@@ -117,7 +117,7 @@ function getTrackSets(root) {
     'skills/app-architect/references/folder-patterns.md',
     'skills/app-architect/references/code-standard-guide.md',
     'skills/app-architect/references/code-standard-roles.md',
-    'skills/app-architect/references/code-standard-nextjs.md',
+    'skills/app-architect/references/code-standard-patterns.md',
     'skills/app-architect/references/code-standard-enforcement.md',
     'skills/app-architect/references/architecture-template.md',
     'skills/app-architect/references/flows-template.md',
