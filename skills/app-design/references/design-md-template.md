@@ -1,6 +1,6 @@
 # DESIGN.md Template (Google DESIGN.md + app-skills extensions)
 
-Write root `DESIGN.md`. YAML holds normative tokens (`{path.to.token}` refs); validate with `npx --yes @google/design.md@0.5.0 lint DESIGN.md`. `export-tokens.mjs` reads `colors-dark`, `motion`, `elevation`, `z-index`, and `breakpoints` as app-skills extensions (warnings for `token-like-ignored` on those extensions or `orphaned-tokens` on semantic colors are expected). Craft rules: [motion-and-anti-slop.md](motion-and-anti-slop.md).
+Write root `DESIGN.md`. YAML holds normative tokens (`{path.to.token}` refs); validate with `npx @google/design.md@0.5.0 lint DESIGN.md` (after installing `@google/design.md@0.5.0` as a devDep). `export-tokens.mjs` reads `colors-dark`, `motion`, `elevation`, `z-index`, and `breakpoints` as app-skills extensions (warnings for `token-like-ignored` on those extensions or `orphaned-tokens` on semantic colors are expected). Craft rules: [motion-and-anti-slop.md](motion-and-anti-slop.md).
 
 ````markdown
 ---

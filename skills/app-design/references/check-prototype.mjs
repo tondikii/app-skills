@@ -254,7 +254,7 @@ if (!extra) {
 
 const lint = spawnSync(process.execPath, [
   fileURLToPath(import.meta.resolve('@google/design.md')), 'lint', 'DESIGN.md',
-], { stdio: 'inherit' });
+], { stdio: 'inherit', shell: false, timeout: 30000 });
 assert.ifError(lint.error);
 assert.equal(lint.status, 0, 'DESIGN.md lint failed');
 

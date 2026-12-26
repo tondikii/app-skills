@@ -72,11 +72,22 @@ export async function makeContactSheets(page, outDir, entries) {
   const hasLandscape = entries.some((entry) => entry.width > entry.height);
   const perSheet = hasLandscape ? 6 : 5;
   const cols = hasLandscape ? 3 : 5;
+  const root = path.resolve(outDir);
   for (let offset = 0; offset < entries.length; offset += perSheet) {
-    const images = entries.slice(offset, offset + perSheet).map((entry) => ({
-      id: entry.id,
-      src: `data:image/${entry.format};base64,${fs.readFileSync(path.join(outDir, entry.file)).toString('base64')}`,
-    }));
+    const images = entries.slice(offset, offset + perSheet).map((entry) => {
+      if (typeof entry.file !== 'string' || !entry.file || path.isAbsolute(entry.file)) {
+        throw new Error(`Invalid candidate file path: ${entry.file}`);
+      }
+      const filePath = path.resolve(root, entry.file);
+      const rel = path.relative(root, filePath);
+      if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+        throw new Error(`Candidate file path escapes output directory: ${entry.file}`);
+      }
+      return {
+        id: entry.id,
+        src: `data:image/${entry.format};base64,${fs.readFileSync(filePath).toString('base64')}`,
+      };
+    });
     await page.setContent(`<style>
       body { margin: 0; background: #f1f3f5; font: 14px system-ui; color: #111827; }
       main { display: grid; grid-template-columns: repeat(${cols}, 1fr); gap: 12px; padding: 16px; }

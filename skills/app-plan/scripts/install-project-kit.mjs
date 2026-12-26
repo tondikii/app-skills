@@ -72,9 +72,20 @@ const actions = [];
 const written = [];
 const skipped = [];
 const drifted = [];
+function resolveTargetPath(relPath) {
+  if (typeof relPath !== 'string' || !relPath || path.isAbsolute(relPath)) {
+    throw new Error(`Invalid relative target path: ${relPath}`);
+  }
+  const full = path.resolve(target, relPath);
+  const rel = path.relative(target, full);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(`Target path escapes project root: ${relPath}`);
+  }
+  return full;
+}
 function write(relPath, content, { force = false } = {}) {
   actions.push(relPath);
-  const full = path.join(target, relPath);
+  const full = resolveTargetPath(relPath);
   if (checkOnly) {
     if (!fs.existsSync(full) || norm(fs.readFileSync(full, 'utf8')) !== norm(content)) {
       drifted.push(relPath);
@@ -91,13 +102,13 @@ function write(relPath, content, { force = false } = {}) {
   fs.writeFileSync(full, content);
 }
 function removeFile(relPath, removed) {
-  const full = path.join(target, relPath);
+  const full = resolveTargetPath(relPath);
   if (!fs.existsSync(full)) return;
   removed.push(relPath);
   if (!dryRun) fs.unlinkSync(full);
 }
 function readJsonSafe(relPath) {
-  const full = path.join(target, relPath);
+  const full = resolveTargetPath(relPath);
   if (!fs.existsSync(full)) return {};
   return JSON.parse(fs.readFileSync(full, 'utf8').replace(/^\uFEFF/, ''));
 }
@@ -121,6 +132,7 @@ export const AppSkillsSessionPlugin = async ({ directory }) => {
           const script = path.join(directory || process.cwd(), '.agents', 'bin', 'session-start.mjs');
           const r = spawnSync(process.execPath, [script, '--harness=plain', \`--root=\${directory || process.cwd()}\`], {
             encoding: 'utf8',
+            shell: false,
             timeout: 10000,
             windowsHide: true,
           });

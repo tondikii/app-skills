@@ -300,7 +300,7 @@ function relative(file) {
 }
 
 function git(...argv) {
-  const result = spawnSync('git', argv, { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 3000 });
+  const result = spawnSync('git', argv, { cwd: root, encoding: 'utf8', shell: false, windowsHide: true, timeout: 3000 });
   return result.status === 0 ? result.stdout.trim() : null;
 }
 

@@ -49,7 +49,7 @@ jobs:
 
 ## 3. Flutter
 - `verify` job: pre-installed Flutter SDK (or an org-approved setup action pinned to a full 40-char commit SHA), `flutter pub get`, `flutter analyze`, `flutter test`.
-- Design lint job (if Node tooling is used): `npx --yes @google/design.md@0.5.0 lint DESIGN.md`.
+- Design lint job (if Node tooling is used): `npx @google/design.md@0.5.0 lint DESIGN.md` (with `@google/design.md@0.5.0` installed as a devDep).
 
 ## 4. Python / Go / Rust CLI or API
 - Replace `verify` commands with the ecosystem equivalents (e.g., `ruff`, `mypy`, `pytest`; `go vet`, `go test ./...`; `cargo clippy`, `cargo test`), plus dependency audit (`pip-audit` / `govulncheck` / `cargo audit`).

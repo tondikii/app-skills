@@ -29,10 +29,12 @@ function resolveRoot() {
       if (raw) {
         const payload = JSON.parse(raw);
         if (payload && typeof payload.cwd === 'string' && payload.cwd.trim()) {
-          return path.resolve(payload.cwd);
+          const candidate = path.resolve(payload.cwd);
+          if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) return candidate;
         }
         if (payload && Array.isArray(payload.workspacePaths) && typeof payload.workspacePaths[0] === 'string' && payload.workspacePaths[0].trim()) {
-          return path.resolve(payload.workspacePaths[0]);
+          const candidate = path.resolve(payload.workspacePaths[0]);
+          if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) return candidate;
         }
       }
     } catch {
@@ -54,7 +56,7 @@ function main() {
   }
   const appctl = fileURLToPath(new URL('./appctl.mjs', import.meta.url));
   const result = spawnSync(process.execPath, [appctl, `--root=${root}`, 'inspect', '--json'], {
-    cwd: root, encoding: 'utf8', timeout: 8000, windowsHide: true,
+    cwd: root, encoding: 'utf8', shell: false, timeout: 8000, windowsHide: true,
   });
   if (result.status !== 0) {
     emitEmpty();

@@ -16,6 +16,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openBrowser, capturePublicPage, makeContactSheets } from './reference-browser.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CATALOG_PATH = path.resolve(SCRIPT_DIR, '..', 'references', 'source-catalog.json');
@@ -34,6 +35,19 @@ export function sanitizeMetadataText(value, maxLen = 160) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen);
+}
+
+export function resolveContainedPath(baseDir, relPath) {
+  const root = path.resolve(baseDir);
+  if (typeof relPath !== 'string' || !relPath || path.isAbsolute(relPath)) {
+    throw new Error(`Invalid relative path: ${relPath}`);
+  }
+  const resolved = path.resolve(root, relPath);
+  const rel = path.relative(root, resolved);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(`Path escapes output directory: ${relPath}`);
+  }
+  return resolved;
 }
 
 export function isPrivateOrLocalHost(hostname) {
@@ -559,10 +573,10 @@ async function cmdRegister(flags) {
   }
 
   const outDir = path.resolve(typeof flags.out === 'string' ? flags.out : DEFAULT_OUT_DIR);
-  const name = typeof flags.name === 'string' && flags.name.trim() ? flags.name.trim() : path.basename(srcFile, ext);
-  const sourceId = typeof flags['source-id'] === 'string' && flags['source-id'].trim() ? flags['source-id'].trim() : 'user-upload';
+  const name = sanitizeMetadataText(typeof flags.name === 'string' && flags.name.trim() ? flags.name.trim() : path.basename(srcFile, ext));
+  const sourceId = sanitizeMetadataText(typeof flags['source-id'] === 'string' && flags['source-id'].trim() ? flags['source-id'].trim() : 'user-upload', 80);
   const catalogEntry = (catalog.sources || []).find((s) => s.id === sourceId);
-  const role = typeof flags.role === 'string' && flags.role.trim() ? flags.role.trim() : 'candidate';
+  const role = sanitizeMetadataText(typeof flags.role === 'string' && flags.role.trim() ? flags.role.trim() : 'candidate', 40);
   if (flags.id !== undefined && (typeof flags.id !== 'string' || !flags.id.trim())) {
     throw new Error('--id requires a value');
   }
@@ -594,14 +608,14 @@ async function cmdPromote(flags) {
       throw new Error(`Candidate not found in manifest: ${id || fileArg}`);
     }
 
-    const srcPath = path.join(outDir, entry.file);
+    const srcPath = resolveContainedPath(outDir, entry.file);
     if (!fs.existsSync(srcPath)) {
       throw new Error(`Candidate file missing on disk: ${srcPath}`);
     }
     const selectedDir = path.join(outDir, 'selected');
     fs.mkdirSync(selectedDir, { recursive: true });
     const destName = entry.selected_file ? path.basename(entry.selected_file) : path.basename(entry.file);
-    const destPath = path.join(selectedDir, destName);
+    const destPath = resolveContainedPath(selectedDir, destName);
     const created = !fs.existsSync(destPath);
     if (created || !entry.selected_file) fs.copyFileSync(srcPath, destPath, fs.constants.COPYFILE_EXCL);
 
@@ -650,10 +664,9 @@ async function cmdBrowser(flags, command) {
       if (item.id !== undefined && (typeof item.id !== 'string' || !item.id.trim())) {
         throw new Error(`batch[${idx}]: id must be a non-empty string`);
       }
-      return { src, vp, targetUrl, selector: item.selector, name: item.name || src.name, id: item.id };
+      return { src, vp, targetUrl, selector: item.selector, name: sanitizeMetadataText(item.name || src.name), id: item.id };
     });
 
-    const { openBrowser, capturePublicPage, makeContactSheets } = await import('./reference-browser.mjs');
     const browser = await openBrowser();
     try {
       const results = await runPool(jobs, 4, async (job) => {
@@ -722,7 +735,6 @@ async function cmdBrowser(flags, command) {
       throw new Error('--id requires a value');
     }
   }
-  const { openBrowser, capturePublicPage, makeContactSheets } = await import('./reference-browser.mjs');
   const browser = await openBrowser();
   try {
     const page = await browser.newPage(viewport === 'mobile' && !sheets
@@ -736,7 +748,7 @@ async function cmdBrowser(flags, command) {
     if (captured.buf.length > MAX_FILE_BYTES) throw new Error('Screenshot exceeds the maximum file size');
     const dims = parsePngDimensions(captured.buf);
     if (!dims) throw new Error('Captured screenshot is not a valid PNG');
-    const name = flags.name || source.name;
+    const name = sanitizeMetadataText(flags.name || source.name);
     const entry = await saveCandidate(outDir, {
       baseId: slugify(flags.id || name), explicit: flags.id !== undefined, buf: captured.buf, dims,
       metadata: { name, source_id: source.id, access_tier: source.access_tier, role: 'candidate', url: captured.url },
