@@ -99,6 +99,9 @@ export async function cancelOrder(actor: Actor, orderId: string, repo: OrderRepo
     return { ok: false, error: { code: 'CONFLICT', message: 'Only pending orders can be cancelled' } };
   }
   const updated = await repo.markCancelled(actor.tenantId, orderId);
+  if (!updated) {
+    return { ok: false, error: { code: 'CONFLICT', message: 'Order status changed concurrently' } };
+  }
   return { ok: true, data: toOrderDto(updated) };
 }
 ```

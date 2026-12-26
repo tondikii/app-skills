@@ -34,7 +34,7 @@ Instantiate this module into `docs/CODE_STANDARD.md` §8 and wire every `[enforc
 
 ### JS / TS (ESLint Flat Config — `eslint.config.mjs`)
 
-> **Bypass caveat:** Path-based `no-restricted-imports` rules MUST block **both** alias paths (`@/modules/*/*`) **and** relative parent traversals (`../modules/*/*`). A rule that only checks aliases is trivially bypassed with `../../`.
+> **Bypass caveat:** Path-based `no-restricted-imports` rules MUST block **both** alias paths (`@/modules/*/*`) **and** relative parent traversals (`../**/modules/*/*`). A rule that only checks aliases is trivially bypassed with `../../` or `../../../`.
 
 ```js
 export default [
@@ -52,12 +52,22 @@ export default [
         'error',
         {
           patterns: [
-            { group: ['@/modules/*/*', '../modules/*/*', '../../modules/*/*'], message: 'Import only from module public entry (index/server).' },
+            { group: ['@/modules/*/*', '../**/modules/*/*'], message: 'Import only from module public entry (index/server).' },
             { group: ['**/db/**', '**/server/**'], message: 'Restricted server/DB import outside repository/service layer.' },
           ],
         },
       ],
     },
+  },
+  {
+    // UI component render/build bodies are bounded by the file cap (template §4), not 40 lines
+    files: ['src/**/*.tsx'],
+    rules: { 'max-lines-per-function': 'off' },
+  },
+  {
+    // Allow DB/server imports strictly inside repositories, db setup, and server-only entries
+    files: ['src/db/**', 'src/**/*.repo.ts', 'src/**/*.server.ts', 'src/modules/*/server.ts'],
+    rules: { 'no-restricted-imports': 'off' },
   },
   {
     // Allow env reads strictly inside the single validated env module and tests

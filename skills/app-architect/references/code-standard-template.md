@@ -43,12 +43,12 @@ Include this header block at the top of the target app's `docs/CODE_STANDARD.md`
 
 ## 2. Architecture Links & Version Policy
 
-Keep these pointers in the target app's `docs/CODE_STANDARD.md` instead of copying snapshots (SSOT lives in `docs/ARCHITECTURE.md`):
+Keep these pointers in the target app's `docs/CODE_STANDARD.md` instead of copying snapshots (SSOT lives in `docs/ARCHITECTURE.md`). When instantiating, strip the outer backticks so links resolve relative to `docs/`:
 
-- `[Tech Stack](docs/ARCHITECTURE.md#2-tech-stack)` — languages, frameworks, runtime, package manager, core libraries.
-- `[Folder Structure](docs/ARCHITECTURE.md#6-folder-structure)` — directory layout and module locations.
-- `[Import Boundaries](docs/ARCHITECTURE.md#7-import-boundaries)` — concrete allowed/forbidden dependency arrows.
-- `[Testing & Wave 0 Quality Gates](docs/ARCHITECTURE.md#11-testing--wave-0-quality-gates)` — test commands, quality gates, and scaffold checks.
+- `[Tech Stack](ARCHITECTURE.md#2-tech-stack)` — languages, frameworks, runtime, package manager, core libraries.
+- `[Folder Structure](ARCHITECTURE.md#6-folder-structure)` — directory layout and module locations.
+- `[Import Boundaries](ARCHITECTURE.md#7-import-boundaries)` — concrete allowed/forbidden dependency arrows.
+- `[Testing & Wave 0 Quality Gates](ARCHITECTURE.md#11-testing--wave-0-quality-gates)` — test commands, quality gates, and scaffold checks.
 
 **Dependency & generated-file rules:**
 - **Core deps MUST be exact-pinned** (no `^`/`~` on framework, runtime, ORM, or auth packages; no floating `latest` tags). `[enforced]`
@@ -61,7 +61,7 @@ Keep these pointers in the target app's `docs/CODE_STANDARD.md` instead of copyi
 
 ## 3. Module Boundaries & Public API
 
-Concrete layer arrows live in `docs/ARCHITECTURE.md#7-import-boundaries`. These structural rules apply across all modules:
+Concrete layer arrows live in `ARCHITECTURE.md#7-import-boundaries` (inside `docs/`). These structural rules apply across all modules:
 
 - **Unidirectional imports only.** Dependencies flow strictly down the declared layers; circular module imports MUST NOT exist. `[enforced]`
 - **Public API barrels.** Each feature/domain module exposes its contract through a minimal client-safe entry (e.g., `index.ts`) and, when applicable, a separate server-only entry (e.g., `server.ts`). `[enforced]`
@@ -148,7 +148,7 @@ Instantiate the matrix, guard snippets, and CI stages from [code-standard-enforc
 
 ## 9. Items to Verify During Scaffolding
 
-Pointer: `docs/ARCHITECTURE.md#11-testing--wave-0-quality-gates`. Additionally confirm in Wave 0:
+Pointer: `ARCHITECTURE.md#11-testing--wave-0-quality-gates` (inside `docs/`). Additionally confirm in Wave 0:
 
 - Flat-config/linter glob overrides match the real folder structure and block **both** alias and relative-path boundary bypasses.
 - ORM casing mapping matches DB `snake_case` columns and language-idiomatic code properties.
@@ -158,6 +158,8 @@ Pointer: `docs/ARCHITECTURE.md#11-testing--wave-0-quality-gates`. Additionally c
 ---
 
 ## 10. Out of Scope
+
+*(When instantiating into a target app, replace these `app-skills` links with the target repo's own docs or plain notes.)*
 
 - Security, threat modeling, privacy (GDPR/UU PDP), zero-downtime migrations, AI safety caps: [security-and-privacy.md](security-and-privacy.md)
 - PWA/offline updates, email deliverability, billing/subscriptions: [domain-edge-cases.md](domain-edge-cases.md)
