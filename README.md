@@ -114,7 +114,7 @@ Between gates, agents work autonomously and pause for needed decisions, destruct
 
 ### Stack and Code Standards
 
-`app-architect` uses modular cross-stack guides to choose a stack and emit a standalone `docs/CODE_STANDARD.md` (greenfield) linked from `docs/ARCHITECTURE.md` §8 (SSOT for stack, folders, boundaries, and Wave 0 gates). [Tech Stack Guide](skills/app-architect/references/tech-stack-guide.md) · [Code Standard Guide](skills/app-architect/references/code-standard-guide.md)
+`app-architect` drafts architecture and flows first, then adapts a standalone `docs/CODE_STANDARD.md` (greenfield) to the architecture before the combined gate. Architecture §8 links the standard; architecture remains SSOT for stack, folders, boundaries, and Wave 0 gates. Brownfield conventions are preserved. [Tech Stack Guide](skills/app-architect/references/tech-stack-guide.md) · [Code Standard Guide](skills/app-architect/references/code-standard-guide.md)
 
 `app-plan` links the project's active stack and standards from `AGENTS.md` and puts the relevant checks in task plans. `app-execute` reads the rules for the affected paths and flows before each change. Existing apps can keep their convention files and check commands and link to them from their instructions.
 

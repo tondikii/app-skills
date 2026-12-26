@@ -78,7 +78,7 @@ Keep active layers only:
 
 ## 8. Code Standards
 
-See standalone `docs/CODE_STANDARD.md` (greenfield, assembled from [code-standard-guide.md](code-standard-guide.md) + [code-standard-template.md](code-standard-template.md) + active layer modules) or existing repo convention docs (brownfield). Record only critical repo-specific overrides here:
+After drafting architecture, link the standalone `docs/CODE_STANDARD.md` (greenfield, adapted to this architecture using [code-standard-guide.md](code-standard-guide.md)) or existing repo convention docs (brownfield). Record only critical repo-specific overrides here:
 
 | Rule | Override / Exception | Rationale | Enforcement |
 | :--- | :--- | :--- | :--- |

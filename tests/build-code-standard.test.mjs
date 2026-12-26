@@ -14,6 +14,11 @@ function mkDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'build-std-'));
 }
 
+function writeArchitecture(dir) {
+  fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs', 'ARCHITECTURE.md'), '# Architecture\n## 2. Tech Stack\n## 6. Folder Structure\n## 7. Import Boundaries\n## 11. Testing & Wave 0 Quality Gates\n');
+}
+
 test('build-code-standard generates docs/CODE_STANDARD.md with active layers, N/A omitted layers, and valid links', (t) => {
   const dir = mkDir();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -65,6 +70,7 @@ test('build-code-standard generates docs/CODE_STANDARD.md with active layers, N/
 test('build-code-standard refuses overwrite without --force and --dry-run writes nothing', (t) => {
   const dir = mkDir();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  writeArchitecture(dir);
 
   const dry = spawnSync(process.execPath, [
     builder,
@@ -106,6 +112,7 @@ test('build-code-standard refuses overwrite without --force and --dry-run writes
 test('build-code-standard --check fails when output is missing or lacks active layer', (t) => {
   const dir = mkDir();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  writeArchitecture(dir);
 
   const missing = spawnSync(process.execPath, [
     builder,
@@ -124,4 +131,25 @@ test('build-code-standard --check fails when output is missing or lacks active l
     '--check',
   ], { encoding: 'utf8' });
   assert.notEqual(stale.status, 0);
+});
+
+test('architecture is required before generating, previewing or checking a standard', (t) => {
+  const dir = mkDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const mode of [[], ['--dry-run'], ['--check']]) {
+    const result = spawnSync(process.execPath, [builder, `--root=${dir}`, '--layers=backend,testing', ...mode], { encoding: 'utf8' });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /missing docs\/ARCHITECTURE\.md/);
+    assert.equal(fs.existsSync(path.join(dir, 'docs', 'CODE_STANDARD.md')), false);
+  }
+});
+
+test('architect procedure drafts architecture and flows before adapting the standard and transitioning', () => {
+  const skill = fs.readFileSync(path.resolve(here, '..', 'skills', 'app-architect', 'SKILL.md'), 'utf8');
+  const draft = skill.indexOf('3. **Draft architecture and flows:**');
+  const standard = skill.indexOf('4. **Code standard:**');
+  const transition = skill.indexOf('5. **Verify & transition:**');
+  assert.ok(draft >= 0 && draft < standard && standard < transition);
+  assert.match(skill, /adapt rules, examples, exceptions and enforcement to the architecture/i);
+  assert.match(skill, /Reconcile the standard whenever architecture changes during review/);
 });

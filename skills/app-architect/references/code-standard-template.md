@@ -1,6 +1,6 @@
 # Code Standard Template (`docs/CODE_STANDARD.md`)
 
-Instantiate this structure as `docs/CODE_STANDARD.md` on greenfield projects. Replace `<...>` placeholders with real stack choices, paths, and commands. Do **not** copy snapshot tables from `docs/ARCHITECTURE.md` — keep links to those SSOT sections.
+After drafting `docs/ARCHITECTURE.md`, instantiate this structure as `docs/CODE_STANDARD.md` on greenfield projects. Adapt rules and examples to its decisions and replace `<...>` placeholders with real stack choices, paths, and commands. Do **not** copy snapshot tables from `docs/ARCHITECTURE.md` — keep links to those SSOT sections.
 
 ## Contents
 

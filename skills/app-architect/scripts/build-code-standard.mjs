@@ -202,6 +202,10 @@ function main() {
   for (const layer of opts.layers) {
     if (!VALID_LAYERS.has(layer)) fail(`unknown layer "${layer}" (valid: ${[...VALID_LAYERS].join(', ')})`);
   }
+  const architecturePath = path.join(opts.root, 'docs', 'ARCHITECTURE.md');
+  if (!fs.existsSync(architecturePath) || !fs.statSync(architecturePath).isFile()) {
+    fail('missing docs/ARCHITECTURE.md; draft architecture before assembling or checking the code standard');
+  }
   const outPath = path.resolve(opts.root, opts.out);
   if (opts.check) {
     runCheck(outPath, opts);
