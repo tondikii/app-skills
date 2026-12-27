@@ -89,3 +89,84 @@ test('scaffold-prototype supports compact and multi-surface topologies', (t) => 
   assert.match(hub, /web\.html/);
   assert.match(hub, /mobile\.html/);
 });
+
+test('scaffold-prototype parses FLOWS Priority column into core: true with first-3 fallback', (t) => {
+  const withPriority = makeFixture([
+    '# Flows',
+    '| ID | Name | Surface | Priority |',
+    '| --- | --- | --- | --- |',
+    '| SCR-01 | Home | Web | Core |',
+    '| SCR-02 | Billing | Web | Secondary |',
+    '| SCR-03 | Workspace | Web | Core |',
+    '| SCR-04 | Archive | Web | Secondary |',
+    '- FLW-01 Browse',
+  ].join('\n'));
+  const withoutPriority = makeFixture([
+    '# Flows',
+    '- SCR-01 Home',
+    '- SCR-02 Detail',
+    '- SCR-03 Settings',
+    '- SCR-04 Help',
+    '- FLW-01 Browse',
+  ].join('\n'));
+  t.after(() => {
+    fs.rmSync(withPriority, { recursive: true, force: true });
+    fs.rmSync(withoutPriority, { recursive: true, force: true });
+  });
+
+  const r1 = spawnSync(process.execPath, [scaffolder, `--root=${withPriority}`, '--topology=modular'], { encoding: 'utf8' });
+  assert.equal(r1.status, 0, r1.stderr || r1.stdout);
+  const c1 = fs.readFileSync(path.join(withPriority, 'docs/design/prototype/check-prototype.mjs'), 'utf8');
+  assert.match(c1, /SCR-01[^\n]*core:\s*true/);
+  assert.doesNotMatch(c1, /SCR-02[^\n]*core:\s*true/);
+  assert.match(c1, /SCR-03[^\n]*core:\s*true/);
+  assert.doesNotMatch(c1, /SCR-04[^\n]*core:\s*true/);
+
+  const r2 = spawnSync(process.execPath, [scaffolder, `--root=${withoutPriority}`, '--topology=modular'], { encoding: 'utf8' });
+  assert.equal(r2.status, 0, r2.stderr || r2.stdout);
+  const c2 = fs.readFileSync(path.join(withoutPriority, 'docs/design/prototype/check-prototype.mjs'), 'utf8');
+  assert.match(c2, /SCR-01[^\n]*core:\s*true/);
+  assert.match(c2, /SCR-02[^\n]*core:\s*true/);
+  assert.match(c2, /SCR-03[^\n]*core:\s*true/);
+  assert.doesNotMatch(c2, /SCR-04[^\n]*core:\s*true/);
+});
+
+test('scaffold-prototype emits motion CSS and accessible window.PROTO.ui kit without raw select or emojis', (t) => {
+  const modDir = makeFixture('# Flows\n- SCR-01 Home\n- SCR-02 List\n- SCR-03 Detail\n- FLW-01 Browse\n');
+  const multiDir = makeFixture('# Flows\n- SCR-01 Home\n- SCR-02 Detail\n- FLW-01 Browse\n');
+  const compactDir = makeFixture('# Flows\n- SCR-01 Home\n- FLW-01 View\n');
+  t.after(() => {
+    fs.rmSync(modDir, { recursive: true, force: true });
+    fs.rmSync(multiDir, { recursive: true, force: true });
+    fs.rmSync(compactDir, { recursive: true, force: true });
+  });
+
+  assert.equal(spawnSync(process.execPath, [scaffolder, `--root=${modDir}`, '--topology=modular'], { encoding: 'utf8' }).status, 0);
+  const css = fs.readFileSync(path.join(modDir, 'docs/design/prototype/styles.css'), 'utf8');
+  for (const token of [
+    '--motion-fast', '--motion-base', '--motion-slow', '--ease-spring',
+    '.proto-enter', '.proto-stagger', '.proto-press', '.proto-shimmer',
+    '.proto-modal', '.proto-drawer', '.proto-sheet', '.proto-toast',
+    'overscroll-behavior: contain', '@media (hover: hover) and (pointer: fine)',
+    '@media (prefers-reduced-motion: reduce)',
+  ]) {
+    assert.ok(css.includes(token), `styles.css missing ${token}`);
+  }
+
+  const comp = fs.readFileSync(path.join(modDir, 'docs/design/prototype/components.js'), 'utf8');
+  for (const api of ['window.PROTO.ui', 'renderState', 'openOverlay', 'createSelect', 'createTabs', 'showToast']) {
+    assert.ok(comp.includes(api), `components.js missing ${api}`);
+  }
+  assert.doesNotMatch(comp, /<select\b/i);
+  assert.doesNotMatch(comp, /\p{Extended_Pictographic}/u);
+
+  assert.equal(spawnSync(process.execPath, [scaffolder, `--root=${multiDir}`, '--topology=multi-surface', '--surfaces=web'], { encoding: 'utf8' }).status, 0);
+  const webComp = fs.readFileSync(path.join(multiDir, 'docs/design/prototype/components/web.js'), 'utf8');
+  assert.ok(webComp.includes('window.PROTO.ui'));
+
+  assert.equal(spawnSync(process.execPath, [scaffolder, `--root=${compactDir}`, '--topology=compact'], { encoding: 'utf8' }).status, 0);
+  assert.equal(fs.existsSync(path.join(compactDir, 'docs/design/prototype/app.js')), false);
+  const compactHtml = fs.readFileSync(path.join(compactDir, 'docs/design/prototype/index.html'), 'utf8');
+  assert.ok(compactHtml.includes('--motion-fast'));
+  assert.ok(compactHtml.includes('window.PROTO.ui'));
+});
