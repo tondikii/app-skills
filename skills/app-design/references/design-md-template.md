@@ -64,7 +64,7 @@ components:
 <Character, density tier, approved themes, platform surfaces.>
 
 ## Design Direction
-<Product tone from PRD, density/data complexity from SPEC, cohesive visual signature rationale (palette mood, type voice, surface/elevation character, rhythm, motion feel), and any explicit user brand constraints.>
+<Selected style archetype & blend breakdown (e.g., 70% Linear + 30% Notion — roles of each), product tone from PRD, density/data complexity from SPEC, locked palette rationale & contrast mode (light/dark), type voice, surface/elevation character, motion feel, and any explicit user brand constraints.>
 
 ## User-Provided References
 *None — model-native direction.* *(Or replace with the table below when the user supplies references.)*
