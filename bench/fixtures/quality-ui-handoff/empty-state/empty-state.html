@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantry empty inventory</title>
+<style>
+  :root { --empty-panel-bg: #f5f1e7; }
+  #CMP-01 { background: var(--empty-panel-bg); padding: 1rem; }
+</style>
+<main id="SCR-01">
+  <label for="item-name">Item name</label>
+  <input id="item-name">
+  <section id="CMP-01" aria-label="Empty inventory">
+    <p>Your pantry is empty</p>
+    <button type="button">Add item</button>
+  </section>
+</main>
+<script>
+  document.querySelector('button').addEventListener('click', () => document.getElementById('item-name').focus());
+</script>
+</html>

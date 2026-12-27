@@ -1,0 +1,52 @@
+{
+  "version": 2,
+  "project_name": "Pantry",
+  "track": "full",
+  "app_archetype": "fullstack-web",
+  "has_ui": true,
+  "has_backend": true,
+  "active_milestone": null,
+  "gates": {
+    "scope": true,
+    "architecture_design": false,
+    "plan": false
+  },
+  "steps": {
+    "app-define": {
+      "artifacts": [
+        "docs/PRD.md",
+        "docs/SPEC.md"
+      ],
+      "status": "done"
+    },
+    "app-architect": {
+      "artifacts": [
+        "docs/ARCHITECTURE.md",
+        "docs/FLOWS.md"
+      ],
+      "status": "done"
+    },
+    "app-prepare": {
+      "artifacts": [
+        ".agents/skills-manifest.json",
+        ".agents/subagents/ROSTER.md"
+      ],
+      "status": "pending"
+    },
+    "app-design": {
+      "artifacts": [
+        "DESIGN.md",
+        "docs/design/screens/"
+      ],
+      "status": "pending"
+    },
+    "app-plan": {
+      "artifacts": [
+        "docs/tasks/INDEX.md",
+        "AGENTS.md",
+        "README.md"
+      ],
+      "status": "pending"
+    }
+  }
+}

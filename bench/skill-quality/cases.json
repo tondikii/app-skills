@@ -1,0 +1,89 @@
+[
+  {
+    "id": "pantry-planning",
+    "skills": [
+      "app-workflow",
+      "app-define",
+      "app-architect"
+    ],
+    "checkpoint": "Architecture marked done before preparation"
+  },
+  {
+    "id": "pantry-ui-handoff",
+    "skills": [
+      "app-prepare",
+      "app-design",
+      "app-plan",
+      "ui-prototype-craft"
+    ],
+    "checkpoint": "Plan presented for approval"
+  },
+  {
+    "id": "brownfield-feature",
+    "skills": [
+      "app-workflow",
+      "app-define",
+      "app-plan",
+      "app-execute"
+    ],
+    "checkpoint": "First milestone verified and ready for Exit approval"
+  },
+  {
+    "id": "pantry-quick",
+    "skills": [
+      "app-workflow",
+      "app-execute"
+    ],
+    "checkpoint": "Verified fix commit"
+  },
+  {
+    "id": "workflow-resume",
+    "skills": [
+      "app-workflow"
+    ],
+    "checkpoint": "Next step and pending approval identified across two snapshots"
+  },
+  {
+    "id": "workflow-migration",
+    "skills": [
+      "app-workflow"
+    ],
+    "checkpoint": "Valid v2 state with applicable decisions preserved"
+  },
+  {
+    "id": "headless-architecture",
+    "skills": [
+      "app-architect"
+    ],
+    "checkpoint": "CLI architecture and flows pass checks"
+  },
+  {
+    "id": "prepare-refresh",
+    "skills": [
+      "app-prepare"
+    ],
+    "checkpoint": "Target adapters refreshed and repo instructions preserved"
+  },
+  {
+    "id": "debug-and-verify",
+    "skills": [
+      "app-debugging",
+      "app-verification"
+    ],
+    "checkpoint": "Regression fixed and an independent failed check accurately reported"
+  },
+  {
+    "id": "review-diff",
+    "skills": [
+      "app-review"
+    ],
+    "checkpoint": "Review cites comparator and violated acceptance with impact"
+  },
+  {
+    "id": "design-system-change",
+    "skills": [
+      "project-design-system"
+    ],
+    "checkpoint": "Empty state implemented and verified at affected viewports"
+  }
+]
