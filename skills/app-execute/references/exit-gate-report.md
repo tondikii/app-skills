@@ -2,15 +2,13 @@
 
 ## Visual QA Rule
 
-Use the UI task's `SCR/FLW/CMP` IDs, deep links, and locked primitives. Capture the real app to `tests/e2e/screenshots/` and open screenshots beside `docs/design/screens/<SCR>-<viewport>-<theme>.png` at matching viewport, theme, and state. Re-render any supplemental prototype state via:
+Match UI task `SCR/FLW/CMP` IDs, deep links, and locked primitives. Capture the real app to `tests/e2e/screenshots/` and open beside `docs/design/screens/<SCR>-<viewport>-<theme>.png` (matching viewport, theme, state). Re-render supplemental prototype states via:
 
 `node docs/design/prototype/check-prototype.mjs --link="docs/design/prototype/<entry>.html?screen=SCR-01&state=<state>&theme=<light|dark>" --viewport=<desktop|mobile>`
 
-Supplemental PNGs use `--<state>` (`--link` accepts prototype HTML under `docs/design/prototype/` only). Exercise controls and recovery on both surfaces; compare keyboard, overlays, responsiveness, copy, hierarchy, typography, and density vs `DESIGN.md` and any user refs. If images cannot be viewed, report DOM/metric checks only. Apply [nfr-gates.md](nfr-gates.md) before Exit Gate.
+Supplemental PNGs use `--<state>` (`--link` accepts HTML under `docs/design/prototype/` only). Verify controls, keyboard, overlays, responsiveness, copy, hierarchy, typography, and density vs `DESIGN.md` and user refs. If images cannot be viewed, report DOM/metric checks only. Apply [nfr-gates.md](nfr-gates.md).
 
 ## Completion Report Template
-
-*(Run local chain, `e2e-qa`, `reviewer`, and active `security-auditor` in 1 parallel turn.)*
 
 ```markdown
 ## Milestone `M<n>` Verified — Ready for Testing

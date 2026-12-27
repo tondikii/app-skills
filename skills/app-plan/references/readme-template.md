@@ -1,6 +1,6 @@
 # `README.md` Template (Mandatory Artifact)
 
-Generated during `app-plan` setup and updated at every Milestone Exit Gate. Use the approved stack and the project's setup and verification commands. Link the project's standards directly where they are documented. Omit unused layers and inapplicable links, and remove placeholders. Verify with `node .agents/bin/appctl.mjs check readme`.
+Generated in `app-plan` and updated at every Exit Gate. Omit unused layers/links, remove placeholders; verify via `node .agents/bin/appctl.mjs check readme`.
 
 ````markdown
 # <Project Name>
@@ -8,7 +8,7 @@ Generated during `app-plan` setup and updated at every Milestone Exit Gate. Use 
 <1-2 sentence overview of what the app does and who it is for.>
 
 ## Overview
-<Brief summary of the problem solved and core workflow.>
+<Brief problem summary and core workflow.>
 
 ## Features
 - **M1**: <shipped capabilities>
@@ -49,24 +49,18 @@ Open `<url or simulator instruction>`.
 
 ## Project Structure
 ```text
-<short tree of top-level folders with 1-line purpose each>
+<top-level folders with 1-line purpose each>
 ```
 
 ## Documentation
-- `docs/PRD.md` — product scope and non-goals
-- `docs/SPEC.md` — requirements (`FR-*`, `BR-*`, `NFR-*`)
-- [Architecture](docs/ARCHITECTURE.md) — approved stack, data model and ADRs
-- [Code Standard](docs/CODE_STANDARD.md) — rules and required checks by layer *(brownfield: link existing convention doc or `docs/ARCHITECTURE.md#8-code-standards`)*
-- `docs/FLOWS.md` — screen inventory and journeys
-- `DESIGN.md` — visual tokens and component rules
-- `docs/tasks/INDEX.md` — milestone roadmap
+- `docs/PRD.md` · `docs/SPEC.md` · [Architecture](docs/ARCHITECTURE.md) · [Code Standard](docs/CODE_STANDARD.md) · `docs/FLOWS.md` · `DESIGN.md` · `docs/tasks/INDEX.md`
 
 ## Deploy
-<Target hosting/distribution steps, or "Local-only / not deployed yet".>
+<Hosting/distribution steps, or "Local-only / not deployed yet".>
 
 ## Troubleshooting
 - **<Common issue>**: <exact fix>
 
 ## Screenshots
-<!-- Initially link docs/design/screens/*.png; replace with real app screenshots after M1. -->
+<!-- Initially link docs/design/screens/*.png; replace with real screenshots after M1. -->
 ````

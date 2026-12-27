@@ -1,11 +1,11 @@
 # DESIGN.md Template (Google DESIGN.md + app-skills extensions)
 
-Write root `DESIGN.md`. YAML holds normative tokens (`{path.to.token}`); validate via `npx @google/design.md@0.5.0 lint DESIGN.md`. `export-tokens.mjs` reads `colors-dark`, `motion`, `elevation`, `z-index`, `breakpoints` extensions and outputs CSS, `--tailwind`, or `--json` (`token-like-ignored`/`orphaned-tokens` warnings expected). Craft: [motion-and-anti-slop.md](motion-and-anti-slop.md).
+Write root `DESIGN.md`. YAML holds normative tokens (`{path.to.token}`); validate via `npx @google/design.md@0.5.0 lint DESIGN.md`. `export-tokens.mjs` reads `colors-dark`, `motion`, `elevation`, `z-index`, `breakpoints` extensions -> CSS, `--tailwind`, or `--json` (`token-like-ignored`/`orphaned-tokens` warnings expected). Craft: [motion-and-anti-slop.md](motion-and-anti-slop.md).
 
 ````markdown
 ---
 name: <Project Name>
-colors:            # light base; mirror keys under colors-dark when dark mode is scoped
+colors:            # light base; mirror under colors-dark when dark mode scoped
   primary: "#..."
   on-primary: "#..."
   secondary: "#..."
@@ -64,36 +64,36 @@ components:
 <Character, density tier, approved themes, platform surfaces.>
 
 ## Design Direction
-<Selected style archetype & blend breakdown (e.g., 70% Linear + 30% Notion — roles of each), product tone from PRD, density/data complexity from SPEC, locked palette rationale & contrast mode (light/dark), type voice, surface/elevation character, motion feel, and any explicit user brand constraints.>
+<Archetype & blend `%` (roles), PRD tone, SPEC density, palette rationale & mode, type voice, elevation, motion feel, user brand constraints.>
 
 ## User-Provided References
-*None — model-native direction.* *(Or replace with the table below when the user supplies references.)*
+*None — model-native direction.* *(Or replace with table below.)*
 
 | Source | Modality & intent | Adopt | Avoid / Adapt | Target `SCR`/`CMP`/tokens |
 |---|---|---|---|---|
-| `<path or URL>` | `<image/video/web/design/notes>` | `<principles>` | `<what to adapt/avoid>` | `<IDs or tokens>` |
+| `<path/URL>` | `<image/video/notes>` | `<principles>` | `<adapt/avoid>` | `<IDs/tokens>` |
 
 ## Colors
 <Token roles + verified WCAG 2.2 AA contrast pairs.>
 
 ## Typography, Layout, Elevation & Shapes
-<Scale/tabular-nums; grid/max-width/nav chrome; static borders vs overlay shadows; radius & icon family.>
+<Scale/`tabular-nums`; grid/max-width/nav; static borders vs overlay shadows; radius & icon family.>
 
 ## Components
-<Variants and states: default, hover, focus, disabled, loading, error.>
+<Variants & states: default, hover, focus, disabled, loading, error.>
 
 ## Design handoff
-| Surface & module | Decision & layout | `SCR-*` / `FLW-*` / `CMP-*` | Prototype views | Architecture reuse |
+| Surface & module | Decision & layout | `SCR-*`/`FLW-*`/`CMP-*` | Prototype views | Architecture reuse |
 |---|---|---|---|---|
-| `web (screens/SCR-01.js)` | Key layout, density & interaction decisions | IDs | [Default](docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light) | Primitive / owner |
+| `web (screens/SCR-01.js)` | Key layout/density/interaction decisions | IDs | [Default](docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light) | Primitive/owner |
 
 ### Complex controls
-| Control / CMP | Non-visual behavior | Keyboard & focus | Mobile adaptation | Prototype state |
+| Control / CMP | Behavior | Keyboard & focus | Mobile | Prototype state |
 |---|---|---|---|---|
-| <Control> | Selection/validation/recovery | Open/nav/Escape/return | Touch target/scroll/overlay | <Deep link> |
+| <Control> | Selection/validation/recovery | Open/nav/Esc/return | Target/scroll/overlay | <Deep link> |
 
 ## Feedback & A11y
-<Toasts vs inline errors, confirm vs undo, focus ring, motion + reduced motion, 44px touch targets, microcopy tone.>
+<Toasts vs inline errors, confirm vs undo, focus ring, motion/reduced motion, 44px targets, microcopy.>
 ````
 
-Rules: every `CMP-*`/`SCR-*` matches `FLOWS.md`; zero lorem; complete light + dark tokens when both are scoped; component tokens reference base tokens.
+Rules: match `FLOWS.md` `CMP-*`/`SCR-*`; zero lorem; complete light+dark tokens when scoped; component tokens reference base tokens.

@@ -1,10 +1,10 @@
 {
   "startup_metadata_max_bytes": 1150,
   "skill_md_max_bytes": {
-    "default": 3000,
-    "app-architect": 3000,
+    "default": 2850,
+    "app-architect": 2850,
     "app-workflow": 2100,
-    "app-prepare": 1350,
+    "app-prepare": 1150,
     "project-kit": 1500
   },
   "shared_max_bytes": {
@@ -12,10 +12,10 @@
     "harness-adapters.md": 1700
   },
   "track_max_bytes": {
-    "quick": 10500,
+    "quick": 10300,
     "quick_recovery": 11500,
-    "feature_no_ui": 33500,
-    "full_nextjs_ui": 166900
+    "feature_no_ui": 32000,
+    "full_nextjs_ui": 129500
   },
   "gates": {
     "require_sdo_use_when": true,
