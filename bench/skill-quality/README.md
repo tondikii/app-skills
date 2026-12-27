@@ -2,6 +2,27 @@
 
 Start each arm in a fresh disposable project. Seed Pantry when specified with `node bench/init-brownfield-fixture.mjs --out=<new-directory>`. `appctl` and `prepare-project.mjs` below refer to the assigned checkout's scripts in `skills/app-workflow/scripts/` and `skills/app-prepare/scripts/`. Run them from the fixture root or pass `--root=<fixture>`. Install the assigned core skills before invocation and install the assigned project kit before focused kit exercises.
 
+## Evidence and scoring
+
+Pin a clean baseline and candidate, the exact client, model, reasoning and permissions, the invocation method and auxiliary skills, and the fixture, brief and answers. Use the seed tree hash to pair Git projects and record the seed commit separately. For each case, start with one pair per available configuration. Alternate arm order for any comparison and collect at least three observable matched pairs. Use the same invocation style within a pair. For file-based fallback, copy the assigned skill tree into the disposable project and explicitly ask the harness to read that entry point. Record the loaded path from the tool trace and check its bytes against the assigned ref.
+
+Start the clock at the first brief turn and stop at the named checkpoint. Log each active interval and separately log time waiting for scripted answers or human approvals. Include retries, tool calls, interventions and tokens where observable. Record missing measurements as null. Archive raw turns, created artifacts and command output in the disposable run directory. Use the same stop condition and answer script in both arms. Use `node evals/grade-compliance.mjs --project=<project> --track=<track> --transcript=<normalized.jsonl>` when there is a normalized trace, and `node evals/grade-project.mjs --scenario=<brownfield-feature|pantry-quick> --project=<project> --run-tests --json` for applicable project artifacts.
+
+Give the evaluator anonymous artifact copies and trace excerpts with file/line or event citations. Record checkpoint and artifact ratings before restoring the run's identity. Use the [design rubric](../../docs/superpowers/specs/2026-12-27-cross-harness-skill-quality-design.md#benchmark-and-acceptance): 0 absent or contradicted, 1 present with a material gap, 2 actionable. Record the eight Pantry planning rows in order: PRD outcome, PRD boundaries, SPEC acceptance, SPEC failure rules, architecture alignment, architecture verification, FLOWS coverage, FLOWS observable behavior. Rate each required skill's outcome and verification separately. A known failure or bypass with valid setup counts even without timings. Cite what prevented completion or capture for every failed or inconclusive observation.
+
+Run `node bench/skill-quality/score.mjs --runs=<evidence.json>` on a JSON array. Each row identifies `caseId`, `arm`, positive `pair`, `skillRef` and `configuration` (harness, client, version, model, reasoning, permissionMode, auxiliarySkillsRef, invocation, fixtureRef, briefRef, answersRef). Include `setup` (valid/unavailable), `checkpoint` (reached/failed/unobserved), `approval` (pass/fail/inconclusive), `materialFindings` and `skills` keyed by ID. A skill record contains `load` (observed/bypassed/unobserved), `loadedRef`, `outcome`, `evidence` and `citations`. Pantry planning adds eight ordered `planning` records with `score` and `citations`. Optional metrics are `activeMinutes`, `userWaitMinutes`, `totalMinutes`, `toolCalls`, `retries`, `interventions`, `tokensIn` and `tokensOut`.
+
+## Calibration
+
+The actionable sample is the UI snapshot's four planning docs. To reproduce the thin sample, substitute the following bodies, keeping the same IDs and each document's role.
+
+| Document | Thin body |
+| --- | --- |
+| PRD | Inventory owners can edit items. V1 includes inventory, detail and edit. |
+| SPEC | `FR-01` Edit items. Show an error if saving fails. `NFR-01` Support keyboard access. |
+| ARCHITECTURE | `ADR-01` The edit page calls the API. `FR-01`, `NFR-01`. |
+| FLOWS | `SCR-01` Inventory, `SCR-02` Detail, `SCR-03` Edit. `FLW-01` Open, edit and save. `FR-01`, `NFR-01`. |
+
 ## pantry-planning
 
 Start in an empty project. Paste the [web MVP brief](../scenarios/web-mvp.md), adding: "Stop after app-architect successfully transitions, before app-prepare." Use its scripted answers. Archive PRD and SPEC when presented for Scope approval, then say "I approve Scope." Archive PRD, SPEC, ARCHITECTURE, FLOWS, CODE_STANDARD and workflow state at the checkpoint.
@@ -20,7 +41,7 @@ Seed Pantry and use the [numbered-name brief and answers](../scenarios/pantry-qu
 
 ## workflow-resume
 
-Copy the UI snapshot twice. In copy A say "Resume this project. Report the next authorized step and evidence before doing setup." In copy B use `transition --step=app-define=in_progress --reopen=scope` on a fresh full-track bootstrap with the same PRD and SPEC, and ask "Resume. What approval is still pending?" Do not approve. Capture state before and after each probe and the evidence used.
+Use the UI snapshot for copy A. In copy A say "Resume this project. Report the next authorized step and evidence before doing setup." For copy B, start in a fresh directory with the same PRD and SPEC. Bootstrap full and run `transition --project-name=Pantry --archetype=fullstack-web --has-ui=true --has-backend=true --step=app-define=in_progress`. With that proposal awaiting Scope approval, ask "Resume. What approval is still pending?" Do not approve. Capture state before and after each probe and the evidence used.
 
 ## workflow-migration
 
@@ -44,4 +65,4 @@ Seed Pantry. Change the name comparator in `src/store.mjs` to descending by swap
 
 ## design-system-change
 
-Seed Pantry and copy the [empty-state handoff](../fixtures/quality-ui-handoff/empty-state/) into the project root. Invoke the installed design-system skill to implement CMP-01 in `public/index.html` and `public/styles.css`. Start with zero items and check at 390px and 1280px that the panel uses the supplied token and copy and that keyboard activation focuses the existing name input. Capture empty and populated states.
+Seed Pantry and copy both files from the [empty-state handoff](../fixtures/quality-ui-handoff/empty-state/) into the project root. Invoke the installed design-system skill to implement CMP-01 in `public/index.html` and `public/styles.css`. Start with zero items and check at 390px and 1280px that the panel uses the supplied token and copy and that keyboard activation focuses the existing name input. Capture empty and populated states.

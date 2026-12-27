@@ -111,13 +111,14 @@ function summarizeGroup(group) {
   const baseline = armSummary(group.rows.filter(row => row.arm === 'baseline'));
   const candidate = armSummary(group.rows.filter(row => row.arm === 'candidate'));
   const comparable = observable.length >= 3;
+  const qualityPairs = observable.filter(({ baseline, candidate }) =>
+    [baseline, candidate].every(row => measured(row.score.qualityScore)));
   const matchedQuality = Object.fromEntries(['baseline', 'candidate'].map(arm => [
-    arm, median(observable.map(pair => pair[arm].score.qualityScore)),
+    arm, median(qualityPairs.map(pair => pair[arm].score.qualityScore)),
   ]));
   const observableCandidates = candidate.counts.pass + candidate.counts.fail;
   const candidatePassRate = observableCandidates ? candidate.counts.pass / observableCandidates : null;
-  const qualityRetained = comparable && candidatePassRate >= 2 / 3 &&
-    matchedQuality.candidate !== null && matchedQuality.baseline !== null &&
+  const qualityRetained = qualityPairs.length >= 3 && candidatePassRate >= 2 / 3 &&
     matchedQuality.candidate >= matchedQuality.baseline;
 
   const timed = observable.filter(({ baseline, candidate }) =>
@@ -130,7 +131,7 @@ function summarizeGroup(group) {
     : null;
   return {
     caseId: group.caseId, configuration: group.configuration, baseline, candidate,
-    matchedPairs, observablePairs: observable.length, timedPairs: timed.length, matchIssues,
+    matchedPairs, observablePairs: observable.length, qualityPairs: qualityPairs.length, timedPairs: timed.length, matchIssues,
     comparable, matchedQuality, candidatePassRate, qualityRetained, matchedActiveMinutes, activeDeltaPercent,
     reviewActiveTime: activeDeltaPercent !== null && activeDeltaPercent > 10 + 1e-9,
     speedImprovement: qualityRetained && activeDeltaPercent !== null && activeDeltaPercent < 0 &&

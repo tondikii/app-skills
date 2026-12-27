@@ -104,3 +104,19 @@ test('three observable matched pairs support comparison and flag active time inc
   assert.equal(group.reviewActiveTime, true);
   assert.equal(group.speedImprovement, false);
 });
+
+test('quality comparisons require three complete numeric pairs', () => {
+  const runs = [1, 2, 3].flatMap(pair => [
+    sample('pantry-quick', 'baseline', pair),
+    sample('pantry-quick', 'candidate', pair),
+  ]);
+  for (const index of [0, 3]) {
+    runs[index].checkpoint = 'failed';
+    runs[index].skills['app-execute'].evidence = null;
+  }
+  const group = summarizeRuns(runs, casesById).groups[0];
+  assert.equal(group.observablePairs, 3);
+  assert.equal(group.qualityPairs, 1);
+  assert.equal(group.candidate.counts.fail, 1);
+  assert.equal(group.qualityRetained, false);
+});

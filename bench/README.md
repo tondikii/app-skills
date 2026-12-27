@@ -1,5 +1,7 @@
 # Benchmark Kit (`bench/`)
 
+See the [skill quality benchmark](skill-quality/README.md) for the shared rubric and cross-harness pilot.
+
 Open, reproducible benchmark comparing `app-skills` against pinned `obra/superpowers` (or previous `app-skills` versions) across harnesses (`Antigravity`, `Codex`, `Claude Code`, `OpenCode`) on identical briefs.
 
 > Live runs require harness accounts. Never fabricate numbers — `bench/RESULTS.md` starts honestly as awaiting live runs.
