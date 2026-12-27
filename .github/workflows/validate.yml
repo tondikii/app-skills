@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 18
       - name: Smoke test helpers and installed adapters
-        run: node --test tests/appctl.test.mjs tests/session-start.test.mjs tests/install-project-kit.test.mjs tests/bench.test.mjs tests/evals.test.mjs
+        run: node --test tests/appctl.test.mjs tests/session-start.test.mjs tests/install-project-kit.test.mjs tests/bench.test.mjs tests/evals.test.mjs tests/skill-quality.test.mjs
   browser:
     needs: static
     runs-on: ubuntu-latest
