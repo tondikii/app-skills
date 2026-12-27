@@ -44,6 +44,8 @@ flowchart LR
 
 ## 4. User Journeys (`FLW-*`) *(user-observable only)*
 
+Map each requirement to a surface and journey. Give entry, action, outcome, relevant states and recovery with a check. For CLI/API document arguments or payload, stdout/response, exit/status code, invalid input and retry behavior where applicable.
+
 ### `FLW-01`: <Title>
 - **Traces**: `FR-001`, `BR-001` | **Screens**: `SCR-01` → `SCR-02` → `SCR-01`
 - **Happy Path**: `New Item` → focus first field → fill → `Save` (loading) → close, update list, toast.

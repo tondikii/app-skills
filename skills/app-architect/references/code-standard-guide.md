@@ -5,7 +5,7 @@ Assembles standalone `docs/CODE_STANDARD.md` (greenfield) or integrates existing
 ## Workflow
 
 1. **Inventory** `docs/ARCHITECTURE.md` plus existing configs/docs. On **brownfield**, preserve and link existing standards instead of overwriting; flag drift.
-2. **Select active modules** via the trigger table below.
+2. **Select active modules** via the trigger table below. Tie checks to the owning layer and architecture boundary. For each pending rule, name the Wave 0 check or task that will confirm it.
 3. **Assemble** (greenfield) from [code-standard-template.md](code-standard-template.md) via `build-code-standard.mjs` (or manual adaptation), replacing skill-relative links so `appctl check links` passes. Log deviations in §5 and mark unused layers `N/A - <reason>`.
 4. **Link SSOT docs:** `docs/ARCHITECTURE.md` §8 -> `docs/CODE_STANDARD.md` (plus critical overrides only), and link from `AGENTS.md`.
 5. **Wire Wave 0 CI** from [code-standard-enforcement.md](code-standard-enforcement.md); prove each structural guard with one allowed and one rejected fixture.

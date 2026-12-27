@@ -11,7 +11,7 @@ flowchart TB
     Repo -. "M1" .-> Mock["Mock Adapter"]
     Repo -- "M2+" .-> API["Backend API"] --> DB[("Database")]
 ```
-*(Adapt to active layers; add sequence diagrams for stateful/error flows.)*
+For each critical seam, cite the requirement and specify owner, interface, validation, access, persistence/lifecycle and failure behavior. For a failed save, identify which layer keeps the draft and how retry is signaled. Adapt to active layers.
 
 ## 2. Tech Stack
 
@@ -28,7 +28,7 @@ flowchart TB
 | Testing / Lint / Build | ... | ... | ... |
 | Observability / Deploy | ... | ... | ... |
 
-Mark absent layers `N/A - <reason>`; link costly forks to `ADR-*`; tag checks `Verified` or `Pending`.
+Mark absent layers `N/A - <reason>`; link costly forks to `ADR-*`; tag checks `Verified` or `Pending`. Assign each consequential pending choice to a Wave 0 check or named task with an owner and observable result.
 
 ## 3. Persistence *(or `N/A — Stateless`)*
 ```mermaid

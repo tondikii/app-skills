@@ -21,6 +21,8 @@
 
 ## 4. Functional Requirements (`FR-*`)
 
+Map every V1 capability to requirements. Give preconditions and observable outcomes, including relevant boundary values, permissions, failures and recovery. Specify what persists or rolls back and how to verify it.
+
 ### <PRD Capability 1>
 
 #### `FR-001`: <Title> (`Must` | `Should`)

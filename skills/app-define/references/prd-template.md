@@ -28,7 +28,7 @@
 | **<Persona>** | ... | ... | ... |
 
 ## 5. V1 Capabilities (3–7)
-1. **<Capability>** — <1–2 sentence outcome.>
+1. **<Capability>** — <Actor, problem, intended outcome, and V1 boundary. Link a measurable success criterion below.>
 
 ## 6. Non-Goals (Out of V1)
 - **<Item>** — <why deferred.>

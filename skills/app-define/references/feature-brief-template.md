@@ -23,7 +23,7 @@
 - <explicitly out of scope>
 
 ## Acceptance
-- <test names or checks that prove each FR>
+- <initial state, changed behavior and observable result for each FR and affected regression>
 
 ## Back-sync (done when shipped)
 - [ ] `docs/SPEC.md` updated with the delta IDs
