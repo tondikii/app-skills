@@ -148,7 +148,7 @@ test('install-project-kit emits valid adapters for all harnesses', () => {
   assert.equal(r.status, 0, r.stderr);
 
   // Canonical .agents/
-  for (const s of ['app-debugging', 'app-verification', 'app-review', 'project-design-system']) {
+  for (const s of ['app-debugging', 'app-verification', 'app-review', 'project-design-system', 'ui-prototype-craft']) {
     assert.ok(fs.existsSync(path.join(dir, '.agents', 'skills', s, 'SKILL.md')), `missing skill ${s}`);
     assert.ok(fs.existsSync(path.join(dir, '.claude', 'skills', s, 'SKILL.md')), `missing claude skill ${s}`);
   }
@@ -156,14 +156,15 @@ test('install-project-kit emits valid adapters for all harnesses', () => {
   assert.equal(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8').trim(), '@AGENTS.md');
 
   // Claude agents: valid frontmatter
-  for (const role of ['implementer', 'reviewer', 'e2e-qa', 'debugger']) {
+  for (const role of ['implementer', 'reviewer', 'e2e-qa', 'debugger', 'ui-designer']) {
     const md = fs.readFileSync(path.join(dir, '.claude', 'agents', `${role}.md`), 'utf8');
     assert.match(md, /^---\nname: .+\ndescription: .+\ntools: .+\n---\n/s, `invalid claude frontmatter for ${role}`);
   }
   assert.doesNotMatch(fs.readFileSync(path.join(dir, '.claude', 'agents', 'reviewer.md'), 'utf8'), /tools:.*Write/);
+  assert.match(fs.readFileSync(path.join(dir, '.claude', 'agents', 'ui-designer.md'), 'utf8'), /tools:.*Write/);
 
   // Codex agents: valid TOML key/value structure + JSON-escaped strings
-  for (const role of ['implementer', 'reviewer', 'e2e-qa', 'debugger']) {
+  for (const role of ['implementer', 'reviewer', 'e2e-qa', 'debugger', 'ui-designer']) {
     const toml = fs.readFileSync(path.join(dir, '.codex', 'agents', `${role}.toml`), 'utf8');
     for (const line of toml.trim().split('\n')) {
       const m = line.match(/^([a-z_]+) = (".*")$/);
@@ -172,9 +173,10 @@ test('install-project-kit emits valid adapters for all harnesses', () => {
     }
   }
   assert.match(fs.readFileSync(path.join(dir, '.codex', 'agents', 'reviewer.toml'), 'utf8'), /sandbox_mode = "read-only"/);
+  assert.doesNotMatch(fs.readFileSync(path.join(dir, '.codex', 'agents', 'ui-designer.toml'), 'utf8'), /sandbox_mode = "read-only"/);
 
   // OpenCode agents: valid V2 frontmatter with mode: subagent and permissions list for read-only
-  for (const role of ['implementer', 'reviewer', 'e2e-qa', 'debugger']) {
+  for (const role of ['implementer', 'reviewer', 'e2e-qa', 'debugger', 'ui-designer']) {
     const md = fs.readFileSync(path.join(dir, '.opencode', 'agents', `${role}.md`), 'utf8');
     assert.match(md, /^---\ndescription: .+\nmode: subagent\n/s, `invalid opencode frontmatter for ${role}`);
   }
