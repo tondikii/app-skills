@@ -20,4 +20,4 @@ Load applicable rules from `docs/CODE_STANDARD.md` (or existing repo conventions
 - Resource lifecycles and I/O bounded (no leaks/unbounded loops)?
 
 ## Output
-Group findings by severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) with `file:line`, rule/problem, and concrete fix. Exit gate requires **0 CRITICAL, 0 HIGH** (or report `0 CRITICAL, 0 HIGH` with the exact reviewed range).
+Group findings by severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) with `file:line`, violated requirement, impact and concrete fix. Tie verdict to reviewed range. Exit requires **0 CRITICAL, 0 HIGH**.

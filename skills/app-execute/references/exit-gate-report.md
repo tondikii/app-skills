@@ -10,6 +10,8 @@ Supplemental PNGs use `--<state>` (`--link` accepts HTML under `docs/design/prot
 
 ## Completion Report Template
 
+Tie each result to the verified HEAD. Reuse the Exit checks and cite commands, exit codes and observed acceptance by ID. Report failed, blocked or unavailable checks with reasons; only mark a fully verified snapshot ready for approval.
+
 ```markdown
 ## Milestone `M<n>` Verified — Ready for Testing
 **Delivered:** <3-5 bullets>

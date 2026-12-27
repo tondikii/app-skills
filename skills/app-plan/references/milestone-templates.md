@@ -5,7 +5,7 @@ Adapt to approved scope (UI, API, CLI; local DB or backend).
 ## Decomposition Contract
 - **First runnable outcome:** highest-priority E2E flow (`feature` = 1 milestone). Retire risks early (e.g., populated DB upgrade proof).
 - **Sizing & seams:** 1 cohesive behavior = 1 atomic commit. Put shared seams (`lockfiles`, `migrations`, `contracts`, `route registries`, `fixtures`, `CI`) in Wave 0 / single-owner tasks so Wave 1+ runs in parallel on disjoint `Files:`.
-- **Verification:** one quiet chained command per task/Exit Gate (`typecheck && lint && format:check && test && build`). Two-seat check: User Test Script as fresh user, then dependency order & proofs. Every changed flow gets a CI-wired test.
+- **Verification:** one quiet chained command per task/Exit Gate (`typecheck && lint && format:check && test && build`). Walk the User Test Script as a fresh user. Check each capability has a runnable slice and each task has linked requirements, files, prerequisites, a seam owner and observable acceptance. Every changed flow gets a CI-wired test. Headless and brownfield plans carry scoped checks and Wave 0 proofs for affected boundaries.
 
 ## 1. `docs/tasks/INDEX.md`
 

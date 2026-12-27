@@ -13,7 +13,7 @@ No workflow state or milestone docs. Work inline on `fix/<slug>`.
 1. **Risk stop:** auth, money, migration, security, or destructive changes -> explain impact + recovery, ask approval, wait.
 2. **Batch read:** repo instructions, entry points, and test commands in parallel.
 3. **RED -> GREEN:** failing targeted test (direct check for docs/config), minimal fix, **1 chained verify command** (test + checks + diff), update affected docs, commit atomically.
-4. **Report:** exact commands, results, gaps. Read [recovery-and-review.md](references/recovery-and-review.md) only on failure.
+4. **Report:** verified commit, scoped acceptance, commands/exit codes and blocked or unavailable checks. Read [recovery-and-review.md](references/recovery-and-review.md) only on failure.
 
 ## Milestone mode (`full` / `feature`)
 
@@ -21,6 +21,6 @@ No workflow state or milestone docs. Work inline on `fix/<slug>`.
 2. **Wave 0 (inline):** prove baseline assumptions, shared enforcement, and CI before releasing dependents.
 3. **Execute waves:** keep shared seams single-owner; fan out `>=2` disjoint ready tasks (`ROSTER.md` + worktrees; [delegation-and-parallel.md](references/delegation-and-parallel.md)). Per task: RED -> code -> **1 chained quiet verify** -> commit -> log. Failures: [recovery-and-review.md](references/recovery-and-review.md) (≤3 tries).
 4. **Exit Gate Fan-Out:** commit clean Exit snapshot (docs/back-sync/`Status: shipped (M<n>)`/checklist), then run **in 1 parallel turn**: (a) local chain (`typecheck && lint && format:check && test && build && audit && appctl check all`), (b) `e2e-qa` ([e2e-web.md](references/e2e-web.md)/[e2e-mobile.md](references/e2e-mobile.md)/[nfr-gates.md](references/nfr-gates.md)), (c) `reviewer` (`MILESTONE_BASE_SHA..HEAD`, 0 CRIT/HIGH), (d) `security-auditor` *(if active)*. Open PNGs in 1 batch; run Quickstart + User Test Script.
-5. **Exit Gate (stop):** `appctl mark-verified <full HEAD SHA>`, share report ([exit-gate-report.md](references/exit-gate-report.md)), ask approval + branch disposition, wait. On approval: mark `user_approved`, run `appctl transition --active-milestone=<next|null>` (+ `--active-change=null` for shipped features).
+5. **Exit Gate (stop):** reuse checks from the clean HEAD. If required checks pass, `appctl mark-verified <full HEAD SHA>`; share evidence ([exit-gate-report.md](references/exit-gate-report.md)), ask approval + branch disposition, wait. On approval: mark `user_approved`, run `appctl transition --active-milestone=<next|null>` (+ `--active-change=null` for shipped features).
 
 *Safety:* local project state/git only; no destructive/OS/global edits.

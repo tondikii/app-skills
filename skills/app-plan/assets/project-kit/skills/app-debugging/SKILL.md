@@ -10,7 +10,7 @@ description: Use when diagnosing any failing test, broken build, crash, or unexp
 3. **Hypothesize:** state one root-cause hypothesis and how to disprove it.
 4. **RED:** write or adjust a test that fails for that exact bug reason; confirm it fails.
 5. **GREEN:** fix the root cause within linked repo standards and boundaries.
-6. **Verify:** run **1 chained command** for the new test + affected checks (quiet flags) + diff check.
+6. **Verify:** chain regression, affected checks and diff check. Report smallest failing input, hypothesis result and observed RED to GREEN evidence.
 7. **3-strike rule:** after 3 distinct failed attempts, stop with the failing command, evidence, and next hypothesis.
 
 ## Red Flags — STOP
