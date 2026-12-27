@@ -41,7 +41,7 @@ function resolveRoot() {
     }
   }
   const cwd = process.cwd();
-  // Antigravity executes hooks.json commands with cwd set to .agents/
+  // Some hosts execute SessionStart scripts with cwd set to .agents/
   if (path.basename(cwd) === '.agents') return path.dirname(cwd);
   return cwd;
 }

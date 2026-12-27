@@ -1,6 +1,6 @@
 # Curated Skills Catalog
 
-Passive reference catalog for `app-prepare` (snapshot 2026-12-26) — **not** an instruction to access the network or install external packages automatically. External repositories and install commands are NOT pre-audited or bundled: only when a user opts in, inspect with `--list`, read `SKILL.md` and scripts, pin an exact 40-char commit SHA + verified SPDX license, and run [external-skills-audit.md](../../app-plan/references/external-skills-audit.md) before installing. See `docs/UPSTREAM_PINS.md` in the `app-skills` repository for deferred tools and pinned npm versions.
+Read-only offline reference catalog for `app-prepare` (snapshot 2026-12-26) — **not** an instruction to access the network, fetch repos, or install external packages. External repositories are NOT pre-audited or bundled: only when a user provides an already-staged local directory pinned to an exact 40-char commit SHA + verified SPDX license, run static [external-skills-audit.md](../../app-plan/references/external-skills-audit.md) before any copy. See `docs/UPSTREAM_PINS.md` in the `app-skills` repository for deferred tools and pinned npm versions.
 
 ## Contents
 
@@ -145,13 +145,13 @@ Aligns with [stack-headless.md](../../app-architect/references/stack-headless.md
 ## 5. Curation Footprint & Cherry-Pick Hygiene
 
 - **Target high signal, low noise:** typical apps land around **3–4 Tier 1 kit skills**, **2–5 Tier 2 defaults**, and **only active Tier 3 stack skills** (commonly **~8–16 focused entries total**). Exceeding ~18 entries signals bloated or overlapping packs — prune redundant sub-skills and deduplicate shared repos (e.g., `vercel-labs/agent-skills`).
-- **Never blind-install `--skill '*'`:** when a user chooses to add a multi-skill repo (`antfu/skills`, `expo/skills`, `vercel-labs/agent-skills`, `anthropics/skills`, `trailofbits/skills`, `addyosmani/agent-skills`), list its sub-skills first (`--list`) and cherry-pick only matching sub-skills.
+- **Never blind-install `--skill '*'`:** if a user manually prepares a multi-skill repo (`antfu/skills`, `expo/skills`, `vercel-labs/agent-skills`, `anthropics/skills`, `trailofbits/skills`, `addyosmani/agent-skills`), cherry-pick only matching sub-skills from the local staging directory.
 - **Scope rules in manifest metadata:** when a selected skill contains extra framework rules (e.g., `vercel-labs/agent-skills` on React + Vite), note the exclusion in `triggers`/`benefit` (e.g., "ignore Next-only rules").
 
 ## 6. Inspection, Pinning & Security Notes
 
 - **Untrusted until audited:** public skill registries have real supply-chain risk (Snyk ToxicSkills found critical security issues in hundreds of public skills; Trail of Bits showed automated scanners can be bypassed). Read every `SKILL.md` and script before installing.
-- **Required gate:** fetch into a temporary staging dir at an exact **40-character git commit SHA**, verify the **SPDX license**, run `audit-external-skill.mjs` per [external-skills-audit.md](../../app-plan/references/external-skills-audit.md), and obtain explicit user approval before copying into `.agents/skills/` and publishing `.agents/skills-lock.json`.
+- **Required gate:** require a user-provided local staging dir pinned to an exact **40-character git commit SHA**, verify the **SPDX license**, run `audit-external-skill.mjs` per [external-skills-audit.md](../../app-plan/references/external-skills-audit.md), and obtain explicit user approval before copying into `.agents/skills/` and publishing `.agents/skills-lock.json`.
 - **Optional defense-in-depth:** scan the repo with NVIDIA/SkillSpector if available — a clean scan is NOT a guarantee of safety.
 - **Hard bans:** zero remote shell pipes, zero unpinned `latest` tags or unpinned `npx --yes`, and never run `impeccable`'s CLI install hook or any script that touches user-global harness configs or hooks.
 - **Privileged & paid surfaces:** flag paid services (Expo EAS), deploy/infra write permissions (Railway), and live payment credentials (Stripe, Midtrans, Xendit — sandbox/dev keys and webhook signature proofs only).
