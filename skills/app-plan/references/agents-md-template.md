@@ -1,6 +1,6 @@
 # `AGENTS.md` Templates
 
-Hard limit: **100 lines**. Verify via `node .agents/bin/appctl.mjs check agents` (validates resolving paths and links). Preserve existing repo instructions on brownfield projects; omit UI bullets/links for headless projects.
+Hard limit: **100 lines**. Verify via `node .agents/bin/appctl.mjs check agents` (validates resolving paths and links). If root `AGENTS.md` contains `<!-- app-skills:bootstrap-agents -->` (emitted during `app-prepare` on greenfield repos), replace/upgrade it with the full template below (adding `DESIGN.md`, `docs/design/screens/`, `docs/tasks/INDEX.md`, `README.md`, Git Safety, Commands, and Execution & Escalation). Preserve existing non-bootstrap repo instructions on brownfield projects; omit UI bullets/links for headless projects.
 
 ## 1. Root `AGENTS.md`
 

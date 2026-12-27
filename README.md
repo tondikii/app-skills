@@ -108,7 +108,7 @@ Between gates, agents work autonomously and pause for needed decisions, destruct
 | [`app-define`](skills/app-define/SKILL.md) | Product scope + testable spec (or feature brief) | Adaptive | `docs/PRD.md`, `docs/SPEC.md` (or `docs/changes/<NNN>-<slug>.md`) |
 | [`app-architect`](skills/app-architect/SKILL.md) | Stack, Code Standards, persistence seam, Wave 0 + CI, flow map | Adaptive | `docs/ARCHITECTURE.md`, `docs/CODE_STANDARD.md`, `docs/FLOWS.md` |
 | [`app-prepare`](skills/app-prepare/SKILL.md) | Curate and audit skills, define active roles, and generate harness adapters | — | `.agents/skills-manifest.json`, `.agents/subagents/ROSTER.md`, role definitions |
-| [`app-design`](skills/app-design/SKILL.md) | Product-grounded `DESIGN.md`, optional user refs, modular/multi-surface HTML prototype, critique | Adaptive | `DESIGN.md`, `docs/design/prototype/`, `docs/design/screens/` *(optional `docs/design/references/`)* |
+| [`app-design`](skills/app-design/SKILL.md) | Guided Stops 1–2 (`style-explorer.html`), `DESIGN.md`, animated anti-slop HTML prototype, Core PNG self-review | Stops 1–2 + Gate 2 | `DESIGN.md`, `docs/design/style-explorer.html`, `docs/design/prototype/`, `docs/design/screens/` |
 | [`app-plan`](skills/app-plan/SKILL.md) | Milestones, task handoffs, `AGENTS.md`, `README.md`, CI | — | `docs/tasks/`, `AGENTS.md`, `README.md`, `.github/workflows/ci.yml` |
 | [`app-execute`](skills/app-execute/SKILL.md) | Wave execution (RED→GREEN→commit, review, Exit Gate) or quick task mode | Adaptive | Verified milestone branch or fix branch |
 
@@ -138,9 +138,9 @@ your-app/
 │   ├── decisions.md                 # Logged autonomous decisions
 │   ├── bin/appctl.mjs               # Local copy of zero-dep workflow CLI
 │   ├── skills/                      # Project kit: app-debugging, app-verification, app-review,
-│   │                                #   project-design-system
+│   │                                #   project-design-system, ui-prototype-craft
 │   ├── skills-manifest.json         # Selected skills, phases, and triggers
-│   └── subagents/                   # Active roster and project role definitions
+│   └── subagents/                   # Active roster incl. ui-designer (when has_ui)
 ├── .claude/agents/*.md              # Generated when Claude Code adapter enabled
 ├── .codex/agents/*.toml             # Generated when Codex adapter enabled
 ├── .opencode/agents/*.md            # Generated when OpenCode adapter enabled
@@ -150,7 +150,7 @@ your-app/
     ├── ARCHITECTURE.md              # Stack, folders, boundaries, persistence seam, ADR-*, Wave 0
     ├── CODE_STANDARD.md             # Standalone cross-layer code standard (greenfield)
     ├── FLOWS.md                     # Nav map, SCR-*, FLW-*, E2E matrix
-    ├── design/                      # HTML prototypes, Playwright PNGs (optional references/ if user-supplied)
+    ├── design/                      # style-explorer.html, HTML prototypes, Core PNGs (optional references/)
     ├── changes/                     # Feature briefs (feature track)
     └── tasks/                       # INDEX.md + M1-*.md, M2-*.md, ...
 ```
@@ -166,7 +166,9 @@ All scripts run on Node.js >= 18 using built-in modules only:
 | [`skills/app-workflow/scripts/appctl.mjs`](skills/app-workflow/scripts/appctl.mjs) | `status [--json]`, `inspect [--json]`, `bootstrap`, `migrate`, `transition [flags]`, `next-ids [--json]`, `mark-verified <sha>`, `check <all\|ids\|state\|agents\|readme\|lock\|links\|brief>`, `decide`, `decisions [--limit=N]` | Single-shot workspace probe, atomic state transitions, ID allocation, v1→v2 migration, and ID/link/brief/ADR/lockfile checks. |
 | [`skills/app-plan/scripts/install-project-kit.mjs`](skills/app-plan/scripts/install-project-kit.mjs) | `--target=<dir>`, `--harness=auto\|all\|antigravity,claude,codex,opencode`, `--skills=<names>`, `--roles=<names>`, `--dry-run`, `--no-overwrite`, `--check`, `--print-hooks` | Installs kit skills, updates the active roster and harness adapters, and optionally prints manual `SessionStart` hook snippets (read-only). |
 | [`skills/app-design/scripts/export-tokens.mjs`](skills/app-design/scripts/export-tokens.mjs) | `export-tokens.mjs DESIGN.md out.(css\|js\|json) [--tailwind \| --json]` | Exports design tokens from `DESIGN.md` to CSS variables, optional Tailwind config, or resolved JSON. |
-| [`skills/app-design/references/check-prototype.mjs`](skills/app-design/references/check-prototype.mjs) | `--concurrency=4`, `--only=<pngs>`, `--link=<url> --viewport=<vp>` | Parallel Playwright/axe checker with auto-probed dead-control checks, multi-surface HTML support, reduced-motion, and craft guards. |
+| [`skills/app-design/scripts/render-explorer.mjs`](skills/app-design/scripts/render-explorer.mjs) | `--input=<json> --out=<html> [--tab=styles\|palettes]` | Generates self-contained `file://`-safe interactive style & palette visual explorer with 6 mockup layouts, blend `%`, and WCAG badges. |
+| [`skills/app-design/scripts/scaffold-prototype.mjs`](skills/app-design/scripts/scaffold-prototype.mjs) | `--topology=auto\|compact\|modular\|multi-surface [--surfaces=...]` | Parses `FLOWS.md` `Priority` -> `core: true` and scaffolds animated CSS + accessible `window.PROTO.ui` kit. |
+| [`skills/app-design/references/check-prototype.mjs`](skills/app-design/references/check-prototype.mjs) | `--screenshots=core\|all\|none`, `--fast-probe`, `--concurrency=4`, `--only=<pngs>`, `--link=<url> --viewport=<vp>` | Parallel Playwright/axe checker with tiered PNG capture, fast in-place probing, anti-slop/emoji checks, reduced-motion, and craft guards. |
 | [`scripts/measure-budgets.mjs`](scripts/measure-budgets.mjs) | `--check`, `--markdown`, `--json` | Enforces byte & token budgets from `scripts/budgets.json` across skills, shared protocols, and tracks. |
 | [`skills/app-plan/scripts/audit-external-skill.mjs`](skills/app-plan/scripts/audit-external-skill.mjs) | Audits external skills with SHA-256 hashing & lockfile checks | Verifies third-party skills before bringing them into a project. |
 | [`skills/app-workflow/scripts/session-start.mjs`](skills/app-workflow/scripts/session-start.mjs) | Manual setup (`--print-hooks`) | Read-only session startup context injection for Antigravity, Claude Code, and OpenCode. |

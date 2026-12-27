@@ -7,6 +7,6 @@ description: Use when curating project skills, auditing external skills, or upda
 
 Follow [interaction protocol](references/_shared-interaction-protocol.md) *(read once/session)*.
 
-- **Skip Fast-Path:** run `appctl inspect --json`. If `prepare.status` is `current`, run `appctl transition --step=app-prepare=done` and follow `next`. For a single-milestone low-risk feature (unchanged stack/harness, no prep files), run `--step=app-prepare=skipped`.
-- **Reuse-First + Lean Default:** when `missing`/`present`/`stale`, run `node <app-prepare-dir>/scripts/prepare-project.mjs --harness=<active> --apply` (offline/local only; writes `.agents/skills-manifest.json`, installs Tier 1 kit + lean roster, emits/prunes active harness adapters in `.claude/`, `.codex/`, `.opencode/`, `CLAUDE.md`; never hooks/OS/global/network). Run `appctl transition --step=app-prepare=done` and follow `next`.
-- **On-demand depth:** open [curate-skills.md](references/curate-skills.md) / [design-subagents.md](references/design-subagents.md) only for local static audit of user-staged dirs, custom specialists, or standalone updates.
+- **Skip Fast-Path:** run `appctl inspect --json`. If `prepare.status` is `current`, transition `--step=app-prepare=done` -> `next`. Low-risk single-milestone feature (unchanged stack/harness, no prep files): `--step=app-prepare=skipped`.
+- **Reuse-First + Lean Default:** when `missing`/`present`/`stale`, run `prepare-project.mjs --harness=<active> --apply` (offline; writes manifest, installs Tier 1 kit + `ui-prototype-craft`/`ui-designer` if `has_ui`, bootstrap `AGENTS.md` if absent, harness adapters; never hooks/OS/global/network), then `--step=app-prepare=done` -> `next`.
+- **On-demand:** open [curate-skills.md](references/curate-skills.md) / [design-subagents.md](references/design-subagents.md) only for local static audit of user-staged dirs, custom specialists, or standalone updates.

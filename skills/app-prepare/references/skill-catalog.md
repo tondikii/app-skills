@@ -27,6 +27,7 @@ Install via `install-project-kit.mjs --skills=<names> --harness=<active-harness>
 | `app-review` | Always | `review` | Diff-scoped spec, architecture boundary, UI, and security review |
 | `app-verification` | Always | `execute`, `review` | Fresh command/exit-code and screenshot evidence before completion claims |
 | `project-design-system` | `has_ui: true` | `design`, `execute`, `review` | Root `DESIGN.md` tokens, locked UI controls, states, prototype parity |
+| `ui-prototype-craft` | `has_ui: true` | `design`, `review` | Anti-slop visual composition, full motion choreography, `window.PROTO.ui` kit, Core PNG self-review (composes with `project-design-system` and optional externals) |
 
 ## 2. Tier 2 — Default High-Impact External Skills
 

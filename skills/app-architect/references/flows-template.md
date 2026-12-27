@@ -17,17 +17,28 @@ flowchart LR
 ## 2. Screen / Surface Inventory (`SCR-*`)
 *(1:1 with `DESIGN.md`, `docs/tasks/`, and E2E. For `!has_ui`, list commands/endpoints.)*
 
-| Screen ID | Title | Type | Route / Trigger | Guard | Complex Controls | Required States | Traces |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `SCR-01` | Dashboard | Page | `/` | Auth/Pub | Search, Select, DateRangePicker, Table, Row Menu | Loading, Empty, Populated, Filtered-Empty, Error | `FR-001` |
-| `SCR-02` | Create / Edit Item | Drawer/Modal | CTA | ... | Combobox, Select, DatePicker, Inline Errors | Default, Dirty, Submitting, Validation, SaveError | `FR-002` |
+| Screen ID | Title | Surface | Priority | Type | Route / Trigger | Guard | Complex Controls | Required States | Traces |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `SCR-01` | Dashboard | Web | Core | Page | `/` | Auth/Pub | `CMP-01`, `CMP-02` | Loading, Empty, Populated, Filtered-Empty, Error | `FR-001` |
+| `SCR-02` | Create / Edit Item | Web | Core | Drawer/Modal | CTA | ... | `CMP-02`, `CMP-03` | Default, Dirty, Submitting, Validation, SaveError | `FR-002` |
+
+*`Surface`: `Web` / `Mobile` / `Desktop`. `Priority`: `Core` (PNG-captured during `app-design` self-review) or `Secondary`.*
+
+## 2.5 Shared Components & Complex Controls (`CMP-*`)
+*(1:1 with `DESIGN.md` and `components.js`.)*
+
+| CMP ID | Name | Pattern | Used In | Key States / Behavior |
+| :--- | :--- | :--- | :--- | :--- |
+| `CMP-01` | Status Filter Select | Custom Listbox | `SCR-01` | Keyboard Arrow/Enter/Escape, active value |
+| `CMP-02` | Toast Region | Live Status Toast | `SCR-01`, `SCR-02` | Slide in/out, optional undo action |
+| `CMP-03` | Item Form Drawer | Slide-over Drawer | `SCR-02` | Enter/exit transition, dirty guard, focus return |
 
 ## 3. Per-Screen Functional IA *(No colors/fonts/CSS; repeat per `SCR-*`)*
 
 ### `SCR-01` — Dashboard
 - **Route**: `/` | **Traces**: `FR-001`
 - **Regions & Fields**: Header (title, count, `New Item` → `SCR-02`); Filter Bar (search, status Select, DateRangePicker, sort, `Clear`); Main (list/table cols + Row Menu → `SCR-03`/`SCR-02`/Confirm Delete); Footer (pagination).
-- **States**: Loading (6 skeletons) | Empty (CTA → `SCR-02`) | Filtered-Empty (`Reset filters`) | Error (banner + `Retry`).
+- **States**: Standard shared (`loading`, `empty`, `filtered-empty`, `error` via `window.PROTO.ui.renderState`). **Unique States**: none *(or specify bespoke layout)*.
 
 ### `SCR-02` — Create / Edit Item
 - **Route**: Drawer/Modal | **Traces**: `FR-002`
