@@ -1,15 +1,11 @@
 # Milestone & Task Templates
 
-Adapt to approved scope (UI, API, or CLI; local DB or backend).
+Adapt to approved scope (UI, API, CLI; local DB or backend).
 
 ## Decomposition Contract
-- **First runnable outcome:** highest-priority E2E flow (authz, persistence, failure handling). Feature track = 1 milestone.
-- **Retire risks early:** minimal proofs (e.g., upgrade on populated DB fixture) before dependents.
-- **Task sizing:** one cohesive, verifiable behavior = one atomic commit (no minute/file quotas).
-- **Dependencies & seams:** explicit `Depends`; put shared seams (`lockfiles`, `migrations`, `contracts`, `route registries`, `shared fixtures`, `CI`) in Wave 0 or single-owner tasks so Wave 1+ runs in parallel on disjoint `Files:`.
-- **Chained verification:** one quiet command per task/Exit Gate (`typecheck && lint && format:check && test && build`).
-- **Two-seat walkthrough:** check User Test Script as a fresh user, then verify dependency order and proofs.
-- **Exit readiness:** every changed flow has a CI-wired test and Exit Gate owner.
+- **First runnable outcome:** highest-priority E2E flow (`feature` = 1 milestone). Retire risks early (e.g., populated DB upgrade proof).
+- **Sizing & seams:** 1 cohesive behavior = 1 atomic commit. Put shared seams (`lockfiles`, `migrations`, `contracts`, `route registries`, `fixtures`, `CI`) in Wave 0 / single-owner tasks so Wave 1+ runs in parallel on disjoint `Files:`.
+- **Verification:** one quiet chained command per task/Exit Gate (`typecheck && lint && format:check && test && build`). Two-seat check: User Test Script as fresh user, then dependency order & proofs. Every changed flow gets a CI-wired test.
 
 ## 1. `docs/tasks/INDEX.md`
 
@@ -37,8 +33,8 @@ Append post-milestone tweaks as `M<n>-FIX-01`, verify, back-sync `docs/`, mark `
 
 > **Status**: `pending` | **Depends On**: <IDs or None> | **Branch**: `m<n>-<slug>`
 > **Goal**: <1-2 sentences: runnable, user-testable outcome.>
-> **Scope**: <approved spec or feature brief, design handoff if UI, architecture links>
-> **Pre-Flight**: <runtime, env vars, services, startup + readiness checks>
+> **Scope**: <approved spec/brief, design handoff if UI, architecture links>
+> **Pre-Flight**: <runtime, env vars, services, startup + readiness>
 
 ## User Test Script
 1. Run `<setup/seed + start>` -> open `<URL / simulator / CLI/API>` with `<input/account>`.
@@ -48,10 +44,10 @@ Append post-milestone tweaks as `M<n>-FIX-01`, verify, back-sync `docs/`, mark `
 ## Milestone Exit Gate
 - [ ] `<typecheck>`, `<lint>`, `<format:check>`, `<build>` exit `0`
 - [ ] `<unit + integration tests>` pass (incl. `M2+` regressions)
-- [ ] Committed CI-wired E2E passes target `FLW-*` (open controls + 0 console/net errors if UI)
+- [ ] CI-wired E2E passes target `FLW-*` (open controls + 0 console/net errors if UI)
 - [ ] Visual parity, keyboard, overlay, and state checks vs prototype PNGs *(if UI)*
 - [ ] Accessibility (axe 0 serious/critical) & Lighthouse >= `NFR-*` *(if web)*
-- [ ] Diff-scoped review (0 CRITICAL, 0 HIGH) & Code Standards verified (automated + review rules)
+- [ ] Diff-scoped review (0 CRITICAL, 0 HIGH) & Code Standards verified
 - [ ] `README.md` updated, Quickstart verified verbatim, `appctl check all` exit `0`
 
 ## Wave 0 — Tooling *(Sequential Barrier — `M1` only)*
@@ -61,20 +57,20 @@ Append post-milestone tweaks as `M<n>-FIX-01`, verify, back-sync `docs/`, mark `
 **Files:** Create: `<configs>`, `.github/workflows/ci.yml` | Modify: `<package.json>`
 **Interfaces:** Produces: `<check commands + CI workflow>`
 **Steps:**
-- [ ] Configure shared Automated checks (prove allowed + rejected cases), run baseline compatibility proofs, wire `.github/workflows/ci.yml`, copy `tokens.css` (if UI), install quietly, verify exit `0`, commit (`chore: init scaffold`).
+- [ ] Wire Automated checks (allowed + rejected fixtures), compatibility proofs, CI workflow, `tokens.css` (if UI); install quietly, exit `0`, commit (`chore: init scaffold`).
 
 ## Wave 1+ — <Outcome or Proof>
 
 ### [ ] `M1-T02`: <Title>
 `Role: <role or inline> | Skills: <skills or none> | Refs: <FR/SCR/FLW/CMP + PNG> | Depends: <IDs> | Risk: <none|auth|money|migration|sync|security>`
-**Standards:** <links to Code Standards rows / repo rules> | `States: populated, loading, empty, filtered-empty, error` *(UI)*
+**Standards:** <Code Standards / repo rules> | `States: populated, loading, empty, filtered-empty, error` *(UI)*
 **Files:** Create: `<paths>` | Modify: `<paths>` | Test: `<paths>`
 **Interfaces:** Consumes: `<contract>` | Produces: `<signature/schema>`
-**Acceptance:** <input/state, action, observable outcome, failure path, IDs>
+**Acceptance:** <input/state, action, outcome, failure path, IDs>
 **Steps:**
-- **UI handoff** *(if UI)*: `SCR/FLW/CMP`, [default](../design/prototype/index.html?screen=SCR-01&state=populated&theme=light), [state](../design/prototype/index.html?screen=SCR-01&state=filter-open&theme=light), `screens/SCR-01.js`, `tokens.css`/`.json`, primitive, PNG.
-- [ ] RED: test + input + assertion -> `<cmd>` fails for expected reason *(or direct proof for config/scaffold)*.
+- **UI handoff** *(if UI)*: `SCR/FLW/CMP`, [default](../design/prototype/index.html?screen=SCR-01&state=populated&theme=light), `screens/SCR-01.js`, `tokens.css`, primitive, PNG.
+- [ ] RED: test + input + assertion -> `<cmd>` fails for expected reason *(or direct proof for config)*.
 - [ ] Implement reusing shared layers & locked controls.
-- [ ] GREEN: `<exact commands>` exit `0`; inspect diff against Review criteria; atomic commit.
+- [ ] GREEN: `<exact commands>` exit `0`; review diff; atomic commit.
 - [ ] REVIEW *(if `Risk != none`)*: diff-scoped check before dependents start.
 ```

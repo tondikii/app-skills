@@ -7,7 +7,7 @@ Facts re-verified against primary sources on 2026-12-24, before writing the v2 c
 - Source: `openai/codex` `codex-rs/features/src/lib.rs` — `key: "default_mode_request_user_input"`, `stage: UnderDevelopment`, `default_enabled: false`.
 - Meaning: lets `request_user_input` run in Default mode. Without it the tool exists only in Plan mode.
 - Enable: `[features]` → `default_mode_request_user_input = true` in `~/.codex/config.toml`, or `codex features enable default_mode_request_user_input`.
-- Caveat: the flag is **under development (unstable)**. Skills must never depend on it. The one-question-per-turn text fallback stays mandatory, and the README must label the flag experimental.
+- Caveat: the flag is **under development (unstable)**. Skills must never depend on it. The 1–4 independent numbered text questions/turn fallback stays mandatory, and the README must label the flag experimental.
 
 ## Impeccable (`pbakaus/impeccable`)
 

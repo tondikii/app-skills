@@ -185,7 +185,7 @@ Status reflects verified evidence in [`docs/COMPATIBILITY.md`](docs/COMPATIBILIT
 | **Claude Code** | Adapter-Tested | `.claude/skills` | `CLAUDE.md` (`@AGENTS.md`) | `.claude/agents/*.md`, optional `hooks.SessionStart` in `.claude/settings.json` |
 | **Codex** | Adapter-Tested | `.agents/skills` | `AGENTS.md` | `.codex/agents/*.toml` |
 | **OpenCode** | Adapter-Tested | `.agents/skills` | `AGENTS.md` | `.opencode/agents/*.md`, optional `.opencode/plugins/app-skills-session.mjs` |
-| **Any other agent CLI** | Fallback | Any | `AGENTS.md` | Uses `appctl.mjs` + 1 numbered text question/turn |
+| **Any other agent CLI** | Fallback | Any | `AGENTS.md` | Uses `appctl.mjs` + 1–4 independent numbered text questions/turn |
 
 ### Project Kit & Optional SessionStart Hooks
 
@@ -207,7 +207,7 @@ node skills/app-plan/scripts/install-project-kit.mjs --target=/path/to/app --che
 
 ### Codex Optional Experimental Flag
 
-By default, Codex exposes `request_user_input` only in Plan mode, so `app-*` skills fall back cleanly to **one numbered text question per turn**. To opt into interactive prompts in Default mode, you can enable Codex's **experimental** flag (`stage: UnderDevelopment`, default `false`, verified 2026-12-24 in `openai/codex`):
+By default, Codex exposes `request_user_input` only in Plan mode, so `app-*` skills fall back cleanly to **1–4 independent numbered text questions per turn**. To opt into interactive prompts in Default mode, you can enable Codex's **experimental** flag (`stage: UnderDevelopment`, default `false`, verified 2026-12-24 in `openai/codex`):
 
 ```toml
 # ~/.codex/config.toml (optional, experimental)
