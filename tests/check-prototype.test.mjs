@@ -247,3 +247,114 @@ test('dedupe-controls skips redundant dark-theme probe by default, --full-probe 
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
+
+test('supports --screenshots=core (explicit core/canonical and fallback per screen) and rejects invalid values', { concurrency: true }, async () => {
+  const bad = await run({ args: ['--screenshots=bogus'] });
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /--screenshots/);
+
+  async function runMulti(capturesSnippet) {
+    const dir = fs.mkdtempSync(path.join(root, '.prototype-core-'));
+    try {
+      fs.mkdirSync(path.join(dir, 'docs/design/prototype'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'docs/FLOWS.md'), 'SCR-01 SCR-02 FLW-01');
+      fs.writeFileSync(path.join(dir, 'DESIGN.md'), '---\nname: Fixture\n---\n\n# Fixture\n');
+      fs.writeFileSync(
+        path.join(dir, 'docs/design/prototype/index.html'),
+        `<!doctype html><html lang="en"><head><title>Fixture</title></head><body><main data-screen="SCR-01" data-state="populated" data-theme="light"><p>OK</p></main><script>
+          const q = new URLSearchParams(location.search);
+          const m = document.querySelector('main');
+          m.dataset.screen = q.get('screen') || 'SCR-01';
+          m.dataset.state = q.get('state') || 'populated';
+          m.dataset.theme = q.get('theme') || 'light';
+        </script></body></html>`,
+      );
+      let script = template
+        .replace('const captures = [', `const captures = [\n${capturesSnippet}`)
+        .replace('const flows = [', "const flows = [\n  { id: 'FLW-01', start: captures[0], async run(page) { assert.ok(await page.locator('main').isVisible()); } },");
+      const file = path.join(dir, 'docs/design/prototype/check-prototype.mjs');
+      fs.writeFileSync(file, script);
+      const res = await new Promise((resolve) => {
+        const child = spawn(process.execPath, [file, '--screenshots=core'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+        let stdout = '';
+        let stderr = '';
+        child.stdout.on('data', (c) => { stdout += c; });
+        child.stderr.on('data', (c) => { stderr += c; });
+        const timer = setTimeout(() => child.kill('SIGTERM'), 60000);
+        child.on('close', (status) => { clearTimeout(timer); resolve({ status, stdout, stderr }); });
+      });
+      const screensDir = path.join(dir, 'docs/design/screens');
+      const pngs = fs.existsSync(screensDir) ? fs.readdirSync(screensDir).filter((f) => f.endsWith('.png')).sort() : [];
+      return { res, pngs };
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    }
+  }
+
+  const [explicit, fallback] = await Promise.all([
+    runMulti([
+      "  { link: index + '?screen=SCR-01&state=populated&theme=light', viewport: 'desktop', canonical: true },",
+      "  { link: index + '?screen=SCR-01&state=populated&theme=dark', viewport: 'desktop' },",
+      "  { link: index + '?screen=SCR-02&state=populated&theme=light', viewport: 'desktop', core: true },",
+      "  { link: index + '?screen=SCR-02&state=empty&theme=light', viewport: 'desktop' },",
+    ].join('\n')),
+    runMulti([
+      "  { link: index + '?screen=SCR-01&state=populated&theme=light', viewport: 'desktop' },",
+      "  { link: index + '?screen=SCR-01&state=populated&theme=dark', viewport: 'desktop' },",
+      "  { link: index + '?screen=SCR-02&state=populated&theme=light', viewport: 'desktop' },",
+      "  { link: index + '?screen=SCR-02&state=empty&theme=light', viewport: 'desktop' },",
+    ].join('\n')),
+  ]);
+
+  assert.equal(explicit.res.status, 0, explicit.res.stderr + explicit.res.stdout);
+  assert.deepEqual(explicit.pngs, ['SCR-01-desktop-light.png', 'SCR-02-desktop-light.png']);
+  assert.match(explicit.res.stdout, /PASS SCR-01-desktop-dark\.png/);
+  assert.match(explicit.res.stdout, /PASS SCR-02-desktop-light--empty\.png/);
+
+  assert.equal(fallback.res.status, 0, fallback.res.stderr + fallback.res.stdout);
+  assert.deepEqual(fallback.pngs, ['SCR-01-desktop-light.png', 'SCR-02-desktop-light.png']);
+});
+
+test('--fast-probe probes in-place and falls back to resetView on nav, overlay, or DOM removal', { concurrency: true }, async () => {
+  const inPlaceHtml = [
+    '<button id="b1" onclick="this.textContent=\'One\'">First</button>',
+    '<button id="b2" onclick="this.textContent=\'Two\'">Second</button>',
+    '<button id="b3" onclick="this.textContent=\'Three\'">Third</button>',
+  ].join('');
+  const fallbackHtml = [
+    '<button id="b-nav" onclick="location.hash=\'moved\'">Nav</button>',
+    '<button id="b-modal" onclick="document.getElementById(\'dlg\').style.display=\'block\'">Modal</button>',
+    '<button id="b-rm" onclick="document.getElementById(\'b-last\')?.remove();this.textContent=\'Gone\'">Remove</button>',
+    '<button id="b-last" onclick="this.textContent=\'Done\'">Last</button>',
+    '<div id="dlg" role="dialog" aria-modal="true" style="display:none">Dialog</div>',
+  ].join('');
+  const [inPlace, fallback] = await Promise.all([
+    run({ html: inPlaceHtml, controls: false, args: ['--fast-probe', '--no-screenshots'] }),
+    run({ html: fallbackHtml, controls: false, args: ['--fast-probe', '--no-screenshots'] }),
+  ]);
+  assert.equal(inPlace.status, 0, inPlace.stderr + inPlace.stdout);
+  assert.equal(fallback.status, 0, fallback.stderr + fallback.stdout);
+});
+
+test('expanded AI cliché phrases fail scan and emoji-as-UI-icon check respects data-emoji-allowed and typographic symbols', { concurrency: true }, async () => {
+  const desk = ['--link=docs/design/prototype/index.html?screen=SCR-01&state=populated&theme=light', '--viewport=desktop', '--no-screenshots'];
+  const [rev, seam, elev, nextGen, emojiFail, emojiSelf, emojiParent, symbolsOk] = await Promise.all([
+    run({ flows: false, controls: false, html: '<p>Revolutionize your habits</p>', args: desk }),
+    run({ flows: false, controls: false, html: '<p>Seamlessly streamline ops</p>', args: desk }),
+    run({ flows: false, controls: false, html: '<p>Elevate your experience today</p>', args: desk }),
+    run({ flows: false, controls: false, html: '<p>The next-gen platform for teams</p>', args: desk }),
+    run({ flows: false, controls: false, html: '<button>🚀 Launch</button>', args: desk }),
+    run({ flows: false, controls: false, html: '<button data-emoji-allowed>🚀 Launch</button>', args: desk }),
+    run({ flows: false, controls: false, html: '<div data-emoji-allowed><button>✨ AI</button></div>', args: desk }),
+    run({ flows: false, controls: false, html: '<button>Next → ← × ✓ + − ▾ •</button>', args: desk }),
+  ]);
+  for (const res of [rev, seam, elev, nextGen]) {
+    assert.notEqual(res.status, 0);
+    assert.match(res.stderr, /Placeholder or cliché copy/);
+  }
+  assert.notEqual(emojiFail.status, 0);
+  assert.match(emojiFail.stderr, /Emoji UI icon/);
+  assert.equal(emojiSelf.status, 0, emojiSelf.stderr + emojiSelf.stdout);
+  assert.equal(emojiParent.status, 0, emojiParent.stderr + emojiParent.stdout);
+  assert.equal(symbolsOk.status, 0, symbolsOk.stderr + symbolsOk.stdout);
+});

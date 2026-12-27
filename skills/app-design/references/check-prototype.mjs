@@ -36,7 +36,7 @@ const controls = [
   // { start: captures[0], selector: '[data-control="save"]', async effect(page) { ... } },
 ];
 
-function captureCase({ link, viewport, canonical = false }) {
+function captureCase({ link, viewport, canonical = false, core = false }) {
   const [file, query] = (link || '').split('?');
   const resolved = path.resolve(file || '');
   assert.ok(
@@ -53,7 +53,7 @@ function captureCase({ link, viewport, canonical = false }) {
   assert.match(state || '', /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   assert.match(theme || '', /^(light|dark)$/);
   const suffix = canonical || state === 'populated' ? '' : `--${state}`;
-  return { url, viewport, file: `${screen}-${viewport}-${theme}${suffix}.png`, screen, state, theme };
+  return { url, viewport, file: `${screen}-${viewport}-${theme}${suffix}.png`, screen, state, theme, canonical, core };
 }
 
 function attachErrorListeners(page, errors) {
@@ -164,10 +164,19 @@ async function scan(page, view) {
     for (const pattern of [
       { label: 'lorem ipsum', re: /\blorem ipsum\b/i },
       { label: 'placeholder marker', re: /\b(?:TODO|TBD|FIXME)\b/ },
-      { label: 'AI filler copy', re: /\b(?:empower your workflow|unlock seamless|effortlessly manage|supercharge your)\b/i },
+      { label: 'AI filler copy', re: /\b(?:empower your workflow|unlock seamless|effortlessly manage|supercharge your|revolutionize your|seamlessly streamline|elevate your experience|next-gen platform)\b/i },
     ]) {
       const m = bodyText.match(pattern.re);
       if (m) slopMatches.push(`${pattern.label}: "${m[0]}"`);
+    }
+    const emojiRe = /\p{Extended_Pictographic}/u;
+    const emojiControls = [];
+    for (const el of document.querySelectorAll('button, a[href], [role="tab"], [role="menuitem"]')) {
+      if (el.closest('[inert], [aria-hidden="true"], [data-preview-chrome], [data-emoji-allowed]') || !el.checkVisibility()) continue;
+      const text = (el.innerText || el.textContent || '').trim();
+      if (emojiRe.test(text)) {
+        emojiControls.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}: "${text.slice(0, 32)}"`);
+      }
     }
     const hasTokensLink = [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /(?:^|\/)tokens\.css(?:\?|$)/i.test(l.getAttribute('href') || ''));
     let missingTokens = false;
@@ -175,12 +184,13 @@ async function scan(page, view) {
       const cs = getComputedStyle(document.documentElement);
       missingTokens = !cs.getPropertyValue('--color-primary').trim() && !cs.getPropertyValue('--color-surface').trim();
     }
-    return { nativeControls, smallInputs, visiblePreviewChrome, slopMatches, missingTokens };
+    return { nativeControls, smallInputs, visiblePreviewChrome, slopMatches, emojiControls, missingTokens };
   }, view.viewport === 'mobile');
   assert.deepEqual(craft.nativeControls, [], `Raw native control in ${view.file} (use accessible custom primitive or mark data-native-allowed)`);
   assert.deepEqual(craft.smallInputs, [], `Mobile input font-size below 16px (triggers iOS zoom) in ${view.file}`);
   assert.deepEqual(craft.visiblePreviewChrome, [], `Desktop preview chrome [data-preview-chrome] must be hidden at mobile viewport in ${view.file}`);
   assert.deepEqual(craft.slopMatches, [], `Placeholder or cliché copy in ${view.file}`);
+  assert.deepEqual(craft.emojiControls, [], `Emoji UI icon in ${view.file} (use SVG icon or mark data-emoji-allowed)`);
   assert.equal(craft.missingTokens, false, `tokens.css linked in ${view.file} but neither --color-primary nor --color-surface is defined on :root`);
   if (view.viewport === 'mobile') {
     const small = await page.locator('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=switch], [role=radio]').evaluateAll(
@@ -296,7 +306,26 @@ async function probeClickEffect(page, view, locator, label, effectFn, eventState
   assert.ok(changed, `No observable effect for ${label} in ${view.file}`);
 }
 
-async function probeViewControls(contextPool, browser, view, explicitCases, autoLabels, timeoutMs) {
+async function canReuseProbePage(page, view, explicitSelectors, targetIndex) {
+  return page.evaluate(({ expectedUrl, screen, state, theme, sels, idx }) => {
+    if (location.href.replace(/#$/, '') !== expectedUrl.replace(/#$/, '')) return false;
+    const viewEl = document.querySelector(`[data-screen="${screen}"][data-state="${state}"][data-theme="${theme}"]`);
+    if (!viewEl || !viewEl.checkVisibility()) return false;
+    for (const overlay of document.querySelectorAll('[role="dialog"], [aria-modal="true"]')) {
+      if (overlay.checkVisibility()) return false;
+    }
+    const candidates = [];
+    for (const el of document.querySelectorAll('button, a[href]')) {
+      if (el.disabled || !el.checkVisibility()) continue;
+      if (el.closest('[inert], [aria-hidden="true"], [aria-disabled="true"], [data-preview-chrome], [data-probe-skip]')) continue;
+      if (sels.some((sel) => { try { return el.matches(sel); } catch { return false; } })) continue;
+      candidates.push(el);
+    }
+    return Boolean(candidates[idx]);
+  }, { expectedUrl: view.url.href, screen: view.screen, state: view.state, theme: view.theme, sels: explicitSelectors, idx: targetIndex });
+}
+
+async function probeViewControls(contextPool, browser, view, explicitCases, autoLabels, timeoutMs, fastProbe = false) {
   const key = `${view.viewport}|${view.theme}|no-preference`;
   const context = await acquireContext(contextPool, browser, key, {
     viewport: viewports[view.viewport], colorScheme: view.theme,
@@ -336,7 +365,10 @@ async function probeViewControls(contextPool, browser, view, explicitCases, auto
 
     const explicitSelectors = explicitCases.map((item) => item.selector);
     for (let i = 0; i < autoLabels.length; i++) {
-      await resetView(first);
+      const reuse = fastProbe && !first && await canReuseProbePage(page, view, explicitSelectors, i);
+      if (!reuse) {
+        await resetView(first);
+      }
       first = false;
       const marked = await page.evaluate(({ sels, targetIndex }) => {
         for (const prev of document.querySelectorAll('[data-__probe-target]')) prev.removeAttribute('data-__probe-target');
@@ -375,18 +407,23 @@ async function probeViewControls(contextPool, browser, view, explicitCases, auto
 const boolFlags = new Set();
 const flags = new Map();
 for (const arg of process.argv.slice(2)) {
-  if (arg === '--full-probe' || arg === '--no-screenshots') {
+  if (arg === '--full-probe' || arg === '--fast-probe' || arg === '--no-screenshots') {
     boolFlags.add(arg);
     continue;
   }
   const equal = arg.indexOf('=');
   assert.ok(equal > 0, `Expected --name=value, got ${arg}`);
   const flag = arg.slice(0, equal);
-  assert.ok(['--link', '--viewport', '--only', '--concurrency', '--probe-timeout'].includes(flag), `Unknown flag ${flag}`);
+  assert.ok(['--link', '--viewport', '--only', '--concurrency', '--probe-timeout', '--screenshots'].includes(flag), `Unknown flag ${flag}`);
   flags.set(flag, arg.slice(equal + 1));
 }
 const fullProbe = boolFlags.has('--full-probe');
-const noScreenshots = boolFlags.has('--no-screenshots');
+const fastProbe = boolFlags.has('--fast-probe');
+const screenshotsMode = boolFlags.has('--no-screenshots')
+  ? 'none'
+  : (flags.has('--screenshots') ? flags.get('--screenshots') : 'all');
+assert.ok(['core', 'all', 'none'].includes(screenshotsMode), `Invalid --screenshots value "${screenshotsMode}" (expected core, all, or none)`);
+const noScreenshots = screenshotsMode === 'none';
 const probeTimeoutMs = flags.has('--probe-timeout') ? Number(flags.get('--probe-timeout')) : 300;
 assert.ok(Number.isInteger(probeTimeoutMs) && probeTimeoutMs >= 50, '--probe-timeout must be an integer >= 50');
 const concurrency = flags.has('--concurrency')
@@ -433,6 +470,21 @@ const activeFlows = extra
   : only
     ? flows.filter((flow) => only.includes(captureCase(flow.start).file))
     : flows;
+const screenshotFiles = new Set();
+if (screenshotsMode === 'core') {
+  const flagged = checked.filter((view) => view.core || view.canonical);
+  if (flagged.length > 0) {
+    for (const view of flagged) screenshotFiles.add(view.file);
+  } else {
+    const seenScreens = new Set();
+    for (const view of checked) {
+      if (!seenScreens.has(view.screen)) {
+        seenScreens.add(view.screen);
+        screenshotFiles.add(view.file);
+      }
+    }
+  }
+}
 try {
   assert.equal(lintStatus, 0, 'DESIGN.md lint failed');
   if (!noScreenshots) await fs.mkdir('docs/design/screens', { recursive: true });
@@ -453,7 +505,7 @@ try {
     await openView(contextPool, browser, view, async (page) => {
       if (shouldAutoProbe) autoLabels = await listAutoProbeTargets(page, cases.map((item) => item.selector));
       await scan(page, view);
-      if (!noScreenshots) {
+      if (screenshotsMode === 'all' || (screenshotsMode === 'core' && screenshotFiles.has(view.file))) {
         await page.screenshot({ path: path.join('docs/design/screens', view.file), animations: 'disabled' });
       }
       await checkReducedMotion(page, view);
@@ -466,7 +518,7 @@ try {
   });
   if (probeJobs.length) {
     await runPool(probeJobs, concurrency, ({ view, cases, autoLabels }) =>
-      probeViewControls(contextPool, browser, view, cases, autoLabels, probeTimeoutMs),
+      probeViewControls(contextPool, browser, view, cases, autoLabels, probeTimeoutMs, fastProbe),
     );
     for (const { view } of probeJobs) console.log(`PASS ${view.file}`);
   }
