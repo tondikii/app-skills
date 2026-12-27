@@ -53,17 +53,31 @@ test('prepare-project reuses local skills, writes manifest with matching fingerp
   assert.equal(out.manifest.version, 1);
   assert.equal(out.manifest.inputs_fingerprint, inspBefore.prepare.inputs_fingerprint);
   assert.ok(out.manifest.skills.some((s) => s.name === 'custom-a' && s.tier === 'project'), 'expected custom-a reused');
-  for (const kit of ['app-debugging', 'app-review', 'app-verification', 'project-design-system']) {
+  for (const kit of ['app-debugging', 'app-review', 'app-verification', 'project-design-system', 'ui-prototype-craft']) {
     assert.ok(out.manifest.skills.some((s) => s.name === kit && s.tier === 'kit'), `expected kit skill ${kit}`);
     assert.ok(fs.existsSync(path.join(dir, '.agents', 'skills', kit, 'SKILL.md')), `expected installed ${kit}`);
   }
+  const craftEntry = out.manifest.skills.find((s) => s.name === 'ui-prototype-craft');
+  assert.deepEqual(craftEntry.phases, ['design', 'review']);
   assert.ok(out.manifest.gaps.length > 0, 'expected deferred Tier 2/3 externals recorded in gaps[]');
   assert.ok(out.manifest.gaps.every((g) => g.reason && g.fallback), 'every gap needs reason and fallback');
   assert.ok(Array.isArray(out.essential_candidates) && out.essential_candidates.length <= 3, 'essential_candidates <= 3');
-  assert.ok(out.roles.includes('implementer') && out.roles.includes('reviewer') && out.roles.includes('debugger') && out.roles.includes('e2e-qa'));
+  assert.ok(out.roles.includes('implementer') && out.roles.includes('reviewer') && out.roles.includes('debugger') && out.roles.includes('e2e-qa') && out.roles.includes('ui-designer'));
   assert.ok(out.custom_roles_to_author.includes('security-auditor'), 'auth risk should flag security-auditor');
   assert.ok(fs.existsSync(path.join(dir, '.agents', 'subagents', 'ROSTER.md')));
   assert.ok(fs.existsSync(path.join(dir, '.codex', 'agents', 'reviewer.toml')));
+  assert.ok(fs.existsSync(path.join(dir, '.codex', 'agents', 'ui-designer.toml')));
+
+  // Bootstrap AGENTS.md created & passes appctl checks
+  assert.equal(out.bootstrap_agents, 'created');
+  const agentsMd = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
+  assert.match(agentsMd, /<!-- app-skills:bootstrap-agents -->/);
+  assert.ok(agentsMd.split('\n').length <= 100);
+  assert.doesNotMatch(agentsMd, /DESIGN\.md|docs\/tasks\/INDEX\.md/);
+  const checkAgents = spawnSync(process.execPath, [appctl, `--root=${dir}`, 'check', 'agents'], { encoding: 'utf8' });
+  assert.equal(checkAgents.status, 0, checkAgents.stderr || checkAgents.stdout);
+  const checkLinks = spawnSync(process.execPath, [appctl, `--root=${dir}`, 'check', 'links'], { encoding: 'utf8' });
+  assert.equal(checkLinks.status, 0, checkLinks.stderr || checkLinks.stdout);
 
   // appctl inspect --json now sees prepare.status === 'current'
   const inspAfter = JSON.parse(spawnSync(process.execPath, [appctl, `--root=${dir}`, 'inspect', '--json'], { encoding: 'utf8' }).stdout);
@@ -89,6 +103,46 @@ test('prepare-project --dry-run writes nothing and selects empty roster for tiny
   assert.equal(res.status, 0, res.stderr || res.stdout);
   const out = JSON.parse(res.stdout);
   assert.equal(out.inputs.has_ui, false);
+  assert.equal(out.kit_skills.includes('ui-prototype-craft'), false);
+  assert.equal(out.roles.includes('ui-designer'), false);
   assert.deepEqual(out.roles, []);
   assert.equal(fs.existsSync(path.join(dir, '.agents', 'skills-manifest.json')), false);
+  assert.equal(fs.existsSync(path.join(dir, 'AGENTS.md')), false);
+});
+
+test('prepare-project bootstrap AGENTS.md omits missing docs on minimal repo and preserves brownfield AGENTS.md', (t) => {
+  const minDir = mkDir();
+  const brownDir = mkDir();
+  t.after(() => {
+    fs.rmSync(minDir, { recursive: true, force: true });
+    fs.rmSync(brownDir, { recursive: true, force: true });
+  });
+
+  // Minimal greenfield repo: only docs/FLOWS.md exists
+  fs.mkdirSync(path.join(minDir, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(minDir, 'docs', 'FLOWS.md'), '# Flows\n| SCR-01 | Home |\n');
+  spawnSync(process.execPath, [appctl, `--root=${minDir}`, 'bootstrap', '--track=full'], { encoding: 'utf8' });
+
+  const minRes = spawnSync(process.execPath, [prepareScript, `--root=${minDir}`, '--harness=antigravity', '--apply', '--json'], { encoding: 'utf8' });
+  assert.equal(minRes.status, 0, minRes.stderr || minRes.stdout);
+  const minOut = JSON.parse(minRes.stdout);
+  assert.equal(minOut.bootstrap_agents, 'created');
+  const minAgents = fs.readFileSync(path.join(minDir, 'AGENTS.md'), 'utf8');
+  assert.match(minAgents, /docs\/FLOWS\.md/);
+  assert.doesNotMatch(minAgents, /docs\/PRD\.md|docs\/SPEC\.md|docs\/CODE_STANDARD\.md/);
+  assert.equal(spawnSync(process.execPath, [appctl, `--root=${minDir}`, 'check', 'agents'], { encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync(process.execPath, [appctl, `--root=${minDir}`, 'check', 'links'], { encoding: 'utf8' }).status, 0);
+
+  // Brownfield repo: pre-existing AGENTS.md must be untouched byte-for-byte
+  const existing = '# Existing Repo Rules\nKeep me exactly as I am.\n';
+  fs.writeFileSync(path.join(brownDir, 'AGENTS.md'), existing);
+  fs.mkdirSync(path.join(brownDir, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(brownDir, 'docs', 'FLOWS.md'), '# Flows\n| SCR-01 | Home |\n');
+  spawnSync(process.execPath, [appctl, `--root=${brownDir}`, 'bootstrap', '--track=full'], { encoding: 'utf8' });
+
+  const brownRes = spawnSync(process.execPath, [prepareScript, `--root=${brownDir}`, '--harness=antigravity', '--apply', '--json'], { encoding: 'utf8' });
+  assert.equal(brownRes.status, 0, brownRes.stderr || brownRes.stdout);
+  const brownOut = JSON.parse(brownRes.stdout);
+  assert.equal(brownOut.bootstrap_agents, 'preserved');
+  assert.equal(fs.readFileSync(path.join(brownDir, 'AGENTS.md'), 'utf8'), existing);
 });
