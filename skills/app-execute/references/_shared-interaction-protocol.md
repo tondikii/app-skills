@@ -1,7 +1,7 @@
 <!-- SHARED FILE: edit in /shared, then run `node scripts/sync-shared.mjs`. Do not edit copies. -->
 # Interaction Protocol
 
-Read once per session with your `_shared-harness-adapters.md` column (re-read after compaction). Batch independent reads, writes, and checks; chain dependent commands quietly. Keep docs concise. Reply in the user's language.
+Read once per session with your `_shared-harness-adapters.md` column (re-read after compaction). Batch independent reads, writes, and checks; chain dependent commands quietly. Keep chat brief and artifacts actionable for this project. Verify the outcome in the skill's existing step. Reply in the user's language.
 
 ## Asking & Waiting
 

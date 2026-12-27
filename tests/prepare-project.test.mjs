@@ -10,6 +10,30 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const prepareScript = path.resolve(here, '..', 'skills', 'app-prepare', 'scripts', 'prepare-project.mjs');
 const appctl = path.resolve(here, '..', 'skills', 'app-workflow', 'scripts', 'appctl.mjs');
 
+test('explicit target refreshes prep adapters for the same project', (t) => {
+  const dir = mkDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync(path.join(here, '../bench/fixtures/quality-ui-handoff'), dir, { recursive: true });
+  const instructions = path.join(dir, 'AGENTS.md');
+  const original = Buffer.from('# Local repository instructions\n');
+  fs.writeFileSync(instructions, original);
+
+  function run(script, ...args) {
+    const result = spawnSync(process.execPath, [script, `--root=${dir}`, ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    return JSON.parse(result.stdout);
+  }
+
+  const codexAdapter = path.join(dir, '.codex/agents/ui-designer.toml');
+  run(prepareScript, '--harness=antigravity', '--apply', '--json');
+  assert.equal(run(appctl, 'inspect', '--json').prepare.status, 'current');
+  assert.equal(fs.existsSync(codexAdapter), false);
+  run(prepareScript, '--harness=codex', '--apply', '--json');
+  assert.ok(fs.existsSync(codexAdapter));
+  assert.equal(run(appctl, 'inspect', '--json').prepare.status, 'current');
+  assert.deepEqual(fs.readFileSync(instructions), original);
+});
+
 function mkDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'prepare-proj-'));
 }

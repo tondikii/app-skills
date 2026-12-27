@@ -46,6 +46,7 @@ Between gates, agents work autonomously and pause for required decisions, destru
 - Follow `shared/interaction-protocol.md` and `shared/harness-adapters.md`.
 - Auto-log safe reversible defaults via batched `appctl decide`; batch 1–4 independent unsettled decisions per turn and wait for a real answer before any further work. End the turn for nonblocking tools and text.
 - Interview adaptively without quotas. Only explicit, presented defaults may be accepted; never infer approval for gates or consequential decisions.
+- Keep chat brief. Put project-specific decisions and actionable evidence in the artifacts. Each skill verifies completion in its existing workflow step with checks proportional to scope and risk.
 - Skill content is English; agent replies match the user's language.
 
 ## 5. State Schema (v2)

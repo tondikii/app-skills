@@ -1,5 +1,9 @@
 # Curate Project Skills
 
+## Target check
+
+Inspect `prepare.status` and `prepare.active_roles`. Current inputs can still lack the active harness adapters. Verify the manifest's applicable skill paths and the roster's roles for this target. Canonical skills live under `.agents/skills/`; Claude also needs its copies under `.claude/skills/`. Check each active role under `.agents/subagents/` and under `.claude/agents/` (Markdown), `.codex/agents/` (TOML), or `.opencode/agents/` (Markdown) for the applicable target. Antigravity uses the canonical roster and role files. When a target artifact is missing, apply explicitly for the active harness and verify again. Preserve authored repo instructions. Record inline role execution when native delegation is unavailable.
+
 > **Fast path:** Run `node <app-prepare-dir>/scripts/prepare-project.mjs --harness=<active> --apply` first (handles inventory, Reuse-First scanning, Tier 1 kit install, deferred `gaps[]`, `inputs_fingerprint`). Use steps below only for static audits of user-staged externals (parallel, max 1 turn) or manual updates.
 
 1. **Inventory:** active architecture/flows (or brief + affected H2s), repo instructions, manifests, `has_ui`, surfaces (`web|mobile|desktop|cli-api`), risks (`auth`, `multi-tenant`, `billing`, `PII`, `public API`, `uploads`, `AI/MCP`). Group by phase (`design|plan|execute|review`).
