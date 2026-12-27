@@ -20,4 +20,4 @@ description: Use when authoring, animating, or reviewing high-craft anti-slop HT
 ## Modular Prototype & Self-Review
 - Consume `tokens.css` variables and `window.PROTO.ui` primitives (`renderState`, `openOverlay`, `createSelect`, `createTabs`, `showToast`).
 - Self-review Core PNGs via `check-prototype.mjs --screenshots=core --fast-probe`; fix in `<= 2` rounds with `--only=...`.
-- Compose cleanly with `project-design-system` and any installed external design skills.
+- Record control effects, relevant states and motion/reduced-motion checks.

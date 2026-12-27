@@ -96,4 +96,4 @@ components:
 <Toasts vs inline errors, confirm vs undo, focus ring, motion/reduced motion, 44px targets, microcopy.>
 ````
 
-Rules: match `FLOWS.md` `CMP-*`/`SCR-*`; zero lorem; complete light+dark tokens when scoped; component tokens reference base tokens.
+Rules: match `FLOWS.md` `CMP-*`/`SCR-*`; zero lorem; complete light+dark tokens when scoped; component tokens reference base tokens. Link core journeys to working controls, tokens and applicable loading, empty, validation, error and recovery states with expected results.

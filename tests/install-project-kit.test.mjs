@@ -149,8 +149,10 @@ test('install-project-kit emits valid adapters for all harnesses', () => {
 
   // Canonical .agents/
   for (const s of ['app-debugging', 'app-verification', 'app-review', 'project-design-system', 'ui-prototype-craft']) {
-    assert.ok(fs.existsSync(path.join(dir, '.agents', 'skills', s, 'SKILL.md')), `missing skill ${s}`);
-    assert.ok(fs.existsSync(path.join(dir, '.claude', 'skills', s, 'SKILL.md')), `missing claude skill ${s}`);
+    const source = fs.readFileSync(path.join(here, '../skills/app-plan/assets/project-kit/skills', s, 'SKILL.md'));
+    for (const target of ['.agents', '.claude']) {
+      assert.deepEqual(fs.readFileSync(path.join(dir, target, 'skills', s, 'SKILL.md')), source, `${target}: ${s}`);
+    }
   }
   assert.ok(fs.existsSync(path.join(dir, '.agents', 'subagents', 'ROSTER.md')));
   assert.equal(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8').trim(), '@AGENTS.md');

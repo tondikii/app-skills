@@ -29,6 +29,9 @@ Plain HTML/CSS/JS using exported `tokens.css` *(+ `--tailwind`/`--json` if match
 
 ## 4. Tiered Fast Self-Review (`<=2` Rounds)
 
+- Walk core `FLW-*` through `SCR-*` and `CMP-*` deep links. Operate controls and verify the visible result, relevant failure/retry, keyboard/focus, labels and token use.
+- Open matching viewport, theme and state captures alongside supplied references. Check hierarchy, motion and visual consistency. Record unavailable image review and report the observed DOM or metric checks.
+
 Run `scaffold-prototype.mjs --topology=<auto|compact|modular|multi-surface>`, fill `captures`/`flows`, then:
 
 ```sh
